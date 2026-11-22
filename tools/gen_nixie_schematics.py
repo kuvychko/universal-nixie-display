@@ -595,7 +595,7 @@ def build_tubes(lib) -> Sheet:
                 lead(sh, nt[str(d + 2) if d else "12"], f"T{t}_K{d}", -2.54, 0)
             for pin, dp in (("2", "LDP"), ("13", "RDP")):
                 rl, rr = h2(sh, R, f"R{200 + 10 * t + (1 if dp == 'LDP' else 2)}", "150k", xt - 30.48, nt[pin][1], FP_R,
-                            F(f"Tube {t} {dp} series resistor: starting value, point <= 0.3 mA; check at bring-up"))
+                            F(f"Tube {t} {dp} series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"))
                 sh.w(rr, nt[pin])
                 sh.nl(f"T{t}_{dp}_K", rr)
                 lead(sh, rl, f"T{t}_{dp}_D", -2.54, 0)

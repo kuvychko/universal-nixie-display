@@ -49,7 +49,8 @@ number, package, references. Rules:
 * **R305-R308 (ES100 pulls):** R305 and R306 are not fitted, because the carrier has 10k I2C
   pull-ups. R307 and R308 are 10k from the kit
   ([carrier log](../../characterization/nixie/2026-11-19_es100_carrier.md)).
-* **Decimal-point resistors (R2n1 / R2n2, 12):** the value is chosen at the bench tube test.
+* **Decimal-point resistors (R2n1 / R2n2, 12): 150k (kit),** chosen at the bench tube test on
+  tube 1 (user, 2026-11-21).
   * Bench test done before Stage 1 is finished: fit all twelve at Stage 1.
   * Otherwise: fit them at Stage 2. They are on side A, which stays reachable with the board on
     its standoffs.
@@ -70,10 +71,11 @@ Record readings in the blanks, then copy the verdict into the Result column of
   wick, fine iron tip, IPA, ESD mat and strap
 - [x] All parts on hand and checked against `bom.csv`, including the 0.1 µF
   taken from the dekatron leftovers (C104)
-- [x] Nixie HV module: trimmer set to **175 V** on the bench and fixed with glue (never toward its
+- [x] Nixie HV module: trimmer set to **175 V** on the bench (never toward its
   maximum: it may have no overvoltage protection; [hardware.md](../../docs/hardware.md#nixie-board-electrical-design-phase-1a-draft-2026-10-26), HV limit).
   Set with a 10k 2 W load (≈ 17.5 mA; dissipates ≈ 3.1 W at 175 V, above its rating, so
-  setpoint to be rechecked on a cooler load)
+  setpoint to be rechecked on a cooler load). **Not glued yet:** glued after the full assembly
+  (user, 2026-11-21; [After the board](#after-the-board))
 - [x] ZS-042 (RTC): header pin order and silk names read off the board: SCL, SDA, VCC, GND; its
   I2C pull-ups: present, 4.7k (two 3-resistor arrays); decision: kept, counted in parallel with
   the dekatron board's 4.7k pair; coin-cell charging path (resistor + diode from VCC): present,
@@ -127,19 +129,20 @@ a 12k (as R2n0) to the supply's +, cathodes to its − in turn.
 - [ ] Current limit set just above one digit's 2.5 mA (design), at the lowest setting that lets
   a digit run; the 12k stays in the anode lead as well
 - [ ] Per tube, one digit connected, voltage raised slowly from below the strike: strike voltage
-  ___ V (IN-14 ≤ 170 V; the board runs at 175 V)
+  ___ V (IN-14 ≤ 170 V; the board runs at 175 V). 2026-11-21: tube 1 reliable strike **140 V**; tubes 2-6 ___
 - [ ] Per tube at 175 V:
-  - Each digit 0-9 lights fully, glow covers the whole digit ___
-  - Both points light ___
-  - Voltage across the 12k with one digit lit ___ V (design ≈ 30 V)
+  - Each digit 0-9 lights fully, glow covers the whole digit: tube 1 **yes**; 2-6 ___
+  - Both points light: tube 1 **yes** (through 150k); 2-6 ___
+  - Voltage across the 12k with one digit lit: tube 1 **32 V** (2.67 mA); 2-6 ___ (design ≈ 30 V)
   - A digit that lights unevenly: run it for a while and recheck (cathode poisoning in old stock)
-- [ ] Decimal-point resistor, on one tube: point to − through 150k (kit, as R2n1 / R2n2)
-  - Voltage across the 150k with the point alone ___ V, and with a digit also lit (digit cathode
-    to −) ___ V
+- [x] Decimal-point resistor, on one tube: point to − through 150k (kit, as R2n1 / R2n2)
+  - Voltage across the 150k with the point alone **36 V** at 175 V (0.24 mA; point strikes at
+    ≈ 138 V), and with a digit also lit (digit cathode to −) ___ V
+    ([bench log](2026-11-21_tube_bench.md))
   - Acceptance: ≤ 0.3 mA alone (≤ 45 V across 150k). Design: ≈ 0.27 mA alone, ≈ 0.09 mA beside a
     digit
   - Too bright: next kit value up, and repeat
-  - Value chosen ___, recorded in
+  - Value chosen **150k** (user, 2026-11-21), recorded in
     [hardware.md](../../docs/hardware.md#nixie-board-electrical-design-phase-1a-draft-2026-10-26)
 - [ ] Readings into `characterization/nixie/` as a dated file, one row per tube
 - [ ] Result copied into bringup.md step 5
@@ -171,9 +174,9 @@ ICs and the module switch
 
 Capacitors, 1206
 
-- [ ] 0.1 µF 50 V X7R, `CC1206JPX7R9BB104`: C103, C104, C201, C202, C203, C302, C303, C304 (8).
+- [x] 0.1 µF 50 V X7R, `CC1206JPX7R9BB104`: C103, C104, C201, C202, C203, C302, C303, C304 (8).
   Fitted: C104, C201, C202, C203, C302, C303, C304; to do: C103
-- [ ] 0.01 µF 25 V X7R, `12063C103JAT2A`: C308, C309, C310 (3)
+- [x] 0.01 µF 25 V X7R, `12063C103JAT2A`: C308, C309, C310 (3)
 - [x] 3.3 µF 25 V X7R, `CGA5L1X7R1E335K160AC`: C102
 - [x] 10 µF 25 V X7R, `C1206C106K3RAC7210`: C305 (ceramic, not the tantalum)
 - [x] 10 µF 16 V tantalum, `F911C106MAAAJ6`, 3216-18: C101, C301 (2, **polarized**, + to +5V)
@@ -193,7 +196,7 @@ Resistors, 1206
 - [x] 12k 1 % (kit if 1 %): R108
 - [ ] 10k (kit, within 1 %): R106 (HV monitor, lower; ratio 101)
 - [x] 1k, ≥ 0.25 W (kit): R309, two stacked: one on the pads, the second soldered on top, end to end
-- [ ] Decimal-point resistors, value from the bench tube test: R211, R212, R221, R222, R231, R232,
+- [ ] Decimal-point resistors, 150k (kit): R211, R212, R221, R222, R231, R232,
   R241, R242, R251, R252, R261, R262 (12), or at Stage 2
 
 Discretes
@@ -343,7 +346,7 @@ to side A and soldered there.
 From here, rest the board on standoffs in its M3 holes, never on the tubes.
 
 - [ ] Decimal-point resistors, if not fitted at Stage 1: R211, R212, R221, R222, R231, R232, R241,
-  R242, R251, R252, R261, R262 (12, 1206, value from the bench test)
+  R242, R251, R252, R261, R262 (12, 150k, 1206)
 - [ ] N1-N6: each with its leads trimmed with a good margin, standard spacer fitted, seated,
   orientation checked, leads soldered on side A, then trimmed to size there
 - [ ] Flux cleaned around every lead ring
@@ -409,6 +412,8 @@ harnesses are cut to length there.
 
 ## After the board
 
+- [ ] Nixie HV module trimmer: final setpoint checked on the assembled board (Gate 4, full load),
+  then fixed with glue before the module goes into the enclosure (user, 2026-11-21)
 - [ ] With the dekatron board:
   - NIX_LV (J101 ↔ dekatron J302) and NIX_12V (J102 ↔ dekatron J102) harness continuity
   - The Nixie RP2040 answers as an I2C target on the main bus

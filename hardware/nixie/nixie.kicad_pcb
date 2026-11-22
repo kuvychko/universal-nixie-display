@@ -1063,7 +1063,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 5 RDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 5 RDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -1812,7 +1812,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 4 LDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 4 LDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2941,7 +2941,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 1 LDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 1 LDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -5346,7 +5346,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 3 RDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 3 RDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -6126,7 +6126,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 4 RDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 4 RDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -9377,7 +9377,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 2 RDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 2 RDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -11308,7 +11308,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 3 LDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 3 LDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -13029,7 +13029,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 6 RDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 6 RDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -15626,7 +15626,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 2 LDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 2 LDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -15784,7 +15784,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 6 LDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 6 LDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -17086,7 +17086,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 1 RDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 1 RDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -18690,7 +18690,7 @@
 				)
 			)
 		)
-		(property "Function" "Tube 5 LDP series resistor: starting value, point <= 0.3 mA; check at bring-up"
+		(property "Function" "Tube 5 LDP series resistor: chosen 2026-11-21 (bench, tube 1: 0.24 mA alone, point <= 0.3 mA)"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)

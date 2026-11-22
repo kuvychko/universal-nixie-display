@@ -1276,7 +1276,7 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
     its maximum will not be measured: the module may have no internal overvoltage protection, so
     the user will not turn it further (2026-11-06). Treat the trimmer range as able to exceed
     220 V. Protection: (1) set the trimmer to 175 V on the bench, then glue it (user, 2026-11-06)
-    before the module goes into the clock; (2) firmware: the RP2040 reads `NIX_HV_SENSE` (scale
+    before the module goes into the clock, after the full board assembly (user, 2026-11-21); (2) firmware: the RP2040 reads `NIX_HV_SENSE` (scale
     to 333 V) and drops `NIX12_EN` above **200 V** (user, 2026-11-06), which also
     catches a module fault. The firmware check is not a hardware guarantee; a comparator on the
     divider that pulls the 12 V switch off is an option if that is wanted (not in the schematic).
@@ -1308,8 +1308,10 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
   ≈ 11.4-11.6 V, above the 10.8 V minimum.
 * **Decimal points:** driven by the HV5622s directly; each needs only its series resistor
   (R2n1/R2n2), because the point shares the tube's 12k anode resistor with the digits. **150k,
-  starting value** (user, 2026-11-06), to be checked on a tube at bring-up
-  ([bringup.md](bringup.md#nixie-subsystem-phase-2)): the right value depends on the point's
+  chosen** (user, 2026-11-21; starting value 2026-11-06), from the bench tube test on tube 1
+  ([bench log](../characterization/nixie/2026-11-21_tube_bench.md)): at 175 V the point alone drops 36 V across the 150k (0.24 mA, within
+  ≤ 0.3 mA) and strikes at ≈ 138 V; beside a lit digit the 12k carries ≈ 0.17 mA more, so the
+  point stays lit. A lit point maintains ≈ 136 V (calculated). Before the test: the right value depends on the point's
   maintaining voltage, which the IN-14 data here does not give (data sheet ≤ 0.3 mA). Basis: the
   IN-12B figures below imply ≈ 131 V across a lit point; at 175 V through 12k + 150k that gives
   ≈ 0.27 mA for the point alone and ≈ 0.09 mA with a digit lit (the anode node then sits near
@@ -1322,7 +1324,12 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
 * **HV setpoint 175 V, anode resistor 12 kΩ per tube** (user, 2026-11-01): R = (175 V − 145 V) /
   2.5 mA (IN-14 typical maintaining voltage), about 75 mW, 1/4 W leaded part. 175 V is 5 V above
   the IN-14's maximum ignition voltage (≤ 170 V): check strike on all six tubes, and the operating
-  point on a real tube, in Phase 2.
+  point on a real tube, in Phase 2. Tube 1 on the bench (2026-11-21, [bench log](../characterization/nixie/2026-11-21_tube_bench.md)):
+  strike 140 V; 32 V across the 12k at 175 V, so 2.67 mA and ≈ 143 V maintaining. **The final
+  setpoint may be lower than 175 V,** chosen at Gate 4 by acceptable brightness (user,
+  2026-11-21); the trimmer is glued after that. Digit current ≈ (V − 143 V) / 12k (tube 1), so
+  2.5 mA at ≈ 173 V and 2.0 mA (page 1's DC minimum) at ≈ 167 V; the setpoint also has to stay
+  above every tube's strike with margin.
 * **K155ID1 (dropped 2026-11-06, kept for the record).** From the chipdip data sheet
   (`docs/datasheets/k155id1/`): codes 10-15 not displayed; 5 V ± 5 %, ≤ 25 mA each; off-state
   output ≤ 60 V (abs max), and the application note asks for ≤ 55 V on the off outputs (external
@@ -1418,7 +1425,8 @@ already has (user, 2026-11-07); chosen 2026-11-19 (below, Time sources: ES100). 
 16 V tantalum, the same part as C301 (user: "a reasonable one"); the encoder filter (above). Values carried over with their basis: 0.1 µF bypass and 10 µF module
 bulk (as the dekatron board), 100 nF ADC reservoir and BAT54S clamp (as the dekatron ADC inputs).
 Redrawn for the HV5622 drivers 2026-11-06 (tubes and logic sheets), ERC clean. Decimal-point series
-resistors (R211-R262) 150k as a starting value, checked at bring-up (2026-11-06).
+resistors (R211-R262) 150k as a starting value (2026-11-06), chosen after the bench tube test
+(2026-11-21).
 
 **Parts list (2026-11-07):** `NIXIE_PARTS` in `tools/gen_nixie_schematics.py` gives the
 manufacturer part numbers written into the schematics, `bom.csv` and the board's footprint fields:

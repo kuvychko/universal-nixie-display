@@ -145,7 +145,7 @@ RTC and the ES100 are mounted in the enclosure and wired to the board there (ste
 | Step | Section | Acceptance | Result |
 |---|---|---|---|
 | −1 | Before ordering boards | 1:1 print: IN-14 lead spacer on the footprint; RP2040-Zero castellations centred on U301's pads, USB-C at the right edge | **IN-14 footprint matches** (2026-11-11, user: spacing and orientation). RP2040-Zero: — |
-| 0 | Before assembly | Nixie HV module trimmer at 175 V and glued; ZS-042 and ES100 carrier inspected (header order, pull-ups, coin-cell charging), R305-R308 values chosen | **Done** (2026-11-19, [log](../characterization/nixie/2026-11-19_assembly_log.md)): bare board and HV-node checks pass; HV module at 175 V and glued (set on a 10k 2 W load, recheck on a cooler load); ZS-042 pull-ups kept, LIR2032; R305/R306 not fitted, R307/R308 10k |
+| 0 | Before assembly | Nixie HV module trimmer at 175 V (glued after the full assembly); ZS-042 and ES100 carrier inspected (header order, pull-ups, coin-cell charging), R305-R308 values chosen | **Done** (2026-11-19, [log](../characterization/nixie/2026-11-19_assembly_log.md)): bare board and HV-node checks pass; HV module at 175 V, not yet glued (user, 2026-11-21: glued after the full assembly; set on a 10k 2 W load, recheck on a cooler load); ZS-042 pull-ups kept, LIR2032; R305/R306 not fitted, R307/R308 10k |
 | 1 | 5 V, 3.3 V, RP2040-Zero (checklist Gate 2) | Rails in tolerance; enumerates over USB; `DRV_BL` low in BOOTSEL | — |
 | 2 | 12 V input, 12 V logic rail, module switch (Gate 2) | `+12V_LOGIC` within the HV5622's 10.8-13.2 V; `+12V_SW` off in reset and with 5 V absent, on only by command; `NIX12_SENSE` scale | — |
 | 3 | Driver logic, no HV (Gate 2) | Frames shift, latch and read back on GP12; every output switches, matching `HV_MAP`, no bridges; blank frame latched before `BL` is released; encoder filter and ES100 idle levels | — |
@@ -156,15 +156,16 @@ RTC and the ES100 are mounted in the enclosure and wired to the board there (ste
 
 Details for steps 4-6:
 
-* **HV setpoint and overvoltage cut-off.** Set the module's trimmer to 175 V on the bench and fix it
-  with glue before fitting; do not turn it toward its maximum (the module may have no
+* **HV setpoint and overvoltage cut-off.** Set the module's trimmer to 175 V on the bench; fix it
+  with glue after the full assembly, once the setpoint is checked at full load (user, 2026-11-21); do not turn it toward its maximum (the module may have no
   overvoltage protection). Check the firmware cut-off: `NIX12_EN` drops when `NIX_HV_SENSE` reads
   above 200 V, by lowering the threshold with the bring-up firmware's `trip` command rather than raising the HV
   ([hardware.md](hardware.md), HV limit).
 * **Dimming (PWM on `DRV_BL`).** Sweep frequency and duty: all digits ignite at the lowest duty, no
   flicker, and the HV module keeps regulation (`NIX_HV_SENSE`, scope on TP103) with no audible
   noise. Record the chosen frequency and minimum duty in [hardware.md](hardware.md).
-* **Decimal-point resistors (R2n1/R2n2, 150k starting value).** Chosen on the bench before any
+* **Decimal-point resistors (R2n1/R2n2): 150k, chosen 2026-11-21** after the bench test on tube 1
+  ([bench log](../characterization/nixie/2026-11-21_tube_bench.md)). Chosen on the bench before any
   tube is soldered (HV lab supply, anode through 12k as on the board), then confirmed on tube 1
   at Gate 4. On one tube, measure the current
   in the point's series resistor (voltage across it) with the point alone and with a digit lit.
