@@ -1295,13 +1295,17 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
   (TI NS0016A: 5.2-5.4 × 10.0-10.4 mm body, 7.4-8.2 mm lead span, 1.27 mm pitch, no exposed pad;
   user's choice, 2026-11-06, available and plentiful); footprint KiCad
   `SO-16_5.3x10.2mm_P1.27mm`. KiCad's symbol is the TSSOP `CD40109BPW`, same pinout.
-* **12 V logic rail** `+12V_LOGIC`: R309 470 Ω from `+12V_IN`, D301 MMSZ5243B (13 V: 12.35-13.65 V,
+* **12 V logic rail** `+12V_LOGIC`: R309 from `+12V_IN`, D301 MMSZ5243B (13 V: 12.35-13.65 V,
   500 mW), C305 10 µF 25 V. The HV5622's 15 V VDD maximum is below the 24 V TVS clamp on the 12 V
-  input (D4: every 12 V consumer must be rated above the clamp, or protected). At the clamp the
-  zener carries (24 − 13.65) / 470 ≈ 22 mA (0.3 W) and R309 0.23 W. Normal load ≈ 0.45 mA average
-  (3 × 100 µA quiescent HV5622, CD40109B, R310) → ≈ 0.2 V drop; the shift bursts come from C305
-  and the 0.1 µF at each chip. With ≈ 11.6-11.8 V at `+12V_IN`, VDD ≈ 11.4-11.6 V, above the
-  10.8 V minimum.
+  input (D4: every 12 V consumer must be rated above the clamp, or protected). **R309: two 1k 1206
+  stacked in parallel, 500 Ω** (user, 2026-11-21; was one 470 Ω 1206), so the clamp dissipation
+  is shared. At the clamp the zener carries at most (24 − 13.65) / 500 ≈ 21 mA (0.28 W); R309 takes
+  at most (24 − 12.35)² / 500 ≈ 0.27 W, ≈ 0.14 W in each 1k (the earlier 0.23 W for a single
+  470 Ω assumed the zener at 13.65 V; at 12.35 V it is 0.29 W, over a 0.25 W 1206). Kit parts
+  rated 0.25 W each; stacked, the top one's heat passes through the bottom one. Normal load
+  ≈ 0.45 mA average (3 × 100 µA quiescent HV5622, CD40109B, R310) → ≈ 0.23 V drop; the shift
+  bursts come from C305 and the 0.1 µF at each chip. With ≈ 11.6-11.8 V at `+12V_IN`, VDD
+  ≈ 11.4-11.6 V, above the 10.8 V minimum.
 * **Decimal points:** driven by the HV5622s directly; each needs only its series resistor
   (R2n1/R2n2), because the point shares the tube's 12k anode resistor with the digits. **150k,
   starting value** (user, 2026-11-06), to be checked on a tube at bring-up

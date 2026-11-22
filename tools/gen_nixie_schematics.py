@@ -452,9 +452,10 @@ def build_logic(lib) -> Sheet:
          "24 V TVS clamp on the 12 V input: series resistor and 13 V zener (12.35-13.65 V).", 274.32, 22.86, 115)
     y = 55.88
     mark(sh, (279.4, y), "+12V_IN", "L")
-    r9l, r9r = h2(sh, R, "R309", "470", 284.48, y, FP_R,
-                  F("12 V logic rail series resistor: ~0.2 V at ~0.45 mA average; 0.23 W at the 24 V clamp",
-                    rating="1206, 0.25 W"))
+    r9l, r9r = h2(sh, R, "R309", "1k||1k", 284.48, y, FP_R,
+                  F("12 V logic rail series resistor, two 1k stacked (500 ohm; user 2026-11-21): ~0.23 V at "
+                    "~0.45 mA average; 0.27 W at the 24 V clamp, 0.14 W each",
+                    rating="2 x 1206 stacked, 0.25 W each"))
     sh.w((279.4, y), r9l)
     z, cn, tn, fn, out = (304.8, y), (322.58, y), (337.82, y), (353.06, y), (365.76, y)
     rail(sh, r9r, z, cn, tn, fn, out)

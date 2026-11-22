@@ -27,8 +27,9 @@ number, package, references. Rules:
   a time.
 * **Same package, different part:** Q102 (MMBT3904) and D101 (BAT54S) are both SOT-23; check the
   marking.
-* **Kit resistors** (no part number in the BOM) are batched by value. R309 (470 Ω) dissipates
-  0.23 W at the 24 V input clamp: use it from the kit only if the kit part is rated ≥ 0.25 W.
+* **Kit resistors** (no part number in the BOM) are batched by value. R309 is **two 1k stacked**
+  on one 1206 footprint (500 Ω; user, 2026-11-21): ≈ 0.14 W in each at the 24 V input clamp, so
+  use kit parts rated ≥ 0.25 W.
 * **R305-R308 (ES100 pulls):** R305 and R306 are not fitted (the carrier has 10k I2C pull-ups);
   R307 and R308 are 10k from the kit ([carrier log](../../characterization/nixie/2026-11-19_es100_carrier.md)).
 * **Decimal-point resistors:** the value is chosen on the bench (Stage 5.0) and confirmed on tube
@@ -145,7 +146,7 @@ Resistors, 1206
 - [ ] 10k (kit): R103
 - [ ] 100k (kit): R107
 - [ ] 12k 1 % (kit if 1 %): R108
-- [ ] 470 Ω, ≥ 0.25 W (kit if rated): R309
+- [ ] 1k, ≥ 0.25 W (kit): R309, two stacked: one on the pads, the second soldered on top, end to end
 
 Discretes
 
@@ -163,7 +164,7 @@ by command)
 - [ ] Flux cleaned
 - [ ] Unpowered, to GND (not a short): +12V_IN (TP101) ___ Ω, +12V_SW (TP102) ___ Ω, +12V_LOGIC (TP306) ___ Ω
 - [ ] Bench 12 V on J102 (current limit low ___ mA) and 5 V on J101
-- [ ] +12V_IN (TP101) ___ V; +12V_LOGIC (TP306) ___ V (design ≈ 0.2 V below +12V_IN: R309 at
+- [ ] +12V_IN (TP101) ___ V; +12V_LOGIC (TP306) ___ V (design ≈ 0.23 V below +12V_IN: R309 at
   ≈ 0.45 mA; HV5622 VDD range 10.8-13.2 V); 12 V input current ___ mA
 - [ ] RP2040 in BOOTSEL: +12V_SW (TP102) ___ V (≈ 0 V: R101 holds Q101 off, R104 holds Q102 off)
 - [ ] 12 V applied with 5 V absent: +12V_SW ___ V (≈ 0 V); `DRV12_BL` (at an HV5622 `BL` pin)
