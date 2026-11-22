@@ -1,6 +1,6 @@
 # Nixie bring-up firmware
 
-Gate 2-6 tool for the Nixie board ([assembly checklist](../../hardware/nixie/assembly.md)):
+Gate 2-5 tool for the Nixie board ([assembly checklist](../../hardware/nixie/assembly.md)):
 switches the HV module's 12 V (`NIX12_EN`, GP0) on purpose, shifts and reads back HV5622 frames,
 lights tubes, drives `DRV_BL` and probes the ES100. It is **not** the Nixie controller firmware
 (that goes in `firmware/nixie/`).
@@ -14,11 +14,11 @@ lights tubes, drives `DRV_BL` and probes the ES100. It is **not** the Nixie cont
 
 * `NIX12_EN` and `DRV_BL` are driven low first thing at boot; the HV module never gets 12 V
   without an `on` command.
-* Every `on` has an auto-off timeout: 10 s by default, 3600 s at most (the Gate 5b warm-up run).
+* Every `on` has an auto-off timeout: 10 s by default, 3600 s at most (the Gate 4 warm-up run).
   `on` while on restarts the timer.
 * **HV cut-off:** `NIX_HV_SENSE` is read on every loop pass. Above the threshold (200 V at every
   reset; user, 2026-11-06), `NIX12_EN` drops, `BL` goes low and the fault **latches** until
-  `clear`. It runs whether `NIX12_EN` is on or off. `trip <V>` lowers the threshold for the Gate 4
+  `clear`. It runs whether `NIX12_EN` is on or off. `trip <V>` lowers the threshold for the Gate 3
   test (20-200 V; it cannot be raised above 200 V), so no separate test build is needed.
 * **Switched 12 V:** from 200 ms after `on` (the soft start takes 34-57 ms plus a 5.5-7.3 ms ramp
   in simulation), `NIX12_SENSE` below 10.8 V latches `sw12_low`.
@@ -69,7 +69,7 @@ USB serial, 115200, one line per command; replies start with `OK` or `ERR`, faul
 | `blank` | Pattern, then blank frame latched, with the readback check; `OK blank chain=1` or `ERR chain …` |
 | `chain` | Readback test without changing the outputs: all 0, all 1, 0xAA…, 0x55…, walking 1 and walking 0 over all 96 bits (197 shifts); `OK chain tests= fails=` |
 | `bl <0-255> [hz]` | `DRV_BL`: 0 dark, 255 on, between PWM at hz (100-50000, default 20000, the reference design's). Refused while `chain=0` |
-| `out <chip> <n>` | One output on: U20*chip* HVOUT*n* (1-3, 1-32), all others off; for the Gate 3 output walk |
+| `out <chip> <n>` | One output on: U20*chip* HVOUT*n* (1-3, 1-32), all others off; for the Gate 2 output walk |
 | `tube <t> <e>` | One element on: tube 1-6, e = 0-9, L (left point) or R (right point) |
 | `show <chars>` | Up to six characters, tube 1 first: 0-9, L, R, or - for dark (e.g. `show 12-4L6`) |
 | `raw <h1> <h2> <h3>` | A whole frame as three hex words (U201, U202, U203) |

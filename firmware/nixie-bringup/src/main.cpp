@@ -1,6 +1,6 @@
-// Nixie board bring-up firmware: switches the HV module's 12 V (NIX12_EN) for Gates 2 and 4,
-// shifts and reads back HV5622 frames for Gate 3, lights tubes for Gate 5 and probes the ES100
-// for Gate 6. Pins and scaling: docs/hardware.md "Nixie board electrical design".
+// Nixie board bring-up firmware: switches the HV module's 12 V (NIX12_EN) for Gates 2 and 3,
+// shifts and reads back HV5622 frames for Gate 2, lights tubes for Gate 4 and probes the ES100
+// for Gate 5. Pins and scaling: docs/hardware.md "Nixie board electrical design".
 // SPDX-License-Identifier: MIT
 
 #include <Arduino.h>
@@ -32,7 +32,7 @@ static const float HV_SCALE = 1012.0f / 12.0f;
 static const float SW12_SCALE = 112.0f / 12.0f;
 
 // HV cut-off: NIX12_EN dropped above 200 V (user, 2026-11-06; HV5622 outputs 220 V maximum).
-// The threshold can be lowered for the Gate 4 test and returns to 200 V at every reset.
+// The threshold can be lowered for the Gate 3 test and returns to 200 V at every reset.
 static const float HV_TRIP_MAX = 200.0f;
 static const float HV_TRIP_MIN = 20.0f;
 
@@ -43,7 +43,7 @@ static const uint32_t SW12_SETTLE_MS = 200;
 static const float SW12_MIN = 10.8f;
 
 static const uint32_t ON_DEFAULT_S = 10;
-static const uint32_t ON_MAX_S = 3600; // long enough for the Gate 5b warm-up run
+static const uint32_t ON_MAX_S = 3600; // long enough for the Gate 4 warm-up run
 static const uint32_t WDT_MS = 500;
 
 // Driver chain: U201 -> U202 -> U203, 96 bits. Each falling CLK edge moves DATA IN into bit 1

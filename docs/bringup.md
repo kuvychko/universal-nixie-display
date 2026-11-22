@@ -135,7 +135,9 @@ First module data, 2026-11-01: input current, efficiency and decay in the
 
 ### Nixie controller/mount board
 
-Brought up section by section with the [assembly and bring-up checklist](../hardware/nixie/assembly.md).
+Built in three soldering passes (side A, tubes, enclosure harnesses) and brought up gate by gate
+with the [assembly and bring-up checklist](../hardware/nixie/assembly.md); the HV module is
+connected only once the low-voltage gates pass.
 HV off and tubes dark are the hardware default: `NIX12_EN` and `DRV_BL` are pulled down, so the
 module has no 12 V and the HV5622s are blanked while the RP2040 is in reset or being flashed. The
 RTC and the ES100 are mounted in the enclosure and wired to the board there (step 7).
@@ -144,13 +146,13 @@ RTC and the ES100 are mounted in the enclosure and wired to the board there (ste
 |---|---|---|---|
 | −1 | Before ordering boards | 1:1 print: IN-14 lead spacer on the footprint; RP2040-Zero castellations centred on U301's pads, USB-C at the right edge | **IN-14 footprint matches** (2026-11-11, user: spacing and orientation). RP2040-Zero: — |
 | 0 | Before assembly | Nixie HV module trimmer at 175 V and glued; ZS-042 and ES100 carrier inspected (header order, pull-ups, coin-cell charging), R305-R308 values chosen | **Done** (2026-11-19, [log](../characterization/nixie/2026-11-19_assembly_log.md)): bare board and HV-node checks pass; HV module at 175 V and glued (set on a 10k 2 W load, recheck on a cooler load); ZS-042 pull-ups kept, LIR2032; R305/R306 not fitted, R307/R308 10k |
-| 1 | 5 V, 3.3 V, RP2040-Zero (checklist Stage 1) | Rails in tolerance; enumerates over USB; `DRV_BL` low in BOOTSEL | — |
-| 2 | 12 V input, 12 V logic rail, module switch (Stage 2) | `+12V_LOGIC` within the HV5622's 10.8-13.2 V; `+12V_SW` off in reset and with 5 V absent, on only by command; `NIX12_SENSE` scale | — |
-| 3 | Driver logic, no HV (Stage 3) | Frames shift, latch and read back on GP12; every output switches, matching `HV_MAP`, no bridges; blank frame latched before `BL` is released; encoder filter and ES100 idle levels | — |
-| 4 | HV module and monitor, no tubes (Stage 4) | HV off in reset and while flashing; 12 V ramp against the simulation; 175 V at TP103, `NIX_HV_SENSE` agrees with the meter; 200 V firmware cut-off exercised (below); ripple, overshoot, decay | — |
-| 5 | Tubes on the bench (Stage 5.0), then tube 1 and its decimal points (Stage 5a) | Bench, HV lab supply through 12k: each tube's strike voltage ≤ 170 V, every digit and point lights, decimal-point resistor value chosen (below). Board: all digits strike at 175 V; digit current ≤ 2.5 mA; point value confirmed | — |
-| 6 | All six tubes (Stage 5b) | Every digit and point; dark start-up; full-load stability and current; dimming frequency and minimum duty (below) | — |
-| 7 | Encoder, RTC, ES100 in the enclosure (Stage 6) | Harness continuity by silk name; encoder counts both ways; ES100 ID 0x10 at 0x32 with EN high, absent with EN low; RTC answers on the main bus | — |
+| 1 | 5 V, 3.3 V, RP2040-Zero (checklist Gate 2) | Rails in tolerance; enumerates over USB; `DRV_BL` low in BOOTSEL | — |
+| 2 | 12 V input, 12 V logic rail, module switch (Gate 2) | `+12V_LOGIC` within the HV5622's 10.8-13.2 V; `+12V_SW` off in reset and with 5 V absent, on only by command; `NIX12_SENSE` scale | — |
+| 3 | Driver logic, no HV (Gate 2) | Frames shift, latch and read back on GP12; every output switches, matching `HV_MAP`, no bridges; blank frame latched before `BL` is released; encoder filter and ES100 idle levels | — |
+| 4 | HV module and monitor, no tubes (Gate 3) | HV off in reset and while flashing; 12 V ramp against the simulation; 175 V at TP103, `NIX_HV_SENSE` agrees with the meter; 200 V firmware cut-off exercised (below); ripple, overshoot, decay | — |
+| 5 | Tubes on the bench (bench tube test, before Stage 2) | HV lab supply through 12k: each tube's strike voltage ≤ 170 V, every digit and point lights, decimal-point resistor value chosen (below) | — |
+| 6 | All six tubes (Stage 2, Gate 4) | Every digit and point strikes at 175 V; digit current ≤ 2.5 mA; point value confirmed on tube 1; dark start-up; full-load stability and current; dimming frequency and minimum duty (below) | — |
+| 7 | Encoder, RTC, ES100 in the enclosure (Stage 3, Gate 5) | Harness continuity by silk name; encoder counts both ways; ES100 ID 0x10 at 0x32 with EN high, absent with EN low; RTC answers on the main bus | — |
 
 Details for steps 4-6:
 
@@ -164,9 +166,10 @@ Details for steps 4-6:
   noise. Record the chosen frequency and minimum duty in [hardware.md](hardware.md).
 * **Decimal-point resistors (R2n1/R2n2, 150k starting value).** Chosen on the bench before any
   tube is soldered (HV lab supply, anode through 12k as on the board), then confirmed on tube 1
-  at Stage 5a. On one tube, measure the current
+  at Gate 4. On one tube, measure the current
   in the point's series resistor (voltage across it) with the point alone and with a digit lit.
   Acceptance: ≤ 0.3 mA with the point alone (IN-14 data sheet); point visibly lit with a digit on.
   Too bright → larger resistor; dim beside a digit → note it, since the shared anode resistor
   limits it (design estimate ≈ 0.27 mA alone, ≈ 0.09 mA with a digit). Record the chosen value in
-  [hardware.md](hardware.md); fit tube 1's pair, confirm, then the other ten.
+  [hardware.md](hardware.md). All twelve go on with side A (or with the tubes); if the board
+  reading on tube 1 differs, change them there, on side A.
