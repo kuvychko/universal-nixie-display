@@ -24,11 +24,11 @@ static const uint8_t PIN_ENC_A = 13;    // PEC11R filter, 10k pull-ups
 static const uint8_t PIN_ENC_B = 14;
 static const uint8_t PIN_ENC_SW = 15;
 static const uint8_t PIN_LED = 16;      // module WS2812
-static const uint8_t PIN_HV_SENSE = 26; // NIX_HV_SENSE: 1M / 12k, ratio 84.3
+static const uint8_t PIN_HV_SENSE = 26; // NIX_HV_SENSE: 1M / 10k, ratio 101
 static const uint8_t PIN_SW12_SENSE = 27; // NIX12_SENSE: +12V_SW through 100k / 12k
 
 static const float ADC_VREF = 3.3f;
-static const float HV_SCALE = 1012.0f / 12.0f;
+static const float HV_SCALE = 1010.0f / 10.0f; // R105 1M over R106 10k (was 12k)
 static const float SW12_SCALE = 112.0f / 12.0f;
 
 // HV cut-off: NIX12_EN dropped above 200 V (user, 2026-11-06; HV5622 outputs 220 V maximum).

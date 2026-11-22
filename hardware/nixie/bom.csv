@@ -36,7 +36,7 @@ R102,47k,Q101 gate series: sets the turn-on ramp with C102,,,,Resistor_SMD:R_120
 R103,10k,Q102 base (as D8: 3.3 V drive),,,,Resistor_SMD:R_1206_3216Metric,
 R104,47k,Q102 base pull-down: switch off while the RP2040 is in reset (D7),,,,Resistor_SMD:R_1206_3216Metric,
 R105,1M,"HV monitor divider, upper; bleeder",Yageo,HHV-50FT-52-1M,HHV-50: 0.5 W,Resistor_THT:R_Axial_DIN0411_L9.9mm_D3.6mm_P15.24mm_Horizontal,
-R106,12k,"HV monitor divider, lower",Panasonic,ERJ-8ENF1202V,1 %,Resistor_SMD:R_1206_3216Metric,
+R106,10k,"HV monitor divider, lower: kit 10k (user 2026-11-21, was 12k), ratio 101, 1.73 V at 175 V; kit within 1 % (user)",,,1 % (kit),Resistor_SMD:R_1206_3216Metric,
 R107,100k,"+12V_SW sense divider, upper (1.29 V at 12 V)",,,,Resistor_SMD:R_1206_3216Metric,
 R108,12k,"+12V_SW sense divider, lower (2.57 V at 24 V)",,,1 %,Resistor_SMD:R_1206_3216Metric,
 R210,12k,"Tube 1 anode resistor: (175 V - 145 V) / 2.5 mA, 75 mW",Vishay,MRS25000C1202FRP00,"MRS25: 0.6 W, 350 V, 1 %, 50 ppm/K",Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal,

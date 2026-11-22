@@ -31,7 +31,7 @@ lights tubes, drives `DRV_BL` and probes the ES100. It is **not** the Nixie cont
   hold the 12 V switch off and `BL` low.
 * The module LED glows dim red while `NIX12_EN` is high.
 
-`NIX_HV_SENSE` (ratio 84.3) and `NIX12_SENSE` (ratio 9.33) use the 3.3 V rail as ADC reference:
+`NIX_HV_SENSE` (ratio 101, R106 10k) and `NIX12_SENSE` (ratio 9.33) use the 3.3 V rail as ADC reference:
 indicative only; the meter and HV probe are the reference.
 
 ## Driver chain

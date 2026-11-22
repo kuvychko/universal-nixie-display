@@ -11421,7 +11421,7 @@
 				)
 			)
 		)
-		(property "Value" "12k"
+		(property "Value" "10k"
 			(at 0 1.83 0)
 			(layer "F.Fab")
 			(uuid "d1b63a52-7386-478c-b826-ffdafdaf1c2b")
@@ -11466,7 +11466,7 @@
 				)
 			)
 		)
-		(property "Function" "HV monitor divider, lower"
+		(property "Function" "HV monitor divider, lower: kit 10k (user 2026-11-21, was 12k), ratio 101, 1.73 V at 175 V; kit within 1 % (user)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -11478,35 +11478,11 @@
 				)
 			)
 		)
-		(property "Rating" "1 %"
+		(property "Rating" "1 % (kit)"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "bc752ddd-9d19-42e9-9712-f9f517e5a673")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Manufacturer" "Panasonic"
-			(at 0 0 0)
-			(layer "F.SilkS")
-			(hide yes)
-			(uuid "fe6b4d6d-551d-4295-a47c-42780f9b50d1")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "MPN" "ERJ-8ENF1202V"
-			(at 0 0 0)
-			(layer "F.SilkS")
-			(hide yes)
-			(uuid "8436aa43-a313-4560-b628-dbd01d40f13a")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -15168,7 +15144,7 @@
 				)
 			)
 		)
-		(property "Function" "12 V logic rail series resistor: ~0.2 V at ~0.45 mA average; 0.23 W at the 24 V clamp"
+		(property "Function" "12 V logic rail series resistor, two 1k stacked (500 ohm; user 2026-11-21): ~0.23 V at ~0.45 mA average; 0.27 W at the 24 V clamp, 0.14 W each"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -15180,7 +15156,7 @@
 				)
 			)
 		)
-		(property "Rating" "1206, 0.25 W"
+		(property "Rating" "2 x 1206 stacked, 0.25 W each"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)

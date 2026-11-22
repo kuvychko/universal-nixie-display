@@ -52,7 +52,6 @@ NIXIE_PARTS = [
     ("Taiwan Semiconductor", "BAT54S RFG", "D101"),
     ("Infineon", "IPD50P04P4L11ATMA2", "Q101"),
     ("Yageo", "HHV-50FT-52-1M", "R105"),
-    ("Panasonic", "ERJ-8ENF1202V", "R106"),                                 # 12k 1 % 1206
     ("Vishay", "MRS25000C1202FRP00", "R210 R220 R230 R240 R250 R260"),     # 12k MRS25 anode (Nixie order)
     ("Microchip", "HV5622PG-G", "U201 U202 U203"),
     ("Waveshare", "RP2040-Zero", "U301"),
@@ -339,7 +338,7 @@ def build_power(lib) -> Sheet:
     sh.gnd(cb)
 
     # ---- HV monitor (right) -------------------------------------------------------------------
-    note(sh, "NIXIE HV MONITOR", "Divider to ADC0: 3.3 V at about 278 V. R105 is also the bleeder (below "
+    note(sh, "NIXIE HV MONITOR", "Divider to ADC0 (ratio 101): 3.3 V at about 333 V. R105 is also the bleeder (below "
          "30 V in about 2-3 s, measured). BAT54S clamp and reservoir as on the dekatron ADC inputs.",
          243.84, 22.86, 95)
     hv = 50.8
@@ -353,7 +352,9 @@ def build_power(lib) -> Sheet:
     sh.w(ab, s1)
     rail(sh, s1, s2, s3, (327.66, 66.04))
     mark(sh, (327.66, 66.04), "NIX_HV_SENSE")
-    lt, lb = v2(sh, R, "R106", "12k", 281.94, 71.12, FP_R, F("HV monitor divider, lower", rating="1 %"))
+    lt, lb = v2(sh, R, "R106", "10k", 281.94, 71.12, FP_R,
+                F("HV monitor divider, lower: kit 10k (user 2026-11-21, was 12k), ratio 101, 1.73 V at 175 V; "
+                  "kit within 1 % (user)", rating="1 % (kit)"))
     sh.w(s1, lt)
     sh.gnd(lb)
     c3t, c3b = v2(sh, C, "C103", "100nF", 294.64, 71.12, FP_C,

@@ -28,8 +28,10 @@ Every part comes from [`bom.csv`](bom.csv). Each line below is one reel or bag: 
 number, package, references. Rules:
 
 * **Batch by part number, not by value.**
-  * Three different 12k parts: R106 (`ERJ-8ENF1202V`, 1 % 1206), R108 (12k 1 % 1206, from the
-    kit only if the kit is 1 %) and the six MRS25 anode resistors (through-hole).
+  * Two different 12k parts: R108 (12k 1 % 1206) and the six MRS25 anode resistors
+    (through-hole).
+  * R106 (HV monitor, lower) is a kit 10k (user, 2026-11-21; the kit is well inside 1 %). It
+    sets the scale of the 200 V cut-off: ratio 101, the firmware's `HV_SCALE`.
   * Three different 10 µF parts: C101 and C301 are 16 V tantalum (polarized, 5 V rail). C305 is
     25 V X7R ceramic on the 12 V logic rail and must not be a tantalum.
 * **Unmarked 1206 capacitors:** 0.1 µF, 0.01 µF, 3.3 µF and 10 µF all look alike. Open one bag at
@@ -161,7 +163,7 @@ Resistors, 1206
 - [ ] 47k (kit): R101, R102, R104 (3)
 - [ ] 33k (kit): R315
 - [ ] 12k 1 % (kit if 1 %): R108
-- [ ] 12k 1 %, `ERJ-8ENF1202V`: R106 (not the kit's)
+- [ ] 10k (kit, within 1 %): R106 (HV monitor, lower; ratio 101)
 - [ ] 1k, ≥ 0.25 W (kit): R309, two stacked: one on the pads, the second soldered on top, end to end
 - [ ] Decimal-point resistors, value from the bench tube test: R211, R212, R221, R222, R231, R232,
   R241, R242, R251, R252, R261, R262 (12), or at Stage 2
@@ -287,7 +289,7 @@ HV on (bring-up firmware, auto-off set):
   - 10-90 % ramp ___ ms (simulation 5.5-7.3 ms)
   - Current peak ___ A (simulation 1.6-1.9 A, with the dekatron PTC in the path)
 - [ ] NIX_HV (TP103, meter) ___ V (175 V set)
-- [ ] Firmware readings: `NIX_HV_SENSE` ___ V (≈ 2.08 V at 175 V, ratio 84.3); NIX12_SENSE ___ V
+- [ ] Firmware readings: `NIX_HV_SENSE` ___ V (≈ 1.73 V at 175 V, ratio 101); NIX12_SENSE ___ V
 - [ ] 12 V input current, no tubes ___ mA (bench: 13 mA at 176 V into 1 MΩ)
 - [ ] Ripple on TP103 ___; overshoot at switch-on ___
 - [ ] Cut-off: `trip 150` (below the 175 V setpoint), then `on`. `NIX12_EN` drops, `FAULT hv_over`

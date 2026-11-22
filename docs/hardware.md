@@ -1277,7 +1277,7 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
     the user will not turn it further (2026-11-06). Treat the trimmer range as able to exceed
     220 V. Protection: (1) set the trimmer to 175 V on the bench, then glue it (user, 2026-11-06)
     before the module goes into the clock; (2) firmware: the RP2040 reads `NIX_HV_SENSE` (scale
-    to 278 V) and drops `NIX12_EN` above **200 V** (user, 2026-11-06), which also
+    to 333 V) and drops `NIX12_EN` above **200 V** (user, 2026-11-06), which also
     catches a module fault. The firmware check is not a hardware guarantee; a comparator on the
     divider that pulls the 12 V switch off is an option if that is wanted (not in the schematic).
     An off cathode cannot rise above the HV rail, so 220 V outputs remove the K155ID1's off-state
@@ -1369,9 +1369,12 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
   26 SMD GND pads and 34 of 56 signal vias have a GND via within 3 mm; the rest, in the dense
   logic area where routing leaves no solid copper on both layers, have one within 3-9 mm. Spacing
   limit, rule of thumb λ/20 at the fastest edges (RP2040 GPIO, a few ns, ≈ 100-350 MHz): ≈ 20 mm.
-* **HV monitor** (user, 2026-10-26; values user, 2026-11-01): 1 MΩ HHV-50 over 12 kΩ to an RP2040
-  ADC, ratio 84.3, so 3.3 V at about 278 V (above the 204 V measured; the trimmer's maximum will
-  not be measured, see HV limit). Also the input of the firmware overvoltage cut-off. Reports whether the module is running and when its output has decayed after
+* **HV monitor** (user, 2026-10-26; values user, 2026-11-01): 1 MΩ HHV-50 (R105) over R106 to an
+  RP2040 ADC. **R106 10k from the kit** (user, 2026-11-21; was a 12k 1 %, which went to R108):
+  ratio 101, 1.73 V at 175 V, 1.98 V at the 200 V cut-off, 3.3 V at about 333 V (above the 204 V
+  measured; the trimmer's maximum will not be measured, see HV limit); 0.08 V per ADC step.
+  The kit is well inside 1 % (user, 2026-11-21), so the firmware uses the nominal ratio and
+  Gate 3 checks it against the meter. Also the input of the firmware overvoltage cut-off. Reports whether the module is running and when its output has decayed after
   switch-off. The same 1 MΩ gave below 30 V in about 2-3 s on the bench, and draws about 31 mW at
   175 V.
 * **Switched 12 V sense** (user, 2026-11-11): `+12V_SW` (Q101's drain, the module's input) through
