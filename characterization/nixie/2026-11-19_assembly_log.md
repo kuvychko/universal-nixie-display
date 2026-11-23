@@ -12,17 +12,20 @@ board.
 The board is built in three soldering passes, each followed by one flux clean and then its gates
 (user, 2026-11-21: few parts, so fewer passes and fewer cleans):
 
-1. **Stage 1: everything on side A (F.Cu).** All parts except the tubes, including the HV monitor,
-   the anode resistors and the board ends of the harnesses. The HV module stays disconnected.
-   Gates 1-3 then bring the board up in order: inspection unpowered, then low voltage (5 V, 12 V,
-   drivers), then the HV module with no tubes.
-2. **Stage 2: the six IN-14s on side B,** each fitted only after it has passed the
-   [bench tube test](#bench-tube-test-before-stage-2) on the HV lab supply. Then Gate 4. The
-   tubes go last because the board no longer lies flat on side B once they are fitted.
-3. **Stage 3: the encoder, RTC and WWVB harnesses,** in the enclosure. Then Gate 5.
+1. **Stage 1: everything on side A (F.Cu) except the harnesses.** All parts but the tubes,
+   including the HV monitor and the anode resistors. Gates 1-3 then run on the bench, on
+   temporary leads in J101-J104: inspection unpowered, then low voltage (5 V, 12 V, drivers),
+   then the HV module with no tubes.
+2. **Stage 2: the six IN-14s on side B,** on the bench with the board out, each fitted only
+   after it has passed the [bench tube test](#bench-tube-test-before-stage-2) on the HV lab
+   supply. Then Gate 4, still on the temporary leads. The tubes go last because the board no
+   longer lies flat on side B once they are fitted.
+3. **Stage 3: into the enclosure** (user, 2026-11-22). Everything is mounted first and every
+   harness is cut to length in place, with service loops; the temporary leads come off and the
+   harness board ends are soldered with the board out. Then Gate 5.
 
 Within Stage 1 the order is Q101 (hot air), then the fine-pitch ICs, then small passives batched
-by part, then discretes, then through-hole, with the harness wires last. The
+by part, then discretes, then through-hole. The
 [bring-up](../../docs/bringup.md#nixie-subsystem-phase-2) steps map onto the gates (table there).
 
 The RTC (ZS-042) and the WWVB receiver (ES100 carrier) are not on the board. They are mounted in
@@ -156,10 +159,9 @@ disturb their leads.
 **Then the ICs.** The three HV5622s are the board's only fine-pitch parts (PQFP-44, 0.8 mm, no
 exposed pad). U302 follows them.
 
-**The HV module is not connected in this stage.**
-* J103 and J104 get their wires at the board end only.
-* Insulate the free ends. J103 carries `+12V_SW` whenever `NIX12_EN` is on at Gate 2.
-* The module ends are connected at Gate 3.
+**No harnesses in this stage.** They are cut to length in the enclosure (Stage 3). Until then
+the board runs on temporary bench leads soldered into the J101-J104 holes, and the HV module
+stays disconnected until Gate 3.
 
 Fitted by 2026-11-21 in the earlier stage order (Stages 0-2 of the old checklist, through D301),
 before the restructure; none of the old gates was run, so Gate 1 covers them. Ticked below.
@@ -174,8 +176,7 @@ ICs and the module switch
 
 Capacitors, 1206
 
-- [x] 0.1 µF 50 V X7R, `CC1206JPX7R9BB104`: C103, C104, C201, C202, C203, C302, C303, C304 (8).
-  Fitted: C104, C201, C202, C203, C302, C303, C304; to do: C103
+- [x] 0.1 µF 50 V X7R, `CC1206JPX7R9BB104`: C103, C104, C201, C202, C203, C302, C303, C304 (8)
 - [x] 0.01 µF 25 V X7R, `12063C103JAT2A`: C308, C309, C310 (3)
 - [x] 3.3 µF 25 V X7R, `CGA5L1X7R1E335K160AC`: C102
 - [x] 10 µF 25 V X7R, `C1206C106K3RAC7210`: C305 (ceramic, not the tantalum)
@@ -217,15 +218,13 @@ Through-hole
 - [x] 1M HHV-50, `HHV-50FT-52-1M`: R105
 - [x] 12k MRS25, `MRS25000C1202FRP00`: R210, R220, R230, R240, R250, R260 (6)
 
-Harness, board end
+Temporary bench leads (removed at Stage 3)
 
-- [ ] NIX_LV: J101 (harness to the dekatron board's J302, or bench leads for now): +5V, GND, SDA,
-  SCL, GND, NIX_SPARE, through its cable-tie hole
-- [ ] 12V_IN: J102 (harness to the dekatron board's NIX_12V, or bench leads for now)
-- [ ] 12V_MODULE: J103 (+12V_SW, GND), to the module's 12 V input; board end only, free ends
-  insulated
-- [ ] HV_MODULE: J104 (NIX_HV, GND), from the module's output; board end only. Use HV-insulated wire
-  (as the dekatron's anode wire, e.g. UL1015)
+- [ ] J101: +5V and GND to the bench 5 V supply (SDA, SCL, NIX_SPARE left open)
+- [ ] J102: +12V_IN and GND to the bench 12 V supply
+- [ ] J103 (+12V_SW, GND) and J104 (NIX_HV, GND), for the HV module at Gate 3; J104 in
+  HV-insulated wire (as the dekatron's anode wire, e.g. UL1015). Module ends insulated until
+  Gate 3: J103 carries `+12V_SW` whenever `NIX12_EN` is on at Gate 2
 - [ ] Flux cleaned, the cathode area and the HV side especially
 
 **Gate 1 — inspection, unpowered**
@@ -300,8 +299,8 @@ agrees with the meter, firmware cut-off works, HV off by default)
 
 Connect and check safety first:
 
-- [ ] 12 V and 5 V off: the J103 wires connected to the module's 12 V input, the J104 wires to its
-  output
+- [ ] 12 V and 5 V off: the temporary J103 leads connected to the module's 12 V input, the J104
+  leads to its output
 - [ ] Discharge check before every touch: NIX_HV (TP103) below 30 V. R105 (1 MΩ) is the bleeder:
   the module alone fell below 30 V in about 2-3 s through 1 MΩ on the bench
   ([log](../../characterization/nixie/2026-11-01_hv_module.md)); here ___ s
@@ -374,29 +373,50 @@ stable at full load)
   - No audible noise ___
 - [ ] Result copied into bringup.md step 6
 
-## Stage 3 — encoder, RTC and WWVB harnesses (in the enclosure)
+## Stage 3 — into the enclosure: harnesses, encoder, RTC and WWVB
 
-The encoder (front panel), the ZS-042 and the ES100 carrier are mounted in the enclosure, and the
-harnesses are cut to length there.
+**Arrangement** (user, 2026-11-22; [enclosure](../../enclosure/README.md)):
+* Base plate: the dekatron controller board, the ZS-042 (RTC), the ES100 carrier and the Nixie
+  HV module.
+* Front plate: the display module (CYD) and the encoder.
+* Top cover: the Nixie board and the dekatron's housing. The Nixie board is held by machine
+  screws in knurled brass inserts, so it comes out for service.
 
-* Board end: wires soldered to J301 / J302 / J303 through their cable-tie holes.
+**Harnesses:**
+* Mount everything first, then cut each harness to length in place, with a service loop so the
+  top cover can be lifted and the Nixie board turned over to reach side A.
+* Board ends are soldered with the Nixie board out of the cover (printed plastic softens near
+  the iron), after the temporary leads are removed; then the board goes back on its screws.
+* Board end: wires soldered through the landing holes, each through its cable-tie hole.
 * Module end: single-pin female jacks on the module headers, each wire with a printed label
   naming its signal.
 * Jacks go on **by the module's silk names, never by position**.
 * J302 and J303 carry only +3V3 and 3.3 V logic.
 
+- [ ] Temporary leads removed from J101-J104, holes cleared
+- [ ] NIX_LV: J101 to the dekatron board's J302: +5V, GND, SDA, SCL, GND, NIX_SPARE
+- [ ] 12V_IN: J102 to the dekatron board's NIX_12V
+- [ ] 12V_MODULE: J103 (+12V_SW, GND) to the module's 12 V input
+- [ ] HV_MODULE: J104 (NIX_HV, GND) from the module's output; HV-insulated wire (e.g. UL1015),
+  strain relief at both ends, routed apart from the ES100 harness
 - [ ] Encoder (PEC11R): J301 pin 1 A, 2 B, 3 switch, 4 GND (to the encoder's common C and switch
   pin 2). Solder the encoder terminals quickly (Bourns: hand soldering not recommended)
 - [ ] RTC (ZS-042): J302 pin 1 +3V3, 2 GND, 3 SDA, 4 SCL
 - [ ] WWVB (ES100): J303 pin 1 +3V3, 2 GND, 3 WWVB_SDA, 4 WWVB_SCL, 5 WWVB_EN, 6 WWVB_IRQ. Supply
   pair (+3V3, GND) twisted; harness routed apart from the HV wiring and the module
 - [ ] ES100 antennas: orthogonal to each other and parallel to the floor (AN-005), as far as the
-  enclosure allows from the Nixie HV module and the dekatron board's L102
+  enclosure allows from the Nixie HV module and the dekatron board's L102 (reception runs only
+  with both converters off, at night; [hardware.md](../../docs/hardware.md#time-sources))
+- [ ] Flux cleaned at the harness landings
 
 **Gate 5 — bring-up step 7**
 
 - [ ] Unpowered continuity, each wire from its board pad to the named module pin ___; no pad-to-pad
   shorts; +3V3 to GND not a short at each module ___ Ω
+- [ ] With the dekatron board: NIX_LV and NIX_12V continuity ___; the Nixie RP2040 answers as an
+  I2C target on the main bus ___; both boards power up dark ___
+- [ ] Final harness, HV: 12 V applied with the RP2040 in BOOTSEL: tubes dark, NIX_HV 0 V ___; HV
+  on: NIX_HV at the setpoint ___ V, every tube lights ___
 - [ ] Encoder: turns count both ways with no missed detents; push switch ___
 - [ ] ES100:
   - With `WWVB_EN` high, register 0x0D at address 0x32 reads 0x10 ___
@@ -410,13 +430,8 @@ harnesses are cut to length there.
 
 ## After the board
 
-- [ ] Nixie HV module trimmer: final setpoint checked on the assembled board (Gate 4, full load),
-  then fixed with glue before the module goes into the enclosure (user, 2026-11-21)
-- [ ] With the dekatron board:
-  - NIX_LV (J101 ↔ dekatron J302) and NIX_12V (J102 ↔ dekatron J102) harness continuity
-  - The Nixie RP2040 answers as an I2C target on the main bus
-  - Both boards power up dark
+- [ ] Nixie HV module trimmer: final setpoint chosen at Gate 4 (full load, by brightness), then
+  fixed with glue once the clock is fully assembled (user, 2026-11-21)
 - [ ] A WWVB reception with both HV supplies off (Phase 3/4)
 - [ ] Flashing access in the enclosure: side A faces down, so U301's USB-C and BOOT face into the
   enclosure (service access or a USB extension, Phase 4)
-- [ ] Final flux clean and inspection before the board goes into the enclosure

@@ -135,7 +135,8 @@ First module data, 2026-11-01: input current, efficiency and decay in the
 
 ### Nixie controller/mount board
 
-Built in three soldering passes (side A, tubes, enclosure harnesses) and brought up gate by gate
+Built in three soldering passes (side A and the tubes on the bench, on temporary leads; then the
+harnesses in the enclosure) and brought up gate by gate
 with the [assembly and bring-up checklist](../hardware/nixie/assembly.md); the HV module is
 connected only once the low-voltage gates pass.
 HV off and tubes dark are the hardware default: `NIX12_EN` and `DRV_BL` are pulled down, so the
@@ -152,7 +153,7 @@ RTC and the ES100 are mounted in the enclosure and wired to the board there (ste
 | 4 | HV module and monitor, no tubes (Gate 3) | HV off in reset and while flashing; 12 V ramp against the simulation; 175 V at TP103, `NIX_HV_SENSE` agrees with the meter; 200 V firmware cut-off exercised (below); ripple, overshoot, decay | — |
 | 5 | Tubes on the bench (bench tube test, before Stage 2) | HV lab supply through 12k: each tube's strike voltage ≤ 170 V, every digit and point lights, decimal-point resistor value chosen (below) | — |
 | 6 | All six tubes (Stage 2, Gate 4) | Every digit and point strikes at 175 V; digit current ≤ 2.5 mA; point value confirmed on tube 1; dark start-up; full-load stability and current; dimming frequency and minimum duty (below) | — |
-| 7 | Encoder, RTC, ES100 in the enclosure (Stage 3, Gate 5) | Harness continuity by silk name; encoder counts both ways; ES100 ID 0x10 at 0x32 with EN high, absent with EN low; RTC answers on the main bus | — |
+| 7 | Into the enclosure: harnesses, encoder, RTC, ES100 (Stage 3, Gate 5) | Harness continuity by silk name; final harness powers up dark and reaches the HV setpoint; encoder counts both ways; ES100 ID 0x10 at 0x32 with EN high, absent with EN low; RTC answers on the main bus | — |
 
 Details for steps 4-6:
 

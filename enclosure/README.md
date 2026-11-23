@@ -18,6 +18,30 @@ QUALITY profile, 15 % gyroid infill.
 Printed plastic is not HV insulation. Clearances live on the boards and in rated wire; a printed
 part only keeps fingers away (plan §4).
 
+## Display enclosure (Phase 4, in design)
+
+Arrangement (user, 2026-11-22):
+
+* **Base plate:** the dekatron controller board, the ZS-042 (RTC), the ES100 carrier with its
+  antennas, and the Nixie HV module. The ES100 receives only at night with both HV converters
+  off ([hardware.md](../docs/hardware.md#time-sources)).
+* **Front plate:** the display module (CYD) and the rotary encoder.
+* **Top cover:** the Nixie board and the dekatron's housing (the socket housing and shroud
+  below).
+
+Boards are held by machine screws in knurled brass inserts, so everything comes apart for
+service. Harnesses are cut to length with the parts mounted and keep service loops, so the top
+cover can be lifted and the Nixie board turned over
+([Nixie assembly, Stage 3](../hardware/nixie/assembly.md)).
+
+| Part | Files | Qty | Status |
+|---|---|---|---|
+| Base plate | `base-plate` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-22) |
+| Board mount | `board-mount` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-22) |
+
+These two do not follow the naming yet (`-v<N>`, a `.STEP` export, a folder of their own); that
+can wait until the design settles.
+
 ## `dekatron-bench-test/`: A101 bench test fixture
 
 A clamshell around the 30 × 70 mm perf board of the

@@ -1530,10 +1530,13 @@ female jacks on the module headers, each wire with a printed label naming its si
     and clocks or periodic operations with a 60 kHz harmonic; antennas as far as possible from
     anything active during reception; twisted supply wires. AN-005: the two antennas orthogonal
     and parallel to the floor, so one is always within 3 dB of best.
-  * **Reception windows (proposed):** the ESP32 schedules them (e.g. at night) with both HV
-    converters off (dekatron `HV_EN` low, the Nixie board's 12 V switch open), tubes dark,
-    shift-register and I2C traffic paused. Antenna placement in the enclosure: Phase 4, away from
-    L102 and the Nixie PSU; the separate module board makes that possible.
+  * **Reception windows (decided, user, 2026-11-22):** only in the middle of the night, when
+    reception is best, with both HV converters off (dekatron `HV_EN` low, the Nixie board's 12 V
+    switch open), tubes dark, shift-register and I2C traffic paused; the ESP32 schedules them.
+    That is what keeps the converters from interfering. Placement: the ES100 carrier is on the
+    enclosure's base plate with the dekatron board, the ZS-042 and the Nixie HV module (user,
+    2026-11-22; [enclosure](../enclosure/README.md)), antennas as far from L102 and the Nixie PSU
+    as the plate allows.
 
 ## Harness tables
 
