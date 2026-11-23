@@ -183,26 +183,24 @@ Capacitors, 1206
 
 Resistors, 1206
 
-- [ ] 10k (kit): R103, R301, R302, R303, R304, R307, R308, R311, R312, R313 (10). Fitted: R103,
-  R301; to do: R302, R303, R304, R307, R308, R311, R312, R313
+- [x] 10k (kit): R103, R301, R302, R303, R304, R307, R308, R311, R312, R313 (10)
   - R301 is the `DRV_BL` pull-down
   - R302-R304 and R311-R313 are the encoder filter
   - R307 is the `WWVB_IRQ` pull-up, R308 the `WWVB_EN` pull-down
   - R305 and R306 are not fitted
-- [ ] 100k (kit): R107, R310, R314 (3). R310 is the `DRV12_BL` pull-down. Fitted: R107, R310;
-  to do: R314
+- [x] 100k (kit): R107, R310, R314 (3). R310 is the `DRV12_BL` pull-down
 - [x] 47k (kit): R101, R102, R104 (3)
-- [ ] 33k (kit): R315
+- [x] 33k (kit): R315
 - [x] 12k 1 % (kit if 1 %): R108
-- [ ] 10k (kit, within 1 %): R106 (HV monitor, lower; ratio 101)
+- [x] 10k (kit, within 1 %): R106 (HV monitor, lower; ratio 101)
 - [x] 1k, ≥ 0.25 W (kit): R309, two stacked: one on the pads, the second soldered on top, end to end
-- [ ] Decimal-point resistors, 150k (kit): R211, R212, R221, R222, R231, R232,
+- [x] Decimal-point resistors, 150k (kit): R211, R212, R221, R222, R231, R232,
   R241, R242, R251, R252, R261, R262 (12), or at Stage 2
 
 Discretes
 
 - [x] MMBT3904, SOT-23: Q102
-- [ ] BAT54S, `BAT54S RFG`, SOT-23: D101
+- [x] BAT54S, `BAT54S RFG`, SOT-23: D101
 - [x] MMSZ5243B (13 V), SOD-123: D301 (cathode band)
 
 MCU module
@@ -216,8 +214,8 @@ MCU module
 
 Through-hole
 
-- [ ] 1M HHV-50, `HHV-50FT-52-1M`: R105
-- [ ] 12k MRS25, `MRS25000C1202FRP00`: R210, R220, R230, R240, R250, R260 (6)
+- [x] 1M HHV-50, `HHV-50FT-52-1M`: R105
+- [x] 12k MRS25, `MRS25000C1202FRP00`: R210, R220, R230, R240, R250, R260 (6)
 
 Harness, board end
 
