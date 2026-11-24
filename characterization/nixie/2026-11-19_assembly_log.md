@@ -388,6 +388,14 @@ stable at full load)
 * Board ends are soldered with the Nixie board out of the cover (printed plastic softens near
   the iron), after the temporary leads are removed; then the board goes back on its screws.
 * Board end: wires soldered through the landing holes, each through its cable-tie hole.
+* Wire: silicone-insulated 26 AWG (user, 2026-11-23); J104 needs 600 V-rated insulation
+  ([hardware.md](../../docs/hardware.md), harness wire).
+* **Every supply wire runs with its own GND wire**, side by side and zip-tied along the route
+  (twisting is awkward with silicone wire). Keep all the GND wires: J102's GND carries the
+  module's input current (0.33 A steady, 7.3 A inrush peak), which would otherwise return
+  through J101's GND, the I2C reference. J104's GND keeps the HV return beside `NIX_HV`.
+  J101 and J102 run together as one bundle to the dekatron board, and so do J103 and J104 to
+  the module (user, 2026-11-23).
 * Module end: single-pin female jacks on the module headers, each wire with a printed label
   naming its signal.
 * Jacks go on **by the module's silk names, never by position**.
@@ -395,15 +403,17 @@ stable at full load)
 
 - [ ] Temporary leads removed from J101-J104, holes cleared
 - [ ] NIX_LV: J101 to the dekatron board's J302: +5V, GND, SDA, SCL, GND, NIX_SPARE
-- [ ] 12V_IN: J102 to the dekatron board's NIX_12V
+- [ ] 12V_IN: J102 (+12V_IN, GND) to the dekatron board's NIX_12V; bundled with J101, zip-tied
 - [ ] 12V_MODULE: J103 (+12V_SW, GND) to the module's 12 V input
-- [ ] HV_MODULE: J104 (NIX_HV, GND) from the module's output; HV-insulated wire (e.g. UL1015),
-  strain relief at both ends, routed apart from the ES100 harness
+- [ ] HV_MODULE: J104 (NIX_HV, GND) from the module's output; 600 V-rated insulation, strain
+  relief at both ends; bundled with J103, zip-tied, routed apart from the ES100 harness
 - [ ] Encoder (PEC11R): J301 pin 1 A, 2 B, 3 switch, 4 GND (to the encoder's common C and switch
   pin 2). Solder the encoder terminals quickly (Bourns: hand soldering not recommended)
 - [ ] RTC (ZS-042): J302 pin 1 +3V3, 2 GND, 3 SDA, 4 SCL
 - [ ] WWVB (ES100): J303 pin 1 +3V3, 2 GND, 3 WWVB_SDA, 4 WWVB_SCL, 5 WWVB_EN, 6 WWVB_IRQ. Supply
-  pair (+3V3, GND) twisted; harness routed apart from the HV wiring and the module
+  pair (+3V3, GND) bundled side by side like the others, not twisted (user, 2026-11-23; the data
+  sheet, p. 25, advises twisted supply wires: twist them if reception is poor); harness kept clear
+  of the antenna rods and routed apart from the HV wiring and the module
 - [ ] ES100 antennas: orthogonal to each other and parallel to the floor (AN-005), as far as the
   enclosure allows from the Nixie HV module and the dekatron board's L102 (reception runs only
   with both converters off, at night; [hardware.md](../../docs/hardware.md#time-sources))

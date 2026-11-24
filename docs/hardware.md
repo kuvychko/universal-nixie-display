@@ -1486,8 +1486,10 @@ female jacks on the module headers, each wire with a printed label naming its si
 * Pull-ups and pull-downs sit on the Nixie board, so an unplugged module leaves defined levels:
   ES100 EN pulled down (shutdown), IRQ- and private-bus pull-ups (unless the carrier has them;
   to be checked). Values _open_.
-* Harness length and routing _open_ (Phase 4): short, the ES100 supply pair twisted (data sheet
-  p. 25), apart from HV wiring.
+* Harness length and routing _open_ (Phase 4): short, apart from HV wiring and clear of the
+  antenna rods. Supply pair bundled side by side with the rest, not twisted (user, 2026-11-23:
+  reception runs with both converters off, so the data sheet's p. 25 advice of twisted supply
+  wires is held in reserve; twist them if reception is poor).
 * The Nixie RP2040 detects the ES100 by its device ID (register 0x0D = 0x10) and reports
   "no receiver" when it is absent.
 
