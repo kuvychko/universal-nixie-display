@@ -220,8 +220,8 @@ Through-hole
 
 Temporary bench leads (removed at Stage 3)
 
-- [ ] J101: +5V and GND to the bench 5 V supply (SDA, SCL, NIX_SPARE left open)
-- [ ] J102: +12V_IN and GND to the bench 12 V supply
+- [x] J101: +5V and GND to the bench 5 V supply (SDA, SCL, NIX_SPARE left open)
+- [x] J102: +12V_IN and GND to the bench 12 V supply
 - [ ] J103 (+12V_SW, GND) and J104 (NIX_HV, GND), for the HV module at Gate 3; J104 in
   HV-insulated wire (as the dekatron's anode wire, e.g. UL1015). Module ends insulated until
   Gate 3: J103 carries `+12V_SW` whenever `NIX12_EN` is on at Gate 2
@@ -229,51 +229,63 @@ Temporary bench leads (removed at Stage 3)
 
 **Gate 1 — inspection, unpowered**
 
-- [ ] Q101: tab wetted along its edge, solder visible at the leads (microscope); +12V_SW (TP102) to
+- [x] Q101: tab wetted along its edge, solder visible at the leads (microscope); +12V_SW (TP102) to
   +12V_IN (TP101) not shorted, diode test red on TP102 reads one diode drop (body diode) ___ V
-- [ ] No bridges between pins on any of the four chips (microscope, every side)
-- [ ] No pin lifted: each lead wetted to its pad (microscope)
-- [ ] Each HV5622: VDD to VSS not shorted (meter)
-- [ ] To GND, not a short: +5V (TP104) ___ Ω, +3V3 (TP305) ___ Ω, +12V_IN (TP101) ___ Ω,
-  +12V_SW (TP102) ___ Ω, +12V_LOGIC (TP306) ___ Ω
-- [ ] NIX_HV (TP103) to GND ___ Ω (≈ 1.01 MΩ, R105 + R106; module not connected)
+- [x] No bridges between pins on any of the four chips (microscope, every side)
+- [x] No pin lifted: each lead wetted to its pad (microscope)
+- [x] Each HV5622: VDD to VSS not shorted (meter)
+- [x] To GND, not a short: +5V (TP104) 208 Ω, +3V3 (TP305) 15k Ω, +12V_IN (TP101) 211 Ω,
+  +12V_SW (TP102) 109k Ω, +12V_LOGIC (TP306) 700 Ω
+- [x] NIX_HV (TP103) to GND 1M Ω (≈ 1.01 MΩ, R105 + R106; module not connected)
 
 **Gate 2 — low voltage, HV module not connected (bring-up steps 1-3)**
 
 5 V and 3.3 V (step 1; acceptance: rails in tolerance, tubes-dark default in reset):
 
-- [ ] Bench 5 V on J101, current limit set low: ___ mA
-- [ ] +5V (TP104) ___ V; +3V3 (TP305) ___ V; input current ___ mA
-- [ ] RP2040-Zero enumerates over USB (BOOTSEL)
-- [ ] In BOOTSEL (RP2040 not running code): `DRV_BL` (TP310) ___ V (≈ 0 V, R301)
-- [ ] USB only, J101 unpowered: +5V (TP104) ___ V. Noted only: on the clock, the dekatron board's
+- [x] Bench 5 V on J101, current limit set low: 50 mA
+- [x] +5V (TP104) 4.99 V; +3V3 (TP305) 3.29 V (read 2026-11-26); input current 30 mA
+- [x] RP2040-Zero enumerates over USB (BOOTSEL)
+- [x] In BOOTSEL (RP2040 not running code): `DRV_BL` (TP310) 0.0009 V (≈ 0 V, R301)
+- [x] USB only, J101 unpowered: +5V (TP104) 5.100 V. Noted only: on the clock, the dekatron board's
   ideal diode U104 stops this reaching its rail
 
 12 V, logic rail, module switch (step 2; acceptance: logic rail in range, switch off by default
 and on only by command):
 
-- [ ] Bench 12 V on J102 (current limit low ___ mA) and 5 V on J101
-- [ ] +12V_IN (TP101) ___ V; 12 V input current ___ mA
-- [ ] +12V_LOGIC (TP306) ___ V. Design: ≈ 0.23 V below +12V_IN (R309 at ≈ 0.45 mA); HV5622 VDD
+- [x] Bench 12 V on J102 (current limit low 20 mA) and 5 V on J101
+- [x] +12V_IN (TP101) 12.003 V; 12 V input current 0 mA
+- [x] +12V_LOGIC (TP306) 12.003 V. Design: ≈ 0.23 V below +12V_IN (R309 at ≈ 0.45 mA); HV5622 VDD
   range 10.8-13.2 V
-- [ ] RP2040 in BOOTSEL: +12V_SW (TP102) ___ V (≈ 0 V: R101 holds Q101 off, R104 holds Q102 off)
-- [ ] 12 V applied with 5 V absent: +12V_SW ___ V (≈ 0 V); `DRV12_BL` (at an HV5622 `BL` pin)
-  ___ V, held low by R310
-- [ ] Bring-up firmware flashed. `NIX12_EN` on, no load:
-  - +12V_SW ___ V
-  - NIX12_SENSE (TP302) ___ V (design 1.29 V at 12 V); the firmware's reading ___ V
-- [ ] `NIX12_EN` off: +12V_SW falls back toward 0 V
+- [x] RP2040 in BOOTSEL: +12V_SW (TP102) 0.005 V (≈ 0 V: R101 holds Q101 off, R104 holds Q102 off)
+- [x] 12 V applied with 5 V absent: +12V_SW 0.005 V (≈ 0 V); `DRV12_BL` (at an HV5622 `BL` pin)
+  0.0002 V, held low by R310
+- [x] Bring-up firmware flashed (2026-11-26, UF2 copy; `chain=1` at boot). `NIX12_EN` on, no load:
+  - +12V_SW 12.004 V (+12V_IN 12.003 V: no measurable drop across Q101); 12 V input current
+    0 mA (below the bench supply's resolution)
+  - NIX12_SENSE (TP302) 1.2828 V (design 1.29 V at 12 V); the firmware's reading 12.06 V.
+    Derived: divider ratio 12.004 / 1.2828 = 9.358 (design 9.333, +0.3 %); the firmware reads
+    0.5 % high (well clear of the 10.8 V `sw12_low` threshold)
+- [x] `NIX12_EN` off (the `on 90` timer): +12V_SW 0.03 V (firmware reading), `nix12_en=0`, no fault
 
 Driver logic, no HV (step 3; acceptance: frames shift, latch and read back; every output
 switches; tubes dark at start-up):
 
 - [ ] At boot: `DRV_BL` (TP310) low until the firmware has shifted and latched a blank frame
-- [ ] TP307 (`DRV_DATA`), TP308 (`DRV_CLK`), TP309 (`DRV_LE`) during a frame (scope): clock ≤ 1 MHz,
-  data changes on the rising edge, `LE` pulse after the 96th clock ___
-- [ ] Readback: a frame shifted twice returns on GP12 unchanged ___. Patterns: all 0, all 1,
-  walking 1
-- [ ] `DRV_DOUT` (TP301): high ___ V (design 2.43-3.39 V), low ___ V (≤ 0.25 V)
-- [ ] Output walk, one output on at a time:
+- [x] TP307 (`DRV_DATA`), TP308 (`DRV_CLK`), TP309 (`DRV_LE`) during a frame (scope): clock ≤ 1 MHz,
+  data changes on the rising edge, `LE` pulse after the 96th clock. 2026-11-26, frames
+  `raw AAAAAAAA F0F0F0F0 00000001` every 100 ms, `BL` low:
+  - TP307: data pattern present, looks right (user)
+  - TP308: clock ≈ 240 kHz, varying slightly (firmware 2 µs half periods plus loop overhead;
+    limit 1 MHz)
+  - Data-to-clock edge timing and the `LE` pulse not scoped (skipped, user: the readback below
+    covers the chain)
+  - Readback over both runs: 1153 frames, 0 mismatches
+- [x] Readback: a frame shifted twice returns on GP12 unchanged. Patterns: all 0, all 1,
+  walking 1. 2026-11-26, `chain`: all 0, all 1, 0xAA…, 0x55…, walking 1 and walking 0 over all 96
+  bits: `tests=197 fails=0`
+- [x] `DRV_DOUT` (TP301): high 2.966 V (design 2.43-3.39 V), low 0.001 V (≤ 0.25 V); static, all 1
+  / all 0 latched, `BL` low (2026-11-26)
+- [x] Output walk, one output on at a time:
   - A 10k from +3V3 (TP305) to the pad under test reads ≈ 0 V when its output is on and ≈ 3.3 V
     when off (HV5622 off-state leakage ≤ 10 µA)
   - The 60 digit cathodes are tested at the tube footprint pads
@@ -281,15 +293,24 @@ switches; tubes dark at start-up):
     (find the pad by continuity)
   - Check against the HV_MAP table in
     [hardware.md](../../docs/hardware.md#nixie-board-electrical-design-phase-1a-draft-2026-10-26):
-    tube 1 ___ 2 ___ 3 ___ 4 ___ 5 ___ 6 ___
+    tube 1 ✓ 2 ✓ 3 ✓ 4 ✓ 5 ✓ 6 ✓
   - A pad that also goes low for a neighbour's output is a bridge at the HV5622
-- [ ] `BL` low with a frame latched: every pad reads ≈ 3.3 V
-- [ ] PWM on `DRV_BL`: TP310 and the HV5622 side follow (scope) ___
-- [ ] Encoder filter: ENC_A / ENC_B / ENC_SW at 3.3 V idle. Short J301 pins 1-3 to pin 4 (GND)
-  briefly with a lead: each GPIO goes low ___
-- [ ] ES100 lines with nothing on J303: `WWVB_EN` low; `WWVB_IRQ` high (R307); `WWVB_SDA`,
-  `WWVB_SCL` float (R305/R306 not fitted) ___
-- [ ] Results copied into bringup.md steps 1-3
+  - 2026-11-26: walked one element at a time on all six tubes together (`show 000000` …
+    `show 999999`, `LLLLLL`, `RRRRRR`, `BL` high): all 72 pads low when on (≈ 0.05 V), the
+    neighbours 3.3 V; no bridges. Points read at the HV5622 end of R2n1 / R2n2 (at the tube pin
+    the 150k makes an "on" output read ≈ 3.1 V)
+- [x] `BL` low with a frame latched: every pad reads ≈ 3.3 V. 2026-11-26: `8L8L8L` latched,
+  `bl 0`: K8 (tubes 1, 3, 5) and the left points (R221, R241, R261) all 3.3 V
+- [x] PWM on `DRV_BL`: TP310 and the HV5622 side follow (scope). 2026-11-26, `bl 128`: 20 kHz
+  square wave, looks good (user)
+- [x] Encoder filter: ENC_A / ENC_B / ENC_SW at 3.3 V idle. Short J301 pins 1-3 to pin 4 (GND)
+  briefly with a lead: each GPIO goes low. 2026-11-26: idle `enc_a=1 enc_b=1 enc_sw=1`; pin 1
+  pulls only `enc_a` low, pin 2 only `enc_b`, pin 3 only `enc_sw`, each returning to 1 (firmware
+  polled every ≈ 50 ms; no crosstalk)
+- [x] ES100 lines with nothing on J303: `WWVB_EN` low; `WWVB_IRQ` high (R307); `WWVB_SDA`,
+  `WWVB_SCL` float (R305/R306 not fitted). 2026-11-26: `wwvb_en=0`, `wwvb_irq=1` (firmware);
+  SDA and SCL float, no pull-up on either (user, meter)
+- [x] Results copied into bringup.md steps 1-3 (2026-11-26)
 
 > [!WARNING]
 > From Gate 3 the board carries ~175 V. Rated probes, one hand, nothing touched while powered.
