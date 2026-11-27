@@ -381,6 +381,13 @@ stable at full load)
 - [ ] 12V_MODULE: J103 (+12V_SW, GND) to the module's 12 V input
 - [ ] HV_MODULE: J104 (NIX_HV, GND) from the module's output; 600 V-rated insulation, strain
   relief at both ends; bundled with J103, zip-tied, routed apart from the ES100 harness
+- [ ] Display module (CYD), on the dekatron board, not this one: the dekatron board's `DISP`
+  (J301) to the CYD's plugs, by the module's printed names. J301 pin 1 `5V_DISP` to the UART /
+  power plug **5V**; 2 `GND` (power) to that plug's **GND**; 3 `GND` (I2C return) to the 3V3
+  plug's **GND**; 4 `SCL` to the SPI plug's **IO18**; 5 `SDA` to its **IO27**. RXD, TXD, 3.3V,
+  IO35, IO19 and IO23 unconnected; no microSD card. `SDA`, `SCL` and their `GND` bundled, `5V`
+  with its `GND`; service loop for the front plate; routed apart from the HV wiring and the
+  ES100 ([hardware.md](../../docs/hardware.md#display-harness))
 - [ ] Encoder (PEC11R): J301 pin 1 A, 2 B, 3 switch, 4 GND (to the encoder's common C and switch
   pin 2). Solder the encoder terminals quickly (Bourns: hand soldering not recommended)
 - [ ] RTC (ZS-042): J302 pin 1 +3V3, 2 GND, 3 SDA, 4 SCL

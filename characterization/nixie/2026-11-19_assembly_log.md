@@ -79,6 +79,11 @@ Record readings in the blanks, then copy the verdict into the Result column of
   Set with a 10k 2 W load (≈ 17.5 mA; dissipates ≈ 3.1 W at 175 V, above its rating, so
   setpoint to be rechecked on a cooler load). **Not glued yet:** glued after the full assembly
   (user, 2026-11-21; [After the board](#after-the-board))
+  - **Reset to 170.7 V unloaded** (1M load; user, 2026-11-27, after trying 165.8 V): the starting
+    point for the brightness-chosen setpoint at Gate 4. Derived from tube 1's bench data (digit
+    maintains ≈ 143 V): ≈ 2.3 mA per digit through the 12k, if the module holds 170.7 V under
+    load (165.8 V would give ≈ 1.9 mA, under page 1's 2.0 mA DC minimum); to be checked at
+    Gate 4
 - [x] ZS-042 (RTC): header pin order and silk names read off the board: SCL, SDA, VCC, GND; its
   I2C pull-ups: present, 4.7k (two 3-resistor arrays); decision: kept, counted in parallel with
   the dekatron board's 4.7k pair; coin-cell charging path (resistor + diode from VCC): present,
@@ -337,11 +342,11 @@ HV on (bring-up firmware, auto-off set):
   - Delay after enable ___ ms (simulation 34-57 ms)
   - 10-90 % ramp ___ ms (simulation 5.5-7.3 ms)
   - Current peak ___ A (simulation 1.6-1.9 A, with the dekatron PTC in the path)
-- [ ] NIX_HV (TP103, meter) ___ V (175 V set)
-- [ ] Firmware readings: `NIX_HV_SENSE` ___ V (≈ 1.73 V at 175 V, ratio 101); NIX12_SENSE ___ V
+- [ ] NIX_HV (TP103, meter) ___ V (170.7 V set unloaded, 2026-11-27)
+- [ ] Firmware readings: `NIX_HV_SENSE` ___ V (≈ 1.69 V at 170.7 V, ratio 101); NIX12_SENSE ___ V
 - [ ] 12 V input current, no tubes ___ mA (bench: 13 mA at 176 V into 1 MΩ)
 - [ ] Ripple on TP103 ___; overshoot at switch-on ___
-- [ ] Cut-off: `trip 150` (below the 175 V setpoint), then `on`. `NIX12_EN` drops, `FAULT hv_over`
+- [ ] Cut-off: `trip 150` (below the 170.7 V setpoint), then `on`. `NIX12_EN` drops, `FAULT hv_over`
   is latched, and HV decays ___. Then `trip 200` (or reset) restores the threshold, and `clear`
 - [ ] Off: NIX_HV below 30 V in ___ s
 - [ ] Result copied into bringup.md step 4
@@ -428,8 +433,17 @@ stable at full load)
 - [ ] 12V_MODULE: J103 (+12V_SW, GND) to the module's 12 V input
 - [ ] HV_MODULE: J104 (NIX_HV, GND) from the module's output; 600 V-rated insulation, strain
   relief at both ends; bundled with J103, zip-tied, routed apart from the ES100 harness
+- [ ] Display module (CYD), on the dekatron board, not this one: the dekatron board's `DISP`
+  (J301) to the CYD's plugs, by the module's printed names. J301 pin 1 `5V_DISP` to the UART /
+  power plug **5V**; 2 `GND` (power) to that plug's **GND**; 3 `GND` (I2C return) to the 3V3
+  plug's **GND**; 4 `SCL` to the SPI plug's **IO18**; 5 `SDA` to its **IO27**. RXD, TXD, 3.3V,
+  IO35, IO19 and IO23 unconnected; no microSD card. `SDA`, `SCL` and their `GND` bundled, `5V`
+  with its `GND`; service loop for the front plate; routed apart from the HV wiring and the
+  ES100 ([hardware.md](../../docs/hardware.md#display-harness))
 - [ ] Encoder (PEC11R): J301 pin 1 A, 2 B, 3 switch, 4 GND (to the encoder's common C and switch
   pin 2). Solder the encoder terminals quickly (Bourns: hand soldering not recommended)
+  - Encoder end soldered (user, 2026-11-27); board end at J301 still to do. Colours: pin 1 A
+    yellow, 2 B green, 3 switch blue, 4 GND black (to C, jumpered to the other switch pin)
 - [ ] RTC (ZS-042): J302 pin 1 +3V3, 2 GND, 3 SDA, 4 SCL
 - [ ] WWVB (ES100): J303 pin 1 +3V3, 2 GND, 3 WWVB_SDA, 4 WWVB_SCL, 5 WWVB_EN, 6 WWVB_IRQ. Supply
   pair (+3V3, GND) bundled side by side like the others, not twisted (user, 2026-11-23; the data

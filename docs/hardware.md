@@ -1329,7 +1329,9 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
   setpoint may be lower than 175 V,** chosen at Gate 4 by acceptable brightness (user,
   2026-11-21); the trimmer is glued after that. Digit current ≈ (V − 143 V) / 12k (tube 1), so
   2.5 mA at ≈ 173 V and 2.0 mA (page 1's DC minimum) at ≈ 167 V; the setpoint also has to stay
-  above every tube's strike with margin.
+  above every tube's strike with margin. **Starting point 170.7 V** (unloaded, 1M; user,
+  2026-11-27, after trying 165.8 V): ≈ 2.3 mA by the formula, inside page 1's 2-3.5 mA and the
+  summary table's ≤ 2.5 mA, and above the 170 V maximum ignition. Gate 4 confirms it under load.
 * **K155ID1 (dropped 2026-11-06, kept for the record).** From the chipdip data sheet
   (`docs/datasheets/k155id1/`): codes 10-15 not displayed; 5 V ± 5 %, ≤ 25 mA each; off-state
   output ≤ 60 V (abs max), and the application note asks for ≤ 55 V on the off outputs (external
