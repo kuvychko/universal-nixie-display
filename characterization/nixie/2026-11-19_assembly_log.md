@@ -325,16 +325,17 @@ agrees with the meter, firmware cut-off works, HV off by default)
 
 Connect and check safety first:
 
-- [ ] 12 V and 5 V off: the temporary J103 leads connected to the module's 12 V input, the J104
-  leads to its output
+- [x] 12 V and 5 V off: the temporary J103 leads connected to the module's 12 V input, the J104
+  leads to its output (2026-11-27; 12 V bench limit raised to 1 A)
 - [ ] Discharge check before every touch: NIX_HV (TP103) below 30 V. R105 (1 MΩ) is the bleeder:
   the module alone fell below 30 V in about 2-3 s through 1 MΩ on the bench
-  ([log](../../characterization/nixie/2026-11-01_hv_module.md)); here ___ s
+  ([log](../../characterization/nixie/2026-11-01_hv_module.md)); here ≈ 6 s (see Off below)
 
 HV off by default:
 
-- [ ] 12 V and 5 V on, RP2040 in BOOTSEL: NIX_HV ___ V (0 V); +12V_SW ___ V (0 V)
-- [ ] RP2040 flashed while 12 V is on: NIX_HV stays at 0 V throughout ___
+- [x] 12 V and 5 V on, RP2040 in BOOTSEL: NIX_HV 0 V (0 V); +12V_SW 0 V (0 V)
+- [x] RP2040 flashed while 12 V is on: NIX_HV stays at 0 V throughout (meter on TP103; after
+  restart `nix12_en=0`, `chain=1`)
 
 HV on (bring-up firmware, auto-off set):
 
@@ -342,14 +343,34 @@ HV on (bring-up firmware, auto-off set):
   - Delay after enable ___ ms (simulation 34-57 ms)
   - 10-90 % ramp ___ ms (simulation 5.5-7.3 ms)
   - Current peak ___ A (simulation 1.6-1.9 A, with the dekatron PTC in the path)
-- [ ] NIX_HV (TP103, meter) ___ V (170.7 V set unloaded, 2026-11-27)
-- [ ] Firmware readings: `NIX_HV_SENSE` ___ V (≈ 1.69 V at 170.7 V, ratio 101); NIX12_SENSE ___ V
-- [ ] 12 V input current, no tubes ___ mA (bench: 13 mA at 176 V into 1 MΩ)
-- [ ] Ripple on TP103 ___; overshoot at switch-on ___
-- [ ] Cut-off: `trip 150` (below the 170.7 V setpoint), then `on`. `NIX12_EN` drops, `FAULT hv_over`
+  - Not scoped (user, 2026-11-27: skipped). Start-up worked on a 1 A bench limit
+- [x] NIX_HV (TP103, meter) 171.3 V (170.7 V set unloaded, 2026-11-27)
+- [x] Firmware readings: `NIX_HV_SENSE` ___ V (≈ 1.69 V at 170.7 V, ratio 101); NIX12_SENSE ___ V
+  - Firmware `hv` 174.3-175.0 V against the meter's 171.3 V: ≈ 2 % high. Accounted for by the
+    ADC offset (0.7 V read with no HV), the ADC gain (+0.5 % on the 12 V channel) and ≈ 1 % in
+    the R105 / R106 tolerances. Safe direction: the 200 V cut-off trips at ≈ 196 V on the meter
+  - `sw12` 12.05-12.06 V
+  - `peak` 180.9-184.4 V, still rising during steady running, but only while the host polled
+    `status` over USB every second. With no serial traffic for ≈ 100 s the peak rose only to
+    176.6 V, the mean plus half the ripple. So the ≈ +8 V single readings are measurement
+    glitches from USB activity (the ADC's reference is the RP2040-Zero's 3V3), not HV spikes.
+    A 100 Hz log over 10 s: mean 174.25 V, s.d. 0.21 V, range 173.9-174.8 V. Product firmware:
+    trip the cut-off on several consecutive readings, not one
+- [x] 12 V input current, no tubes 12 mA (bench: 13 mA at 176 V into 1 MΩ)
+- [x] Ripple on TP103 ___; overshoot at switch-on ___
+  - Ripple 4.33 V p-p at 870 Hz (scope, AC-coupled, ×10 probe), 1 MΩ load only: likely burst mode
+    at light load. Recheck under tube load at Gate 4 (ripple, and audible noise at this rate)
+  - Overshoot at switch-on not scoped
+- [x] Cut-off: `trip 150` (below the 170.7 V setpoint), then `on`. `NIX12_EN` drops, `FAULT hv_over`
   is latched, and HV decays ___. Then `trip 200` (or reset) restores the threshold, and `clear`
-- [ ] Off: NIX_HV below 30 V in ___ s
-- [ ] Result copied into bringup.md step 4
+  - 2026-11-27: `trip 150`, `on 30`: `FAULT hv_over hv=150.6 sw12=11.87`, `nix12_en=0` at once,
+    fault latched; HV decayed (firmware readings) 121 → 80 → 57 → 41 → 29 → 21 V at ≈ 1.3 s
+    steps. `trip 200` and `clear` restored
+- [x] Off: NIX_HV below 30 V in ≈ 6 s from 150 V (firmware readings, after the cut-off; time
+  constant ≈ 3.1 s, so ≈ 5.5 s from 171 V). Slower than the module alone on the bench (2-3 s
+  through 1 MΩ). Cause not known: the board has no capacitance on NIX_HV (BOM). Meter check of
+  the decay ___
+- [x] Result copied into bringup.md step 4 (2026-11-27)
 
 ## Stage 2 — tubes
 
