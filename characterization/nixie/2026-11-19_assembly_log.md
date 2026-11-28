@@ -586,6 +586,12 @@ stable at full load)
     Nixie's 2). The code increments and commits a flash record every boot; a write cut short at
     power-up would reset it, but the cause is not established. Check: two power cycles from the
     adapter, counts expected 2 then 3
+  - Power cycle of the adapter with the CYD's USB left in: neither controller restarted (uptime
+    unbroken), both latched their supply fault, and were cleared from the menu. A full unplug
+    (USB and adapter, 10 s) then: both counters **3** (from 1), uptime ≈ 40 s, no watchdog
+    reset. The count persists across power-off; but both boards counted two boots for one
+    power-up, cause not established (a bounce of the 5 V rail as the adapter went in is one
+    candidate). Watch on later power-ups
 - [ ] Final harness, HV: 12 V applied with the RP2040 in BOOTSEL: tubes dark, NIX_HV 0 V ___; HV
   on: NIX_HV at the setpoint ___ V, every tube lights ___
   - 2026-11-28, firmware/nixie v0.1 on USB, 12 V through the dekatron board, no I2C master:
