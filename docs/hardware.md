@@ -1331,7 +1331,9 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
   2.5 mA at ≈ 173 V and 2.0 mA (page 1's DC minimum) at ≈ 167 V; the setpoint also has to stay
   above every tube's strike with margin. **Starting point 170.7 V** (unloaded, 1M; user,
   2026-11-27, after trying 165.8 V): ≈ 2.3 mA by the formula, inside page 1's 2-3.5 mA and the
-  summary table's ≤ 2.5 mA, and above the 170 V maximum ignition. Gate 4 confirms it under load.
+  summary table's ≤ 2.5 mA, and above the 170 V maximum ignition. **Kept as the final setpoint**
+  (user, 2026-11-28): on board 1 the six tubes draw 2.20-2.51 mA (one digit each, ≈ 170.5 V),
+  168.53 V at full load, 0.271 A from 12 V; brightness is set by dimming.
 * **K155ID1 (dropped 2026-11-06, kept for the record).** From the chipdip data sheet
   (`docs/datasheets/k155id1/`): codes 10-15 not displayed; 5 V ± 5 %, ≤ 25 mA each; off-state
   output ≤ 60 V (abs max), and the application note asks for ≤ 55 V on the off outputs (external
@@ -1343,6 +1345,11 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
   HV5622's t_ON ≤ 500 ns are small against a 50 µs period. The RP2040 runs the PWM; the ESP32 only
   sends a brightness level (ESP32 owns what is shown, RP2040 owns timing). Frequency and minimum
   duty _open_, set at bring-up: the purchased HV module sees a pulsed load at that frequency.
+  Measured on board 1 (2026-11-28, all six tubes, ≈ 170 V; [log](../characterization/nixie/2026-11-19_assembly_log.md)):
+  at 20 kHz the digits go partial below duty 64 (12.5 µs on), only a 4:1 range; at 500 Hz they
+  light fully down to duty 8 (62.5 µs on, 32:1) and go partial at 4 (31 µs on). The glow needs
+  roughly 30-60 µs per pulse to cover the digit, so the frequency has to be low. **Decided: 500 Hz,
+  duty 8-255 of 255** (user, 2026-11-28): no whine or flicker noticed.
 * **No HV output fuse** (user, 2026-11-06). Considered after the reference design's 40 mA fuse,
   then dropped: no fuse at 40-100 mA with a maker's DC rating ≥ 300 V was found (small radial and
   SMD fuses are rated 250 V AC or ≤ 125 V DC; telecom PTCs carry ≈ 60 V DC continuous). Protection
@@ -1464,7 +1471,7 @@ disagree, the datasheet wins.
 | Clock phase | Data shifts on the falling CLK edge | SPI mode 1, MSB first (data set on the rising edge, sampled on the falling) | **Firmware note:** use the same phase |
 | LE handling | (firmware not written) | LE idle high (latches transparent), low while shifting, high to commit | **Firmware note:** LE high = transparent, LE low = hold (Table 3-2). Prefer LE idle low with a pulse after each frame, so a register that is still shifting never shows |
 | Start-up | BL held low by hardware | BL driven high before the first frame is shifted | **Firmware note:** shift a blank frame and latch it before releasing BL |
-| **Dimming** | Not planned before this check | **PWM on BL**, 20 kHz, duty 40-255 of 255 | **Adopted** (user, 2026-11-06): see Dimming above |
+| **Dimming** | Not planned before this check | **PWM on BL**, 20 kHz, duty 40-255 of 255 | **Adopted** (user, 2026-11-06), at **500 Hz, duty 8-255** (user, 2026-11-28, measured: 20 kHz gives only 64-255): see Dimming above |
 | HV output fusing | PTC on the module's 12 V input only | 40 mA fast fuse in series with the HV output | **Not adopted** (user, 2026-11-06): no fuse with a ≥ 300 V DC rating at this current; see No HV output fuse |
 | HV setpoint | Trimmer set to 175 V and fixed | Own PSU: trimmer, or a fixed resistor for a fixed voltage | **Kept the trimmer**, glued (user, 2026-11-06) |
 | Cathode clearance | `NCATH` rule _open_ | Board defaults: 0.2 mm (driver) and 0.15 mm (display); cathode tracks 0.41 mm (driver) and 0.64 mm (display); HV tracks 1.0-1.5 mm | Ours: `NCATH` 0.25 mm from the driver's own pad gap, `NHV` 1.25 mm (IPC B2; IN-14 pads 1.15 mm) (Clearance rules above) |

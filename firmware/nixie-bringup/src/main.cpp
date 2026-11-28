@@ -82,7 +82,7 @@ static bool knownShifted = false; // shifted[] is valid (a frame has gone throug
 static bool chainOk = false;      // readback has confirmed the chain since boot
 
 static uint8_t blDuty = 0;        // 0 = blanked, 255 = on, between = PWM
-static uint32_t pwmHz = 20000;    // reference design's 20 kHz (hardware.md, Dimming); set at bring-up
+static uint32_t pwmHz = 500;      // decided at bring-up (hardware.md, Dimming): 500 Hz, duty 8-255
 
 static bool cycling = false;
 static uint32_t cycleMs = 0;

@@ -68,7 +68,7 @@ USB serial, 115200, one line per command; replies start with `OK` or `ERR`, faul
 | `trip [V]` | Show, or lower, the HV cut-off threshold (20-200 V; 200 V again at reset) |
 | `blank` | Pattern, then blank frame latched, with the readback check; `OK blank chain=1` or `ERR chain …` |
 | `chain` | Readback test without changing the outputs: all 0, all 1, 0xAA…, 0x55…, walking 1 and walking 0 over all 96 bits (197 shifts); `OK chain tests= fails=` |
-| `bl <0-255> [hz]` | `DRV_BL`: 0 dark, 255 on, between PWM at hz (100-50000, default 20000, the reference design's). Refused while `chain=0` |
+| `bl <0-255> [hz]` | `DRV_BL`: 0 dark, 255 on, between PWM at hz (100-50000, default 500, decided at bring-up: duty 8-255 lights fully; 20 kHz only 64-255). Refused while `chain=0` |
 | `out <chip> <n>` | One output on: U20*chip* HVOUT*n* (1-3, 1-32), all others off; for the Gate 2 output walk |
 | `tube <t> <e>` | One element on: tube 1-6, e = 0-9, L (left point) or R (right point) |
 | `show <chars>` | Up to six characters, tube 1 first: 0-9, L, R, or - for dark (e.g. `show 12-4L6`) |

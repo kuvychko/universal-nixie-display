@@ -399,43 +399,100 @@ From here, rest the board on standoffs in its M3 holes, never on the tubes.
 
 - [ ] Decimal-point resistors, if not fitted at Stage 1: R211, R212, R221, R222, R231, R232, R241,
   R242, R251, R252, R261, R262 (12, 150k, 1206)
-- [ ] N1-N6: each with its leads trimmed with a good margin, standard spacer fitted, seated,
+- [x] N1-N6: each with its leads trimmed with a good margin, standard spacer fitted, seated,
   orientation checked, leads soldered on side A, then trimmed to size there
   - N6 fitted (user, 2026-11-27): bench tube 1 ([bench log](2026-11-21_tube_bench.md))
+  - N5 fitted (user, 2026-11-27)
+  - N4 fitted (user, 2026-11-27)
+  - N3 fitted (user, 2026-11-27)
+  - N2 fitted (user, 2026-11-28)
+  - N1 fitted (user, 2026-11-28)
 - [ ] Flux cleaned around every lead ring
 
 **Gate 4 — bring-up step 6** (acceptance: every digit and point on every tube; dark start-up;
 stable at full load)
 
-- [ ] Discharge checked; HV on
-- [ ] Every digit 0-9 lights fully at 175 V, and both points, on each tube, in the HV_MAP order
-  (IN-14 ignition ≤ 170 V): tube 1 ___ 2 ___ 3 ___ 4 ___ 5 ___ 6 ✓
+- [x] Discharge checked; HV on
+- [x] Every digit 0-9 lights fully at 175 V, and both points, on each tube, in the HV_MAP order
+  (IN-14 ignition ≤ 170 V): tube 1 ✓ 2 ✓ 3 ✓ 4 ✓ 5 ✓ 6 ✓
+  - Tube 1 (2026-11-28): 0-9, L, R at ≈ 3 s each, `bl 255`: every digit and both points lit
+    fully, in order (user); firmware `hv` 173.5 V, no fault
+  - Tube 2 (2026-11-28, first lit test of U201): 0-9, L, R at ≈ 3 s each, `bl 255`: every digit
+    and both points lit fully, in order (user); firmware `hv` 173.7 V, no fault
+  - Tube 3 (2026-11-27): 0-9, L, R at ≈ 3 s each, `bl 255`: every digit and both points lit
+    fully, in order (user); firmware `hv` 173.5 V, no fault
+  - Tube 4 (2026-11-27, first lit test of U202): 0-9, L, R at ≈ 3 s each, `bl 255`: every digit
+    and both points lit fully, in order (user); firmware `hv` 173.7 V, no fault
+  - Tube 5 (2026-11-27): 0-9, L, R at ≈ 3 s each, `bl 255`: every digit and both points lit
+    fully, in order (user); firmware `hv` 173.7 V, no fault
   - Tube 6 (2026-11-27, setpoint 170.7 V, ≈ 171.3 V on the meter at Gate 3): `tube 6 0`, then
     1-9, L, R at ≈ 3 s each, `bl 255`: every digit and both points lit fully, in order (user);
     firmware `hv` 173.5-174.5 V throughout, no fault. At boot (USB before 12 V) `chain=0` kept
     `BL` locked until `blank` passed
-- [ ] Digit current: voltage across R210 with one digit lit ___ V. Design ≈ 30 V: 2.5 mA,
+- [x] Digit current: voltage across R210 with one digit lit ___ V. Design ≈ 30 V: 2.5 mA,
   (175 − 145) V / 12k; IN-14 ≤ 2.5 mA
   - N6 (bench tube 1), digit 0 alone, `bl 255`, 2026-11-27: **30.10 V across R260**, NIX_HV
     (TP103, meter) **170.48 V**; firmware `hv` 174.3 V. Derived: 2.51 mA; maintaining
     170.48 − 30.10 = **140.4 V** (bench: ≈ 143 V at 2.67 mA, from the lab supply's setting).
     By I ≈ (V − 140.4) / 12k: 2.3 mA at ≈ 168 V, 2.0 mA at ≈ 164.4 V
+  - N5, digit 0 alone, 2026-11-27: **28.15 V across R250**, so 2.35 mA (TP103 not read; firmware
+    `hv` 173.7 V, as with N6, so about 170.5 V on the meter). Maintaining ≈ 142 V, if so
+  - N4, digit 0 alone, 2026-11-27: **26.35 V across R240**, so 2.20 mA (TP103 not read; firmware
+    `hv` 173.7 V). Maintaining ≈ 144 V, on the same assumption
+  - N3, digit 0 alone, 2026-11-27: **27.98 V across R230**, so 2.33 mA (TP103 not read; firmware
+    `hv` 173.5 V). Maintaining ≈ 142.5 V, on the same assumption
+  - N2, digit 0 alone, 2026-11-28: **28.86 V across R220**, so 2.41 mA (TP103 not read; firmware
+    `hv` 173.7 V). Maintaining ≈ 141.6 V, on the same assumption
+  - N1, digit 0 alone, 2026-11-28: **28.18 V across R210**, so 2.35 mA (TP103 not read; firmware
+    `hv` 173.5 V). Maintaining ≈ 142.3 V, on the same assumption
+  - Spread over the six tubes at the 170.7 V setpoint: 2.20 mA (N4) to 2.51 mA (N6)
+  - **Final setpoint: 170.7 V kept** (user, 2026-11-28); brightness is set by dimming
 - [ ] Decimal points, confirming the bench value on bench tube 1 (fitted at N6, so R261 / R262):
   - Voltage across R261 / R262 with the point alone ___ V, and with a digit lit ___ V
   - Same acceptance as the bench test (≤ 0.3 mA alone)
   - Dim beside a digit: noted (the shared anode resistor limits it)
   - If the value differs from the bench, change all twelve on side A
-- [ ] Start-up dark: 12 V applied with the RP2040 in BOOTSEL and with the firmware booting: no
-  digit flashes ___
-- [ ] Full load, one digit lit on every tube:
+- [x] Start-up dark: 12 V applied with the RP2040 in BOOTSEL and with the firmware booting: no
+  digit flashes. 2026-11-28, all six tubes fitted (user watching): 12 V and 5 V switched on with
+  the RP2040 in BOOTSEL: dark. With 12 V on, reset to BOOTSEL (1200-baud touch), firmware copied,
+  boot (`chain=1`, `nix12_en=0`, `bl=0`): dark throughout
+- [x] Full load, one digit lit on every tube:
   - NIX_HV ___ V
   - 12 V input current ___ A (budget 0.39 A; bench 0.329 A at 175 V into the 11 kΩ dummy)
+  - 2026-11-28, `show 123456`, `bl 255`, `on 600`: NIX_HV (TP103, meter) **168.53 V** (171.3 V
+    with no tubes, 170.48 V with one); 12 V input **0.271 A** (3.25 W; `sw12` 11.98 V). Firmware
+    `hv` 172.8-174.0 V (≈ 2.5 % high). Module whine barely audible (user: likely silent with the
+    cover on). Ripple under load not scoped (skipped)
+  - Firmware `peak` reached **193.0 V** within ≈ 100 s with no serial traffic: 7 V below the
+    200 V trip. Single readings well above the meter's 168.5 V, so a false `hv_over` trip is
+    possible under load. Product firmware: trip on several consecutive readings
+  - **Scope ground on board GND gives false `hv_over` trips** (2026-11-28). With the scope probe
+    on TP103 and its ground clip on board GND: a trip at `peak` 296.4 V as the probe was
+    connected, then a trip at every switch-on (`hv` ≈ 200.3 V), tubes dark. The scope showed
+    TP103 rising smoothly to ≈ 170 V with no overshoot, so the HV was fine and the reading
+    ≈ 18 % high. Scope disconnected: clean switch-on (`peak` 177.4 V), and full load for 60 s
+    with no serial traffic: `hv` 173.0 V, `peak` 177.0 V. Likely a ground loop (scope earth and
+    the PC's USB ground) shifting the ADC's ground. The 193.0 V peak above may have had the
+    same cause, if the probe was still connected from Gate 3. Measure HV with the meter, or a
+    scope on a floating supply / differential probe
   - Module and Q101 temperature after a warm-up run of ___ min ___
-- [ ] Dimming, PWM on `DRV_BL`. Recorded in hardware.md:
+  - 2026-11-28: `123456`, `bl 255`, `on 660` (11 min): module and Q101 at room temperature to the
+    touch, no warming noticed (user). Firmware at 10 min: `hv` 171.2 V (173.9 V at the start,
+    so ≈ 2.7 V lower; meter not read: module drift or the reading, not known), `peak` 178.6 V,
+    `sw12` 11.99 V, no fault
+- [x] Dimming, PWM on `DRV_BL`. Recorded in hardware.md:
   - Frequency ___ and minimum duty ___ at which every digit still ignites without flicker
   - NIX_HV stays in regulation (`NIX_HV_SENSE`, scope on TP103)
   - No audible noise ___
-- [ ] Result copied into bringup.md step 6
+  - 2026-11-28, `123456`, sweep at **20 kHz**, duty 255 → 128 → 64 → 32 → 16 → 8 → 4 (6 s
+    each): full at 255, 128 and 64; **partial from 32** (6.3 µs on per 50 µs period; user,
+    repeated sweep). Minimum usable duty at 20 kHz: 64 (25 %), only a 4:1 range. `hv`
+    172.1-172.3 V, no fault
+  - Same sweep at **500 Hz**, adding 2 and 1: very good dimming down to **8** (3 %, 62.5 µs on
+    per 2 ms); **partial from 4** (31 µs on) (user). A 32:1 range. `hv` 172.3 V, no fault
+  - **Decided: 500 Hz, duty 8-255** (user, 2026-11-28). No whine or flicker noticed (user).
+    Regulation: `hv` steady through both sweeps (TP103 not scoped)
+- [x] Result copied into bringup.md step 6 (2026-11-28)
 
 ## Stage 3 — into the enclosure: harnesses, encoder, RTC and WWVB
 
