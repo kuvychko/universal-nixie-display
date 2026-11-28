@@ -22,7 +22,7 @@ constexpr int MAX_STEPS_PER_PASS = 50;     // 100 ms of simulated time at most, 
 constexpr float GHOST_OFFSET = 1e-5f;
 constexpr uint32_t FRAME_MS = 33;
 constexpr float WEDGE_HALF = 0.4f;         // cathodes
-constexpr int A_MIN = 30, A_MAX = 179, A_STEP = 5;
+constexpr int A_MIN = 30, A_MAX = 179, A_STEP = 1;
 
 constexpr int PIVX = 96, PIVY = ui::AREA_Y + 96, ARM = 44; // both arms: 88 px, inside 96
 constexpr int TRAIL = 240;
@@ -60,11 +60,10 @@ void rk4(State &s)
     s.w2 += DT / 6 * (k1.w2 + 2 * k2.w2 + 2 * k3.w2 + k4.w2);
 }
 
-float energy(const State &s)
-{
-    float kin = 0.5f * (2 * s.w1 * s.w1 + s.w2 * s.w2 + 2 * s.w1 * s.w2 * cosf(s.t1 - s.t2));
-    return kin - G * (2 * cosf(s.t1) + cosf(s.t2));
-}
+float kinetic(const State &s) { return 0.5f * (2 * s.w1 * s.w1 + s.w2 * s.w2 + 2 * s.w1 * s.w2 * cosf(s.t1 - s.t2)); }
+// Potential energy above the rest position (both arms hanging straight down), so it is never negative.
+float potential(const State &s) { return G * (3 - 2 * cosf(s.t1) - cosf(s.t2)); }
+float energy(const State &s) { return kinetic(s) + potential(s); }
 
 int wrapDegrees(float rad)
 {
@@ -110,6 +109,8 @@ public:
         trailN_ = 0; // the trail starts again on a clean screen
         trailHead_ = 0;
         drawn_ = false;
+        ui::text("turn: start angle", PANEL_X, ui::AREA_Y + ui::AREA_H - 26, ui::C_DIM, ui::C_BG, &fonts::Font0,
+                 top_left);
         ui::text("touch: restart", PANEL_X, ui::AREA_Y + ui::AREA_H - 14, ui::C_DIM, ui::C_BG, &fonts::Font0,
                  top_left);
         panel(true);
@@ -225,23 +226,39 @@ private:
         const int x = PANEL_X;
         if (full) {
             ui::gfx().fillRect(x, ui::AREA_Y, ui::W - x, ui::AREA_H - 16, ui::C_BG);
-            snprintf(b, sizeof(b), "start %d deg (turn)", angle_);
+            snprintf(b, sizeof(b), "start %d deg  ", angle_);
             ui::text(b, x, ui::AREA_Y + 4, ui::C_DIM, ui::C_BG, &fonts::Font2, top_left);
-            ui::text("ghost: +0.0006 deg", x, ui::AREA_Y + 100, ui::C_ACCENT, ui::C_BG, &fonts::Font2, top_left);
+            ui::text("ghost +0.0006 deg", x, ui::AREA_Y + 100, ui::C_ACCENT, ui::C_BG, &fonts::Font2, top_left);
+            ui::text("kinetic", x, ui::AREA_Y + 138, ui::C_NIXIE, ui::C_BG, &fonts::Font0, top_left);
+            ui::text("potential", ui::W - 6, ui::AREA_Y + 138, ui::C_ACCENT, ui::C_BG, &fonts::Font0, top_right);
         }
         snprintf(b, sizeof(b), "t %.1f s    ", simT_);
         ui::text(b, x, ui::AREA_Y + 26, ui::C_TEXT, ui::C_BG, &fonts::Font4, top_left);
         snprintf(b, sizeof(b), "arms %3d %3d   ", wrapDegrees(s_.t1), wrapDegrees(s_.t2));
         ui::text(b, x, ui::AREA_Y + 56, ui::C_NIXIE, ui::C_BG, &fonts::Font2, top_left);
-        float drift = (energy(s_) - e0_) / (fabsf(e0_) > 1 ? fabsf(e0_) : 1);
-        snprintf(b, sizeof(b), "energy %+.1e   ", drift);
+        // Total energy is conserved: its relative change is the integrator's error, not physics.
+        float drift = (energy(s_) - e0_) / (e0_ > 1 ? e0_ : 1);
+        snprintf(b, sizeof(b), "E drift %+.1e   ", drift);
         ui::text(b, x, ui::AREA_Y + 76, ui::C_DIM, ui::C_BG, &fonts::Font2, top_left);
+        energyBar();
         if (divergedAt_ >= 0) {
-            snprintf(b, sizeof(b), "diverged at %.1f s", divergedAt_);
+            snprintf(b, sizeof(b), "diverged: %.1f s", divergedAt_);
             ui::text(b, x, ui::AREA_Y + 120, ui::C_WARN, ui::C_BG, &fonts::Font2, top_left);
         } else {
             ui::text("still together", x, ui::AREA_Y + 120, ui::C_DIM, ui::C_BG, &fonts::Font2, top_left);
         }
+    }
+
+    // Kinetic (orange) and potential (blue) energy as shares of the total, which stays the bar's width.
+    void energyBar()
+    {
+        constexpr int BX = PANEL_X, BY = ui::AREA_Y + 148, BW = ui::W - PANEL_X - 6, BH = 9;
+        float k = kinetic(s_), v = potential(s_);
+        float f = k + v > 0 ? k / (k + v) : 0;
+        int kw = (int)lroundf(f * BW);
+        auto &g = ui::gfx();
+        g.fillRect(BX, BY, kw, BH, ui::C_NIXIE);
+        g.fillRect(BX + kw, BY, BW - kw, BH, ui::C_ACCENT);
     }
 
     struct Pt {
