@@ -48,6 +48,11 @@ void setSleepMinutes(uint8_t m);  // 0, 5, 15, 30 or 60 (saved)
 bool asleep();
 void sleepNow();
 void wake();
+// Night hours (PRESET only): the tubes go dark at the start and come back at the end. Woken in
+// between, they go dark again after NIGHT_IDLE_MIN without input.
+constexpr uint8_t NIGHT_IDLE_MIN = 5;
+void setNight(bool on, uint16_t startMin, uint16_t endMin); // saved
+bool night();              // inside the night hours now (and they are on)
 
 // For the modes. All are dropped quietly when the app does not own the tubes or the tube is not
 // ready, so a mode never needs to know about faults, windows, sleep or ownership.

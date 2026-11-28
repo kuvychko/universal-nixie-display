@@ -697,6 +697,37 @@ void systSleep(Ctx &c)
 }
 void systSleepQ(Ctx &c) { c.resp = String(settings::get().sleepMin); }
 
+// SYST:NIGHt h,m,h,m | ON | OFF: tubes dark from the first local time to the second.
+void systNight(Ctx &c)
+{
+    const settings::Settings &s = settings::get();
+    if (c.nparams == 1 && paramIs(c.params[0], "ON")) {
+        return app::setNight(true, s.nightStartMin, s.nightEndMin);
+    }
+    if (c.nparams == 1 && paramIs(c.params[0], "OFF")) {
+        return app::setNight(false, s.nightStartMin, s.nightEndMin);
+    }
+    long h, m, eh, em;
+    if (!needParams(c, 4, 4) || !num(c, 0, 1, 0, 23, h) || !num(c, 1, 1, 0, 59, m) || !num(c, 2, 1, 0, 23, eh) ||
+        !num(c, 3, 1, 0, 59, em)) {
+        return;
+    }
+    if (h * 60 + m == eh * 60 + em) {
+        return fail(-224, "Illegal parameter value;start and end equal");
+    }
+    app::setNight(true, h * 60 + m, eh * 60 + em);
+}
+
+// SYST:NIGHt? -> ON|OFF,h,m,h,m
+void systNightQ(Ctx &c)
+{
+    const settings::Settings &s = settings::get();
+    char b[32];
+    snprintf(b, sizeof(b), "%s,%u,%u,%u,%u", s.nightOn ? "ON" : "OFF", s.nightStartMin / 60, s.nightStartMin % 60,
+             s.nightEndMin / 60, s.nightEndMin % 60);
+    c.resp = b;
+}
+
 // ---------------------------------------------------------------- time
 
 bool currentCivil(civil::Time &t)
@@ -964,6 +995,8 @@ const Command COMMANDS[] = {
     {"DISPlay:WAKE", dispWake},
     {"SYSTem:SLEep", systSleep},
     {"SYSTem:SLEep?", systSleepQ},
+    {"SYSTem:NIGHt", systNight},
+    {"SYSTem:NIGHt?", systNightQ},
     {"SYSTem:TIME", systTime},
     {"SYSTem:TIME?", systTimeQ},
     {"SYSTem:DATE", systDate},

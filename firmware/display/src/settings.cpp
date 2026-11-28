@@ -25,6 +25,9 @@ Settings g = {
     4 * 60 + 30, // 04:30 local: after the WWVB window
     0,
     0,       // sleepMin: never, until chosen
+    true,    // nightOn
+    22 * 60, // 22:00 to
+    5 * 60,  // 05:00 local: the user's night (2026-11-28)
     {false, false, 0, 0, 0, 0},
 };
 uint32_t g_bootCount = 0;
@@ -46,6 +49,9 @@ void begin()
     g.exerciseMin = p.getUShort("exer_min", g.exerciseMin);
     g.lastSyncUtc = p.getULong("sync_utc", 0);
     g.sleepMin = p.getUChar("sleep_min", g.sleepMin);
+    g.nightOn = p.getBool("night_on", g.nightOn);
+    g.nightStartMin = p.getUShort("night_start", g.nightStartMin);
+    g.nightEndMin = p.getUShort("night_end", g.nightEndMin);
     if (p.isKey(TOUCH_KEY) && p.getBytesLength(TOUCH_KEY) == sizeof(TouchCal)) {
         p.getBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal));
     }
@@ -75,6 +81,9 @@ bool save()
     ok &= p.putUShort("exer_min", g.exerciseMin) > 0;
     ok &= p.putULong("sync_utc", g.lastSyncUtc) > 0;
     ok &= p.putUChar("sleep_min", g.sleepMin) > 0;
+    ok &= p.putBool("night_on", g.nightOn) > 0;
+    ok &= p.putUShort("night_start", g.nightStartMin) > 0;
+    ok &= p.putUShort("night_end", g.nightEndMin) > 0;
     ok &= p.putBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal)) == sizeof(TouchCal);
     p.end();
     return ok;

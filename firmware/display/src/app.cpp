@@ -43,8 +43,9 @@ const char *const MODE_ITEMS[P_COUNT + 1] = {"Clock",        "Collatz",      "Pr
                                              "Pendulum",     "Double pendulum", "Back"};
 const char *const BAR_LABELS[5] = {"-", "<", "Menu", ">", "+"};
 
-enum MenuItem { MI_MODE = 0, MI_BRIGHT, MI_SLEEP, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
-const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Brightness", "Sleep after", "Sync WWVB now", "Clear faults",
+enum MenuItem { MI_MODE = 0, MI_BRIGHT, MI_SLEEP, MI_NIGHT, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
+const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Brightness", "Sleep after", "Night dark", "Sync WWVB now",
+                                          "Clear faults",
                                           "Close"};
 const uint8_t SLEEP_CHOICES[] = {0, 5, 15, 30, 60};
 constexpr int NSLEEP = sizeof(SLEEP_CHOICES);
@@ -64,6 +65,7 @@ int g_menuSel = 0;
 bool g_adjusting = false; // Brightness or Sleep after: turns change the value
 
 bool g_asleep = false;
+int g_nightWas = -1;     // night() on the last PRESET pass; -1 not yet known
 uint32_t g_lastInputMs = 0;
 uint32_t g_sleepDrawMs = 0;
 bool g_exercisePending = false; // due at the nightly time; asleep, the tube is lit just for it
@@ -201,6 +203,17 @@ void drawMenu()
         val = v;
         break;
     }
+    case MI_NIGHT: {
+        const settings::Settings &s = settings::get();
+        if (s.nightOn) {
+            snprintf(v, sizeof(v), "%02u:%02u-%02u:%02u", s.nightStartMin / 60, s.nightStartMin % 60,
+                     s.nightEndMin / 60, s.nightEndMin % 60);
+        } else {
+            snprintf(v, sizeof(v), "off");
+        }
+        val = v;
+        break;
+    }
     case MI_CLEAR:
         faultText(v, sizeof(v));
         val = v;
@@ -240,6 +253,12 @@ void menuActivate(int item)
         }
         drawMenu();
         break;
+    case MI_NIGHT: { // on / off; the hours are set over SCPI (SYST:NIGHt)
+        const settings::Settings &s = settings::get();
+        setNight(!s.nightOn, s.nightStartMin, s.nightEndMin);
+        drawMenu();
+        break;
+    }
     case MI_CLEAR:
         closeMenu();
         clearFaults();
@@ -569,8 +588,39 @@ void drawSleep()
     g.setTextPadding(200);
     g.drawString(b, ui::W / 2, ui::AREA_Y + 80);
     g.setTextPadding(0);
-    ui::text("asleep: push or touch to wake", ui::W / 2, ui::AREA_Y + 150, ui::C_DIM, ui::C_BG, &fonts::Font2,
-             middle_center);
+    char t[64];
+    const settings::Settings &st = settings::get();
+    if (night()) {
+        snprintf(t, sizeof(t), "  night: dark until %02u:%02u, push or touch to wake  ", st.nightEndMin / 60,
+                 st.nightEndMin % 60);
+    } else {
+        snprintf(t, sizeof(t), "  asleep: push or touch to wake  ");
+    }
+    ui::text(t, ui::W / 2, ui::AREA_Y + 150, ui::C_DIM, ui::C_BG, &fonts::Font2, middle_center);
+}
+
+// Idle timeout and night hours. At the start of the night the tubes go dark; at its end they come
+// back, and the idle clock starts then.
+void manageSleep()
+{
+    int n = night() ? 1 : 0;
+    uint32_t idle = millis() - g_lastInputMs;
+    if (g_nightWas >= 0 && n != g_nightWas) {
+        if (n && !g_asleep) {
+            enterSleep();
+        } else if (!n && g_asleep) {
+            wake();
+        }
+    } else if (g_nightWas < 0 && n && !g_asleep) {
+        enterSleep(); // switched on at night
+    }
+    if (tk::utc()) {
+        g_nightWas = n;
+    }
+    uint8_t sm = settings::get().sleepMin;
+    if (!g_asleep && ((sm && idle >= sm * 60000UL) || (n && idle >= NIGHT_IDLE_MIN * 60000UL))) {
+        enterSleep();
+    }
 }
 
 // ---------------------------------------------------------------- WWVB window
@@ -859,10 +909,7 @@ void loop()
             drawRemote();
         }
     } else {
-        uint8_t sm = settings::get().sleepMin;
-        if (!g_asleep && sm && millis() - g_lastInputMs >= sm * 60000UL) {
-            enterSleep();
-        }
+        manageSleep();
         if (!g_asleep) {
             manageNixie();
         }
@@ -962,6 +1009,32 @@ void setSleepMinutes(uint8_t m)
 }
 
 bool asleep() { return g_asleep; }
+
+bool night()
+{
+    const settings::Settings &st = settings::get();
+    uint32_t u = tk::utc();
+    if (!st.nightOn || !u || st.nightStartMin == st.nightEndMin) {
+        return false; // no time known, no night
+    }
+    int m = localMinute(u), a = st.nightStartMin, b = st.nightEndMin;
+    return a <= b ? m >= a && m < b : m >= a || m < b;
+}
+
+void setNight(bool on, uint16_t startMin, uint16_t endMin)
+{
+    settings::Settings &st = settings::get();
+    st.nightOn = on;
+    st.nightStartMin = startMin;
+    st.nightEndMin = endMin;
+    if (!settings::save()) {
+        scpi::pushError(-200, "Execution error;NVS write failed");
+    }
+    // A change takes effect from the next edge: turning it on at night does not darken the tubes
+    // under the operator's hand, and turning it off does not keep them dark.
+    g_nightWas = night() ? 1 : 0;
+    g_lastInputMs = millis();
+}
 
 void sleepNow()
 {

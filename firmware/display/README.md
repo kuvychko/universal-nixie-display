@@ -80,7 +80,8 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
     down or up, `Menu` is a push, and `<` and `>` go to the previous or next mode. Changing mode
     also takes the display back to PRESET.
 * **Encoder** (on the Nixie board, read from its status):
-  * Push opens the menu: Mode, Brightness, Sleep after, Sync WWVB now, Clear faults, Close. **Mode**
+  * Push opens the menu: Mode, Brightness, Sleep after, Night dark, Sync WWVB now, Clear faults,
+    Close. **Mode**
     opens the list of the ten modes, with Back at the end. While the menu is open the mode keeps
     running on the tubes, but its drawing is held; it repaints on close.
   * Turn moves through it; push picks. On the screen, a tap on a row picks it.
@@ -89,6 +90,12 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
     or 60 min.
   * With the menu closed, turning goes to the mode.
   * One count per detent, clockwise up (Nixie firmware, measured on board 1).
+* **Night hours** (PRESET only; on by default, 22:00-05:00 local, the user's night, 2026-11-28):
+  at the start the tubes go dark, as in sleep below, and at the end they come back by themselves.
+  A push or touch in between wakes them, and after 5 min without input they go dark again. A
+  display switched on at night starts dark. Changing the setting takes effect at the next start or
+  end, never under the operator's hand. The WWVB window and the EXERCISE run inside the night as
+  usual. The menu's **Night dark** turns it on or off; `SYST:NIGHt` sets the hours.
 * **Sleep** (PRESET only; REMOTE never sleeps): with no knob or touch input for the Sleep after
   time, the Nixie HV goes off and the dekatron goes dark. The TFT dims (backlight 30 of 255, a
   proposal) and shows the time. SCPI does not count as input. The first push, turn or touch only
@@ -162,7 +169,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 ### Settings
 
 They are kept in NVS (namespace `und`) and survive power-off and reflashing.
-* **Saved:** the mode, PRESET/REMOTE, brightness, sleep time, time zone and DST rule, the WWVB
+* **Saved:** the mode, PRESET/REMOTE, brightness, sleep time, night hours, time zone and DST rule, the WWVB
   window, the time of the last good sync, and the touch calibration.
 * **Proposed defaults, not measurements:**
   * WWVB window 01:00-04:00 local (user, 2026-11-28). The RTC holds UTC, so a DST changeover in
@@ -205,6 +212,7 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `DISP:PRES CLOC\|COLL\|PRIM\|KAPR\|PI\|LOG\|DIGP\|DIGE\|PEND\|DPEN`, `DISP:PRES?` | Run a mode; also selects PRESET; saved |
 | `DISP:SLEep`, `DISP:WAKE`, `DISP:SLEep?` | Sleep now (PRESET only, else -221); wake; `1` while asleep |
 | `SYST:SLEep 0\|5\|15\|30\|60`, `SYST:SLEep?` | Minutes without knob or touch input before sleep; 0 never; saved |
+| `SYST:NIGHt h,m,h,m` / `SYST:NIGHt ON\|OFF`, `SYST:NIGHt?` | Night hours, local time (setting them turns them on); `?` gives `ON\|OFF,h,m,h,m`; saved |
 | `SYST:TIME h,m,s`, `SYST:TIME?` | UTC time of day, written to the RTC (the date is kept; 2000-01-01 if none is known) |
 | `SYST:DATE y,m,d`, `SYST:DATE?` | UTC date, 2000-2099 (the time of day is kept) |
 | `SYST:TZ min[,US\|NONE]`, `SYST:TZ?` | Standard offset from UTC in minutes (-720 to 840), and the DST rule |
