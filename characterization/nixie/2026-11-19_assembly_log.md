@@ -527,7 +527,11 @@ stable at full load)
 
 - [ ] Temporary leads removed from J101-J104, holes cleared
 - [ ] NIX_LV: J101 to the dekatron board's J302: +5V, GND, SDA, SCL, GND, NIX_SPARE
-- [ ] 12V_IN: J102 (+12V_IN, GND) to the dekatron board's NIX_12V; bundled with J101, zip-tied
+- [x] 12V_IN: J102 (+12V_IN, GND) to the dekatron board's NIX_12V; bundled with J101, zip-tied
+  - Soldered (user, 2026-11-28); J101 not yet, so the RP2040 ran from USB. Fed from a 12 V
+    adapter into the dekatron board's PWR_IN: `chain` 197 tests, 0 fails. HV on: `sw12` 12.32 V
+    blanked, 12.12 V with `123456` at bl 255 / 500 Hz; NIX_HV 174.4 / 173.8 V (firmware, about
+    2 % high); all six tubes lit fully; no fault. Off on the 10 s timeout: 74.3 V 4 s later
 - [ ] 12V_MODULE: J103 (+12V_SW, GND) to the module's 12 V input
 - [ ] HV_MODULE: J104 (NIX_HV, GND) from the module's output; 600 V-rated insulation, strain
   relief at both ends; bundled with J103, zip-tied, routed apart from the ES100 harness

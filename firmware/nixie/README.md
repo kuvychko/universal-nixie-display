@@ -1,0 +1,68 @@
+# Nixie controller firmware
+
+RP2040-Zero firmware for the Nixie controller board in the finished display. It owns the board's
+timing and hardware state: the HV module's 12 V switch and the HV monitor, the HV5622 driver chain
+and dimming, the encoder, and the ES100 WWVB receiver on its private bus. The ESP32 decides what is
+shown and sends frames over I2C ([architecture](../../docs/architecture.md#ownership)).
+**Version 0.1: builds, not yet run on the board.** The board bring-up tool is separate:
+[`firmware/nixie-bringup/`](../nixie-bringup/README.md).
+
+Toolchain: arduino-pico on PlatformIO, pinned to the same platform commit as the other RP2040
+firmware ([development.md](../../docs/development.md#toolchains)).
+
+> [!WARNING]
+> High voltage (~170 V). Read the [README safety section](../../README.md#safety-read-this-first).
+
+Every parameter is in [`src/board.h`](src/board.h) with its source.
+
+## Build and flash
+
+```
+pio run -d firmware/nixie
+```
+
+Hold BOOT while plugging USB (or send `local` then `bootsel` on the console), then copy
+`.pio/build/rp2040zero/firmware.uf2` to the RPI-RP2 drive. The I2C contract is
+[i2c_protocol.md](../../docs/i2c_protocol.md#nixie-controller); the definitions shared with the ESP32
+are in [`firmware/common/nixie_protocol.h`](../common/nixie_protocol.h).
+
+## Behaviour
+
+* **Dark by default.** At reset the board's pull-downs hold `NIX12_EN` and `DRV_BL` low. The
+  firmware latches a blank frame with a chain check before `BL` can be released. If the check fails
+  (no 12 V logic rail yet), `BL` stays low and the check is retried every second.
+* **HV:** `HV_ON` closes the module's 12 V switch. It has no timer: the master's traffic keeps it
+  on, and **5 s without I2C traffic** switches it off and blanks the tubes (master loss).
+* **HV trip filter:** NIX_HV is read every 1 ms. **Three readings in a row above 200 V** open the
+  switch and latch `hv_over`. The bring-up firmware tripped on one reading; that gave false trips
+  on USB-traffic glitches and with a scope ground on board GND (Gate 4). +12V_SW below 10.8 V from
+  200 ms after `HV_ON` latches `sw12_low`.
+* **Frames:** one `FRAME` write is shifted, checked against the DATA OUT readback and latched in
+  one go. A readback mismatch blanks the tubes, switches HV off and latches `chain`.
+* **Dimming:** PWM on `BL` at 500 Hz, duty 0 (blanked) or 8-255 (bring-up decision). Values 1-7
+  are rejected.
+* **Encoder:** sampled every 500 µs with the full Gray-code table, and counted at the rest state.
+  The switch is debounced over 10 ms. Status carries the cumulative count and wrapping press and
+  release counts. Transitions per detent (4) and the direction sign are `_open_` until checked on
+  the bench.
+* **WWVB:** the ES100 is probed at boot (ID 0x10). `WWVB_START` is refused with HV on. The IRQ-
+  edge is timestamped in an interrupt, and the received UTC time goes into status for the ESP32.
+  The controller never sets the time.
+
+## USB console
+
+115200 baud, one command per line. The console sends the same frames as the I2C master, through
+the same checks. `local` takes ownership from I2C, so I2C writes other than `PING` get
+`not_owner` and master loss is suspended; `remote` hands ownership back.
+
+| Command | Does |
+|---|---|
+| `status` | The status block, decoded |
+| `local` / `remote` | Take or release ownership |
+| `on` / `off` | `HV_ON` / `HV_OFF` |
+| `show <6 of 0-9 or ->` `[points hex]` | `FRAME`, tube 1 first; points bit 2(t-1) left, 2(t-1)+1 right |
+| `bl <0 or 8-255>` | `BRIGHTNESS` |
+| `clear` | `CLEAR_FAULT` |
+| `wwvb frame [0\|1\|2]` / `wwvb track <1\|2>` / `wwvb cancel` | `WWVB_START` / `WWVB_CANCEL` |
+| `inject <n>` | Bench hook: the next n HV readings read 250 V (tests the trip filter) |
+| `bootsel` | Reboot to the USB bootloader (HV off only) |
