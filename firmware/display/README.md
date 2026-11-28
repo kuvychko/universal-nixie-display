@@ -104,7 +104,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
   it and goes dark again afterwards.
 * **Dekatron ring as mounted** (user, 2026-11-28): cathode 0 sits at about 12:30 seen from the
   front, and positions count clockwise. So the bottom of the ring is cathode 4.58
-  (`app::DEK_BOTTOM`), and whole-cathode effects centre on 5. The pendulums use this.
+  (`app::DEK_BOTTOM`), and whole-cathode effects centre on 5. The pendulums use this, streaming fractional positions.
 
 ### Modes
 
@@ -117,7 +117,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 | Monte Carlo π | The estimate as `3.14159` (right point of tube 1) | Eye at the bottom of the ring, half-width = error × 50 cathodes (0.1-5): it closes as the estimate converges | Points in the unit square, quarter circle; points, estimate, error | Turn: 10-5000 points/s; touch the plot: restart |
 | Logistic map | r on tubes 1-3 (`3.57`), x on tubes 4-6 (`.834`) | Gauge of x, 10 iterations/s | Two views, swapped by a touch: the cobweb (the parabola and y = x, the iteration as a staircase between them, newest steps bright, and x against time beside it), or the bifurcation diagram for r 2.50-4.00 with the current r marked and x followed on a strip. Period or "chaotic" in the header | Turn: r in steps of 0.01; touch: the other view |
 | Digits of π, of e | The last six digits, scrolling in from the right; the point after the leading 3 or 2 while it is in view | Moves the shortest way to each digit's cathode | How often each digit has come up; the last 40 | Turn: 1-10 digits/s. After 1000 digits it holds for 10 s, then starts over |
-| Pendulum | L in m on tubes 1-3, T in s on tubes 4-6 (`1.00 2.01`) | SWING about the bottom, ±2 cathodes (72°), period T = 2π√(L/g) | The pendulum and its phase portrait, timed from the moment the swing is sent | Turn: L, 0.10-10.0 m |
+| Pendulum | L in m on tubes 1-3, T in s on tubes 4-6 (`1.00 2.01`) | A narrow wedge streamed at the bob's angle, 90° either way of the true bottom (3 o'clock to 9 o'clock), period T = 2π√(L/g). A whole-cathode SWING cannot centre on the bottom, which falls between cathodes 4 and 5 | The pendulum and its phase portrait, from the same clock as the tube | Turn: L, 0.10-10.0 m |
 | Double pendulum | The two arm angles in degrees, 0-359 | Narrow wedge (0.8 cathode) pointing where the lower arm points, streamed | Both arms and the lower bob's trail, a ghost started 0.0006° away, time, energy drift, "diverged at t s" | Turn: start angle 30-179° (steps of 5); touch the picture: restart |
 
 * **Dekatron effects in the modes.** GAUGE, EYE and WEDGE are streamed: they are sent only when the

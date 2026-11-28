@@ -1,8 +1,10 @@
 // Simple pendulum: the knob (or - / +) sets the length L; the period T = 2 pi sqrt(L / g) for small
-// swings. The dekatron swings about the bottom of the ring with that period (SWING, amplitude two
-// cathodes = 72 degrees), tubes 1-3 show L in metres and tubes 4-6 T in seconds (1.00 2.01), and
-// the TFT draws the pendulum and its phase portrait (angle against angular velocity), in step with
-// the tube from the moment the swing is sent.
+// swings. The display computes the swing, 90 degrees either way of straight down, and streams it
+// to the dekatron as a narrow wedge at the bob's angle: 3 o'clock to 9 o'clock on the ring as
+// mounted, centred on its true bottom (cathode 4.58, between two cathodes, which a whole-cathode
+// SWING cannot centre on). Tubes 1-3 show L in metres and tubes 4-6 T in seconds (1.00 2.01); the
+// TFT draws the pendulum and its phase portrait (angle against angular velocity) from the same
+// clock as the tube.
 // SPDX-License-Identifier: MIT
 #include <math.h>
 
@@ -17,11 +19,14 @@ constexpr float G = 9.80665f; // standard gravity, m/s^2
 constexpr uint16_t LENGTHS[] = {10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500,
                                 600, 750, 1000};
 constexpr int NLEN = sizeof(LENGTHS) / sizeof(LENGTHS[0]);
-constexpr uint8_t AMP = 2;                       // cathodes
-constexpr float AMP_RAD = AMP * 2 * (float)M_PI / 10; // 72 degrees
+constexpr float AMP_RAD = (float)M_PI / 2;  // 90 degrees: 2.5 cathodes either way
+constexpr float GLOW_HALF = 0.3f;            // the wedge, in cathodes either side of the bob
+// Extra reach on the 9 o'clock side, in cathodes: by eye on the mounted tube, where the swing looked
+// short on that side (user, 2026-11-28). The TFT keeps the true angle.
+constexpr float LEFT_TRIM = 0.73f;
 constexpr uint32_t FRAME_MS = 33;
 
-constexpr int PIVX = 96, PIVY = ui::AREA_Y + 30, ARM = 90, BOB = 7; // 72 degrees: x 10-182
+constexpr int PIVX = 96, PIVY = ui::AREA_Y + 30, ARM = 80, BOB = 7; // 90 degrees: x 16-176
 constexpr int CX = 250, CY = ui::AREA_Y + 100, RX = 56, RY = 56; // phase portrait
 
 class PendulumMode : public Mode {
@@ -41,8 +46,9 @@ public:
         g.drawFastHLine(CX - RX - 8, CY, 2 * RX + 16, ui::C_GRID);
         g.drawFastVLine(CX, CY - RY - 8, 2 * RY + 16, ui::C_GRID);
         g.drawEllipse(CX, CY, RX, RY, ui::C_DIM);
-        ui::text("angle", CX + RX + 6, CY + 4, ui::C_DIM, ui::C_BG, &fonts::Font0, top_right);
-        ui::text("speed", CX + 4, CY - RY - 8, ui::C_DIM, ui::C_BG, &fonts::Font0, top_left);
+        // Clear of the curve: "angle" inside it under the axis' right end, "speed" above the axis.
+        ui::text("angle", CX + RX - 8, CY + 3, ui::C_DIM, ui::C_BG, &fonts::Font0, top_right);
+        ui::text("speed", CX + 4, CY - RY - 18, ui::C_DIM, ui::C_BG, &fonts::Font0, top_left);
         lastBx_ = -1;
         lastDx_ = -1;
         label();
@@ -50,19 +56,19 @@ public:
 
     void tick() override
     {
-        if (app::dekSwing(app::DEK_BOTTOM_CATHODE, AMP, periodMs())) {
-            t0_ = millis(); // the tube starts its sine now
-        }
         uint32_t now = millis();
+        float ph = 2 * (float)M_PI * ((now - t0_) % periodMs()) / periodMs();
+        float theta = AMP_RAD * sinf(ph); // positive to the right, towards 3 o'clock on the ring
+        float omega = cosf(ph);           // in units of the peak angular velocity
+        float p = app::ringPos(theta);
+        if (theta < 0) {
+            p += LEFT_TRIM * (theta / -AMP_RAD); // left of the bottom is clockwise: higher positions
+        }
+        app::dekWedge(fmodf(p - GLOW_HALF + 10, 10), fmodf(p + GLOW_HALF, 10)); // streamed, 20/s at most
         if (now - frameMs_ < FRAME_MS) {
             return;
         }
         frameMs_ = now;
-        float ph = 2 * (float)M_PI * ((now - t0_) % periodMs()) / periodMs();
-        // The tube starts clockwise, which from the bottom of this ring is towards 9 o'clock: to the
-        // left, a negative angle here.
-        float theta = -AMP_RAD * sinf(ph);
-        float omega = -cosf(ph); // in units of the peak angular velocity
         auto &g = ui::gfx();
         int bx = PIVX + (int)lroundf(ARM * sinf(theta)), by = PIVY + (int)lroundf(ARM * cosf(theta));
         if (lastBx_ >= 0) {
