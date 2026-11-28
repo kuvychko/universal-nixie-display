@@ -1506,7 +1506,8 @@ female jacks on the module headers, each wire with a printed label naming its si
   sketch. On the main I2C bus, through its harness from the Nixie board. Open, pending the DS3231
   datasheet (not yet in `docs/datasheets/`): address, accuracy, supply range. The user's module
   (measured 2026-11-19, [log](../characterization/nixie/2026-11-19_zs042_rtc.md)): header SCL,
-  SDA, VCC, GND.
+  SDA, VCC, GND. On board 1 (2026-11-28, bring-up firmware `rtc`): answers at **0x68** (measured),
+  kept time through a ≈ 2 min power-down on its LIR2032.
   * **I2C pull-ups:** 4.7 kΩ on SDA and SCL to its VCC (two 3-resistor SMD arrays). **Kept**
     (user, 2026-11-19), counted in parallel with the dekatron board's 4.7 kΩ pair: ≈ 2.35 kΩ,
     ≈ 1.4 mA sink at 3.3 V, within the I2C 3 mA (UM10204). The DS3231's own sink rating is _open_

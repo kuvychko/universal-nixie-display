@@ -552,6 +552,104 @@ static void cmdEs100()
                   id == ES100_ID ? " (ES100)" : "", irqOn, idOff < 0 ? "no answer (shutdown)" : "answered");
 }
 
+// ---- DS3231 (ZS-042) on the main bus, bench only ------------------------------------------------
+// In the clock the ESP32 is the main-bus master and the RP2040 a target. On the bench, with no
+// display module on the bus, "rtc" and "rtcset" make the RP2040 master on I2C1 (GP2 / GP3) for the
+// one command, then return both pins to inputs. Pull-ups: the ZS-042's own 4.7k.
+static const uint8_t DS3231_ADDR = 0x68;
+
+static void mainBusBegin()
+{
+    Wire1.setSDA(PIN_MAIN_SDA);
+    Wire1.setSCL(PIN_MAIN_SCL);
+    Wire1.setClock(100000);
+    Wire1.begin();
+}
+
+static void mainBusEnd()
+{
+    Wire1.end();
+    pinMode(PIN_MAIN_SDA, INPUT);
+    pinMode(PIN_MAIN_SCL, INPUT);
+}
+
+static uint8_t bcd2bin(uint8_t v) { return (v >> 4) * 10 + (v & 0x0F); }
+static uint8_t bin2bcd(uint8_t v) { return ((v / 10) << 4) | (v % 10); }
+
+// Reads n registers from reg; false if the DS3231 did not acknowledge.
+static bool ds3231Read(uint8_t reg, uint8_t *buf, uint8_t n)
+{
+    Wire1.beginTransmission(DS3231_ADDR);
+    Wire1.write(reg);
+    if (Wire1.endTransmission(false) != 0) {
+        return false;
+    }
+    if (Wire1.requestFrom(DS3231_ADDR, n) != n) {
+        return false;
+    }
+    for (uint8_t i = 0; i < n; i++) {
+        buf[i] = Wire1.read();
+    }
+    return true;
+}
+
+static void cmdRtc()
+{
+    uint8_t r[19];
+    mainBusBegin();
+    bool ok = ds3231Read(0x00, r, sizeof r);
+    mainBusEnd();
+    if (!ok) {
+        Serial.println("ERR rtc: no answer at 0x68");
+        return;
+    }
+    int year = 2000 + bcd2bin(r[6]) + ((r[5] & 0x80) ? 100 : 0);
+    int16_t t = (int16_t)((r[17] << 8) | r[18]) >> 6; // 0.25 C steps
+    Serial.printf("OK rtc %04d-%02u-%02u %02u:%02u:%02u dow=%u temp=%.2f osf=%u control=%02x status=%02x\n",
+                  year, bcd2bin(r[5] & 0x1F), bcd2bin(r[4] & 0x3F), bcd2bin(r[2] & 0x3F),
+                  bcd2bin(r[1] & 0x7F), bcd2bin(r[0] & 0x7F), r[3] & 0x07, t * 0.25f,
+                  (r[15] >> 7) & 1, r[14], r[15]);
+}
+
+// rtcset YYYY-MM-DD HH:MM:SS (24 h); also clears the oscillator-stop flag.
+static void cmdRtcSet(const char *arg)
+{
+    int y, mo, d, h, mi, se;
+    if (sscanf(arg, "%d-%d-%d %d:%d:%d", &y, &mo, &d, &h, &mi, &se) != 6 || y < 2000 || y > 2099 ||
+        mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 59 || h < 0 || mi < 0 || se < 0) {
+        Serial.println("ERR rtcset YYYY-MM-DD HH:MM:SS");
+        return;
+    }
+    static const int k[] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4}; // Sakamoto: 0 = Sunday
+    int yy = mo < 3 ? y - 1 : y;
+    int dow = (yy + yy / 4 - yy / 100 + yy / 400 + k[mo - 1] + d) % 7 + 1; // DS3231: 1-7
+    uint8_t st[1];
+    mainBusBegin();
+    Wire1.beginTransmission(DS3231_ADDR);
+    Wire1.write(0x00);
+    Wire1.write(bin2bcd(se));
+    Wire1.write(bin2bcd(mi));
+    Wire1.write(bin2bcd(h)); // bit 6 clear: 24 h
+    Wire1.write(dow);
+    Wire1.write(bin2bcd(d));
+    Wire1.write(bin2bcd(mo));
+    Wire1.write(bin2bcd(y - 2000));
+    bool ok = Wire1.endTransmission(true) == 0 && ds3231Read(0x0F, st, 1);
+    if (ok) {
+        Wire1.beginTransmission(DS3231_ADDR);
+        Wire1.write(0x0F);
+        Wire1.write(st[0] & 0x7F); // clear OSF
+        ok = Wire1.endTransmission(true) == 0;
+    }
+    mainBusEnd();
+    if (!ok) {
+        Serial.println("ERR rtcset: no answer at 0x68");
+        return;
+    }
+    Serial.println("OK rtcset");
+    cmdRtc();
+}
+
 static void cmdWen(const char *arg)
 {
     if (strcmp(arg, "0") != 0 && strcmp(arg, "1") != 0) {
@@ -635,6 +733,10 @@ static void handleLine(char *cmd)
         cmdCycle(arg);
     } else if (strcmp(cmd, "es100") == 0) {
         cmdEs100();
+    } else if (strcmp(cmd, "rtc") == 0) {
+        cmdRtc();
+    } else if (strcmp(cmd, "rtcset") == 0) {
+        cmdRtcSet(arg);
     } else if (strcmp(cmd, "wen") == 0) {
         cmdWen(arg);
     } else if (strcmp(cmd, "log") == 0) {

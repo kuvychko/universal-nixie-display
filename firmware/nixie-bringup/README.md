@@ -75,6 +75,8 @@ USB serial, 115200, one line per command; replies start with `OK` or `ERR`, faul
 | `raw <h1> <h2> <h3>` | A whole frame as three hex words (U201, U202, U203) |
 | `cycle [ms]` | Every tube steps through 0-9, L, R together, ms per element (20-10000, default 1000), until the next command |
 | `es100` | `WWVB_EN` high, 100 ms (wakeup 1.0 ms typ.), read register 0x0D at 0x32 (expect 0x10), `WWVB_EN` low, read again (expect no answer). I2C0 at 100 kHz |
+| `rtc` | Bench only, with no display module on the bus: the RP2040 becomes main-bus master on I2C1 (GP2 / GP3, 100 kHz) for the one command, reads the DS3231 at 0x68 (date and time, day of week, temperature, oscillator-stop flag `osf`, control and status), then returns both pins to inputs |
+| `rtcset <YYYY-MM-DD HH:MM:SS>` | Bench only, as `rtc`: sets the DS3231 (24 h; UTC on board 1), clears `osf`, reads back |
 | `wen <0\|1>` | Hold `WWVB_EN` |
 | `log <s> [hz]` | CSV `t_ms,hv,sw12,nix12_en,bl` for s seconds (default 10 Hz, max 100), then `END` |
 | `help` | List the commands |

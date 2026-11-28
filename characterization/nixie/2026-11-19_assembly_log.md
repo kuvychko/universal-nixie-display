@@ -542,7 +542,9 @@ stable at full load)
   pin 2). Solder the encoder terminals quickly (Bourns: hand soldering not recommended)
   - Encoder end soldered (user, 2026-11-27); board end at J301 still to do. Colours: pin 1 A
     yellow, 2 B green, 3 switch blue, 4 GND black (to C, jumpered to the other switch pin)
-- [ ] RTC (ZS-042): J302 pin 1 +3V3, 2 GND, 3 SDA, 4 SCL
+- [x] RTC (ZS-042): J302 pin 1 +3V3, 2 GND, 3 SDA, 4 SCL
+  - Wired by silk name (user, 2026-11-28), on the bench before the enclosure: VCC red, GND black,
+    SDA green, SCL white; module end on jacks
 - [ ] WWVB (ES100): J303 pin 1 +3V3, 2 GND, 3 WWVB_SDA, 4 WWVB_SCL, 5 WWVB_EN, 6 WWVB_IRQ. Supply
   pair (+3V3, GND) bundled side by side like the others, not twisted (user, 2026-11-23; the data
   sheet, p. 25, advises twisted supply wires: twist them if reception is poor); harness kept clear
@@ -566,6 +568,12 @@ stable at full load)
   - With `WWVB_EN` low, no answer (shutdown)
   - `WWVB_IRQ` idles high ___
 - [ ] RTC on the main bus: it answers at its address ___
+  - Bench, 2026-11-28 (no display module; the RP2040 as master on I2C1 for the command, firmware
+    `rtc` / `rtcset`; ZS-042's own pull-ups only): **answers at 0x68**. First read 2000-01-01
+    00:01:54 with `osf=1` (never set, or the cell flat). Set to UTC 2026-11-28 16:38:05: `osf=0`,
+    ticking (16:38:10 at the PC's 16:38:10.9). Temperature 23.00 °C. **Cell backup:** 12 V, 5 V
+    and USB off for ≈ 2 min, then 16:40:28 at the PC's 16:40:28.8, `osf=0`: time kept on the
+    LIR2032. Still to do: with the ESP32 as master, in the enclosure
   - Needs an I2C controller and the bus pull-ups: the dekatron board's pair over NIX_LV, or the
     ZS-042's own if kept
   - DS3231 address `_open_` in hardware.md until its datasheet is in `docs/datasheets/`

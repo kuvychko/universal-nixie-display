@@ -38,8 +38,11 @@ cover can be lifted and the Nixie board turned over
 |---|---|---|---|
 | Base plate | `base-plate` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-22) |
 | Board mount | `board-mount` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-22) |
+| Front panel | `front-panel` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-28) |
+| Back panel | `back-panel` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-28) |
+| Top panel | `top-panel` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-28) |
 
-These two do not follow the naming yet (`-v<N>`, a `.STEP` export, a folder of their own); that
+These parts do not follow the naming yet (`-v<N>`, a `.STEP` export, a folder of their own); that
 can wait until the design settles.
 
 ## `dekatron-bench-test/`: A101 bench test fixture
