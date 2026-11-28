@@ -5,7 +5,12 @@
 #include <math.h>
 #include <string.h>
 
+#include "app.h"
 #include "dekatron_client.h"
+#include "nixie_client.h"
+#include "settings.h"
+#include "timekeeper.h"
+#include "ui.h"
 
 namespace scpi {
 
@@ -212,7 +217,22 @@ void report(int r)
     }
 }
 
-void send(uint8_t op, const uint8_t *payload = nullptr, uint8_t len = 0) { report(dekc::command(op, payload, len)); }
+// Output commands need DISP:MODE REMOTE: in PRESET the app owns the tubes (plan §6).
+bool owned()
+{
+    if (app::remote()) {
+        return true;
+    }
+    fail(-221, "Settings conflict;display in PRESET mode (DISP:MODE REMOTE)");
+    return false;
+}
+
+void send(uint8_t op, const uint8_t *payload = nullptr, uint8_t len = 0)
+{
+    if (op == dek::OP_PING || owned()) {
+        report(dekc::command(op, payload, len));
+    }
+}
 
 void dekSimple(Ctx &c, uint8_t op)
 {
@@ -414,15 +434,23 @@ void dekStat(Ctx &c)
 
 // ---------------------------------------------------------------- diagnostics
 
-// DIAG:I2C? -> bus counters since boot
+// DIAG:I2C? -> bus counters since boot, dekatron then nixie
 void diagI2c(Ctx &c)
 {
-    dekc::Stats s = dekc::stats();
-    char b[160];
-    snprintf(b, sizeof(b), "reads=%lu read_err=%lu writes=%lu write_err=%lu bad_status=%lu confirm_timeout=%lu poll=%d",
-             (unsigned long)s.reads, (unsigned long)s.read_errors, (unsigned long)s.writes,
-             (unsigned long)s.write_errors, (unsigned long)s.bad_status, (unsigned long)s.confirm_timeouts,
-             dekc::polling() ? 1 : 0);
+    char b[320];
+    int n = 0;
+    const char *who[2] = {"dek", "nix"};
+    ctl::Stats st[2] = {dekc::stats(), nixc::stats()};
+    for (int i = 0; i < 2; i++) {
+        const ctl::Stats &s = st[i];
+        n += snprintf(b + n, sizeof(b) - n,
+                      "%s%s_reads=%lu %s_read_err=%lu %s_writes=%lu %s_write_err=%lu %s_bad_status=%lu "
+                      "%s_confirm_timeout=%lu",
+                      i ? " " : "", who[i], (unsigned long)s.reads, who[i], (unsigned long)s.read_errors, who[i],
+                      (unsigned long)s.writes, who[i], (unsigned long)s.write_errors, who[i],
+                      (unsigned long)s.bad_status, who[i], (unsigned long)s.confirm_timeouts);
+    }
+    snprintf(b + n, sizeof(b) - n, " poll=%d", dekc::polling() ? 1 : 0);
     c.resp = b;
 }
 
@@ -446,7 +474,9 @@ void diagRaw(Ctx &c)
             return fail(-224, "Illegal parameter value");
         }
     }
-    c.resp = dekc::resultName(dekc::raw(f, n / 2));
+    if (owned()) {
+        c.resp = dekc::resultName(dekc::raw(f, n / 2));
+    }
 }
 
 // DIAG:DEK:POLL ON|OFF: off stops the status polling, to test the controller's master loss.
@@ -464,6 +494,365 @@ void diagPoll(Ctx &c)
     }
 }
 void diagPollQ(Ctx &c) { c.resp = dekc::polling() ? "1" : "0"; }
+
+// ---------------------------------------------------------------- nixie
+
+void nixReport(int r)
+{
+    char b[72];
+    if (r == nix::E_OK) {
+        return;
+    }
+    if (r == nixc::R_BUS || r == nixc::R_TIMEOUT) {
+        snprintf(b, sizeof(b), "Hardware error;nixie %s", r == nixc::R_BUS ? "I2C" : "no confirmation");
+        fail(-240, b);
+    } else {
+        snprintf(b, sizeof(b), "Execution error;nixie %s", ctl::resultName(r));
+        fail(-200, b);
+    }
+}
+
+void nixSend(uint8_t op, const uint8_t *payload = nullptr, uint8_t len = 0)
+{
+    if (op == nix::OP_PING || owned()) {
+        nixReport(nixc::command(op, payload, len));
+    }
+}
+
+void nixPing(Ctx &c)
+{
+    if (needParams(c, 0, 0)) {
+        nixSend(nix::OP_PING);
+    }
+}
+
+void nixClear(Ctx &c)
+{
+    if (needParams(c, 0, 0)) {
+        nixSend(nix::OP_CLEAR_FAULT);
+    }
+}
+
+// NIX:HV ON|OFF
+void nixHv(Ctx &c)
+{
+    if (!needParams(c, 1, 1)) {
+        return;
+    }
+    if (paramIs(c.params[0], "ON") || !strcmp(c.params[0], "1")) {
+        nixSend(nix::OP_HV_ON);
+    } else if (paramIs(c.params[0], "OFF") || !strcmp(c.params[0], "0")) {
+        nixSend(nix::OP_HV_OFF);
+    } else {
+        fail(-224, "Illegal parameter value");
+    }
+}
+
+// NIX:RAW "012345"[,points]: six characters 0-9, '-' or ' ' dark; points as a number (0x for hex)
+void nixRaw(Ctx &c)
+{
+    if (!needParams(c, 1, 2)) {
+        return;
+    }
+    nixc::Frame f;
+    if (!nixc::textFrame(c.params[0], f)) {
+        return fail(-224, "Illegal parameter value;six of 0-9, - or space");
+    }
+    if (c.nparams == 2) {
+        char *end;
+        unsigned long p = strtoul(c.params[1], &end, 0);
+        if (*end || p > 0xFFFF) {
+            return fail(-222, "Data out of range");
+        }
+        f.points = (uint16_t)p; // bits 12-15 go on to the controller, which rejects them (range)
+    }
+    if (owned()) {
+        nixReport(nixc::frame(f));
+    }
+}
+
+// NIX:BRIGhtness d: 0 or 8-255, judged by the controller. In PRESET it is the saved setting.
+void nixBright(Ctx &c)
+{
+    long d;
+    if (!needParams(c, 1, 1) || !num(c, 0, 1, 0, 255, d)) {
+        return;
+    }
+    if (app::remote()) {
+        nixReport(nixc::brightness((uint8_t)d));
+    } else if (d < nix::BRIGHTNESS_MIN) {
+        fail(-222, "Data out of range;8-255 in PRESET mode");
+    } else {
+        app::setBrightness((uint8_t)d);
+    }
+}
+void nixBrightQ(Ctx &c) { c.resp = String(settings::get().brightness); }
+
+// NIX:STAT? -> key=value fields, named as on the controller's own console where they exist.
+void nixStat(Ctx &c)
+{
+    nix::Status s;
+    if (!nixc::readStatus(&s)) {
+        return nixReport(nixc::R_BUS);
+    }
+    static const char *fl[] = {"none", "hv_over", "sw12_low", "chain"};
+    static const char *orr[] = {"boot", "command", "fault", "master_loss"};
+    static const char *ws[] = {"idle", "receiving", "received", "failed", "cancelled", "bus_error"};
+    char dg[7];
+    for (int i = 0; i < 6; i++) {
+        dg[i] = s.digit[i] <= 9 ? '0' + s.digit[i] : '-';
+    }
+    dg[6] = 0;
+    char b[700];
+    snprintf(b, sizeof(b),
+             "protocol=%u fw=%u.%u boots=%u t_ms=%lu seq=%u err=%s owner=%s hv=%u fault=%s off_reason=%s "
+             "chain_ok=%d nix12_en=%d master_loss=%d wdt_reset=%d wwvb_present=%d wwvb_busy=%d bl=%u "
+             "frame=%s points=0x%03X hv_v=%.1f hv_peak_v=%.1f sw12=%.2f enc=%d presses=%u releases=%u "
+             "button=%u wwvb=%s status0=0x%02X attempts=%u rx=20%02u-%02u-%02uT%02u:%02u:%02uZ "
+             "dst_next=%02u-%02u,0x%02X irq_ms=%lu receptions=%u",
+             s.protocol, s.firmware >> 8, s.firmware & 0xFF, s.boot_count, (unsigned long)s.uptime_ms, s.cmd_seq,
+             ctl::resultName(s.last_error), s.owner == nix::OWN_USB ? "usb" : "i2c", s.hv,
+             s.fault < 4 ? fl[s.fault] : "?", s.off_reason < 4 ? orr[s.off_reason] : "?",
+             (s.flags & nix::FL_CHAIN_OK) ? 1 : 0, (s.flags & nix::FL_NIX12_EN) ? 1 : 0,
+             (s.flags & nix::FL_MASTER_LOSS) ? 1 : 0, (s.flags & nix::FL_WATCHDOG_RESET) ? 1 : 0,
+             (s.flags & nix::FL_WWVB_PRESENT) ? 1 : 0, (s.flags & nix::FL_WWVB_BUSY) ? 1 : 0, s.brightness, dg,
+             s.points, s.hv_dv / 10.0f, s.hv_peak_dv / 10.0f, s.sw12_cv / 100.0f, s.enc_count, s.enc_presses,
+             s.enc_releases, s.enc_button, s.wwvb_state < 6 ? ws[s.wwvb_state] : "?", s.wwvb_status0,
+             s.wwvb_attempts, s.wwvb_year, s.wwvb_month, s.wwvb_day, s.wwvb_hour, s.wwvb_minute, s.wwvb_second,
+             s.wwvb_dst_month, s.wwvb_dst_day, s.wwvb_dst_hour, (unsigned long)s.wwvb_irq_ms, s.wwvb_receptions);
+    c.resp = b;
+}
+
+// ---------------------------------------------------------------- display
+
+// DISP:MODE PRESet|REMote
+void dispMode(Ctx &c)
+{
+    if (!needParams(c, 1, 1)) {
+        return;
+    }
+    if (paramIs(c.params[0], "PRESet")) {
+        app::setRemote(false);
+    } else if (paramIs(c.params[0], "REMote")) {
+        app::setRemote(true);
+    } else {
+        fail(-224, "Illegal parameter value");
+    }
+}
+void dispModeQ(Ctx &c) { c.resp = app::remote() ? "REMOTE" : "PRESET"; }
+
+// DISP:PRESet CLOCk|COLLatz|PRIMes|KAPRekar|PI (also takes the display to PRESET)
+void dispPreset(Ctx &c)
+{
+    app::Preset p;
+    if (!needParams(c, 1, 1)) {
+        return;
+    }
+    if (!app::presetByName(c.params[0], p)) {
+        return fail(-224, "Illegal parameter value");
+    }
+    app::setPreset(p);
+}
+void dispPresetQ(Ctx &c) { c.resp = app::presetName(app::preset()); }
+
+// ---------------------------------------------------------------- time
+
+bool currentCivil(civil::Time &t)
+{
+    uint32_t u = tk::utc();
+    t = civil::fromUnix(u ? u : civil::toUnix(2000, 1, 1, 0, 0, 0));
+    return u != 0;
+}
+
+bool setTime(uint32_t t)
+{
+    if (!tk::setUtc(t)) {
+        fail(-240, "Hardware error;RTC write failed");
+        return false;
+    }
+    return true;
+}
+
+// SYST:TIME h,m,s (UTC). Keeps the date; with no date known it is 2000-01-01 until SYST:DATE.
+void systTime(Ctx &c)
+{
+    long h, m, s;
+    if (!needParams(c, 3, 3) || !num(c, 0, 1, 0, 23, h) || !num(c, 1, 1, 0, 59, m) || !num(c, 2, 1, 0, 59, s)) {
+        return;
+    }
+    civil::Time t;
+    currentCivil(t);
+    setTime(civil::toUnix(t.year, t.month, t.day, h, m, s));
+}
+
+// SYST:DATE y,m,d (UTC). Keeps the time of day.
+void systDate(Ctx &c)
+{
+    long y, mo, d;
+    if (!needParams(c, 3, 3) || !num(c, 0, 1, 2000, 2099, y) || !num(c, 1, 1, 1, 12, mo) ||
+        !num(c, 2, 1, 1, 31, d)) {
+        return;
+    }
+    if (!civil::valid(y, mo, d, 0, 0, 0)) {
+        return fail(-222, "Data out of range;no such date");
+    }
+    civil::Time t;
+    currentCivil(t);
+    setTime(civil::toUnix(y, mo, d, t.hour, t.minute, t.second));
+}
+
+void systTimeQ(Ctx &c)
+{
+    civil::Time t;
+    if (!currentCivil(t)) {
+        return fail(-200, "Execution error;time not set");
+    }
+    char b[16];
+    snprintf(b, sizeof(b), "%u,%u,%u", t.hour, t.minute, t.second);
+    c.resp = b;
+}
+
+void systDateQ(Ctx &c)
+{
+    civil::Time t;
+    if (!currentCivil(t)) {
+        return fail(-200, "Execution error;time not set");
+    }
+    char b[16];
+    snprintf(b, sizeof(b), "%d,%u,%u", t.year, t.month, t.day);
+    c.resp = b;
+}
+
+// SYST:TZ offset_min[,NONE|US]: standard-time offset from UTC, and the DST rule
+void systTz(Ctx &c)
+{
+    long m;
+    if (!needParams(c, 1, 2) || !num(c, 0, 1, -720, 840, m)) {
+        return;
+    }
+    uint8_t rule = settings::get().dst;
+    if (c.nparams == 2) {
+        if (paramIs(c.params[1], "US")) {
+            rule = settings::DSTR_US;
+        } else if (paramIs(c.params[1], "NONE")) {
+            rule = settings::DSTR_NONE;
+        } else {
+            return fail(-224, "Illegal parameter value");
+        }
+    }
+    settings::get().tzMin = (int16_t)m;
+    settings::get().dst = rule;
+    if (!settings::save()) {
+        fail(-200, "Execution error;NVS write failed");
+    }
+}
+
+void systTzQ(Ctx &c)
+{
+    char b[24];
+    snprintf(b, sizeof(b), "%d,%s", settings::get().tzMin, settings::get().dst == settings::DSTR_US ? "US" : "NONE");
+    c.resp = b;
+}
+
+// RTC? -> utc,osf,temp_c,present  (utc "-" if unknown)
+void rtcQ(Ctx &c)
+{
+    char t[24];
+    tk::formatUtc(t, tk::utc());
+    char b[64];
+    snprintf(b, sizeof(b), "%s,%d,%.2f,%d", t, tk::rtcOsf() ? 1 : 0, tk::rtcTempC(), tk::rtcPresent() ? 1 : 0);
+    c.resp = b;
+}
+
+// ---------------------------------------------------------------- WWVB
+
+void wwvbSync(Ctx &c)
+{
+    if (needParams(c, 0, 0) && !app::wwvbSync()) {
+        fail(-200, "Execution error;WWVB: no receiver, nixie not answering, or a window running");
+    }
+}
+
+void wwvbAbort(Ctx &c)
+{
+    if (needParams(c, 0, 0)) {
+        app::wwvbCancel();
+    }
+}
+
+// WWVB:STAT? -> phase,last_result,last_sync_utc,delta_ms,attempts
+void wwvbStat(Ctx &c)
+{
+    static const char *ph[] = {"idle", "darkening", "receiving", "setting"};
+    static const char *ws[] = {"none", "receiving", "received", "failed", "cancelled", "bus_error"};
+    app::WwvbInfo w = app::wwvbInfo();
+    char t[24];
+    tk::formatUtc(t, w.lastSyncUtc);
+    char d[16] = "-";
+    if (w.lastDeltaMs != INT32_MIN) {
+        snprintf(d, sizeof(d), "%ld", (long)w.lastDeltaMs);
+    }
+    char b[96];
+    snprintf(b, sizeof(b), "%s,%s,%s,%s,%u", ph[w.phase],
+             w.lastResult == 0xFF ? "timeout" : w.lastResult < 6 ? ws[w.lastResult] : "?", t, d, w.attempts);
+    c.resp = b;
+}
+
+// WWVB:WINDow h,m | OFF : nightly window start, local time
+void wwvbWindow(Ctx &c)
+{
+    if (c.nparams == 1 && paramIs(c.params[0], "OFF")) {
+        settings::get().wwvbNightly = false;
+    } else {
+        long h, m;
+        if (!needParams(c, 2, 2) || !num(c, 0, 1, 0, 23, h) || !num(c, 1, 1, 0, 59, m)) {
+            return;
+        }
+        settings::get().wwvbNightly = true;
+        settings::get().wwvbMin = h * 60 + m;
+    }
+    if (!settings::save()) {
+        fail(-200, "Execution error;NVS write failed");
+    }
+}
+
+void wwvbWindowQ(Ctx &c)
+{
+    const settings::Settings &s = settings::get();
+    char b[16];
+    if (s.wwvbNightly) {
+        snprintf(b, sizeof(b), "%u,%u", s.wwvbMin / 60, s.wwvbMin % 60);
+    } else {
+        snprintf(b, sizeof(b), "OFF");
+    }
+    c.resp = b;
+}
+
+// ---------------------------------------------------------------- touch
+
+void diagTouchCal(Ctx &c)
+{
+    if (needParams(c, 0, 0)) {
+        ui::requestTouchCal();
+    }
+}
+
+struct StrPrint : Print {
+    String s;
+    size_t write(uint8_t ch) override
+    {
+        s += (char)ch;
+        return 1;
+    }
+};
+
+// DIAG:TOUCh? -> 0 (not pressed) or 1,raw_x,raw_y,x,y
+void diagTouchQ(Ctx &c)
+{
+    StrPrint p;
+    ui::printTouch(p);
+    c.resp = p.s;
+}
 
 // ---------------------------------------------------------------- system
 
@@ -507,6 +896,31 @@ const Command COMMANDS[] = {
     {"DEKatron:GAUGe", dekGauge},
     {"DEKatron:IDXcheck", dekIndexCheck},
     {"DEKatron:STATus?", dekStat},
+    {"NIXie:PING", nixPing},
+    {"NIXie:HV", nixHv},
+    {"NIXie:CLEar", nixClear},
+    {"NIXie:RAW", nixRaw},
+    {"NIXie:BRIGhtness", nixBright},
+    {"NIXie:BRIGhtness?", nixBrightQ},
+    {"NIXie:STATus?", nixStat},
+    {"DISPlay:MODE", dispMode},
+    {"DISPlay:MODE?", dispModeQ},
+    {"DISPlay:PRESet", dispPreset},
+    {"DISPlay:PRESet?", dispPresetQ},
+    {"SYSTem:TIME", systTime},
+    {"SYSTem:TIME?", systTimeQ},
+    {"SYSTem:DATE", systDate},
+    {"SYSTem:DATE?", systDateQ},
+    {"SYSTem:TZ", systTz},
+    {"SYSTem:TZ?", systTzQ},
+    {"RTC?", rtcQ},
+    {"WWVB:SYNC", wwvbSync},
+    {"WWVB:ABORt", wwvbAbort},
+    {"WWVB:STATus?", wwvbStat},
+    {"WWVB:WINDow", wwvbWindow},
+    {"WWVB:WINDow?", wwvbWindowQ},
+    {"DIAGnostic:TOUCh:CAL", diagTouchCal},
+    {"DIAGnostic:TOUCh?", diagTouchQ},
     {"DIAGnostic:I2C?", diagI2c},
     {"DIAGnostic:DEKatron:RAW?", diagRaw},
     {"DIAGnostic:DEKatron:POLL", diagPoll},

@@ -173,6 +173,7 @@ static uint8_t execute(uint8_t op, const uint8_t *d)
             hvOnAtMs = millis();
         }
         masterLoss = false;
+        lastI2cMs = millis(); // the full 5 s from HV_ON, also when it came from the console
         hvOn = true;
         digitalWrite(pin::NIX12_EN, HIGH);
         return E_OK;

@@ -1,0 +1,35 @@
+// Persistent display settings (NVS namespace "und").
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <stdint.h>
+
+namespace settings {
+
+struct TouchCal {
+    bool valid;
+    bool swapXY;            // raw X channel runs along the screen's Y axis
+    int16_t x0, x1, y0, y1; // raw readings at screen x = 0 / 319 and y = 0 / 239
+};
+
+enum DstRule : uint8_t { DSTR_NONE = 0, DSTR_US = 1 }; // DST_NONE is taken by newlib <sys/time.h>
+
+struct Settings {
+    int16_t tzMin;      // standard-time offset from UTC, minutes (-720..+840)
+    uint8_t dst;        // DstRule
+    uint8_t brightness; // Nixie duty, 8-255
+    uint8_t preset;     // app::Preset at boot
+    bool remote;        // boot in DISP:MODE REMOTE (the app leaves the tubes alone)
+    bool wwvbNightly;   // run the nightly WWVB window
+    uint16_t wwvbMin;   // window start, local minutes after midnight
+    uint16_t exerciseMin; // dekatron EXERCISE, local minutes after midnight (when due)
+    uint32_t lastSyncUtc; // last good WWVB sync, 0 = never
+    TouchCal touch;
+};
+
+void begin();
+Settings &get();
+bool save();
+uint32_t bootCount();
+
+} // namespace settings

@@ -1,13 +1,17 @@
-// Display firmware (ESP32-2432S028R): the instrument's I2C master. Spec: ../README.md.
-// Version 0.1 is the I2C path only: the dekatron client, status polling and the SCPI host
-// interface over USB serial. No UI yet; the backlight and RGB LED are held off.
+// Display firmware (ESP32-2432S028R): the instrument's I2C master and the owner of what is
+// displayed. Spec: ../README.md. Version 0.2: TFT and touch, the Nixie and dekatron clients, the
+// DS3231 time and WWVB sync, the clock and four mathematical demos, and the SCPI host interface.
 // SPDX-License-Identifier: MIT
 
 #include <Arduino.h>
 
-#include "dekatron_client.h"
+#include "app.h"
+#include "controller_client.h"
 #include "pins.h"
 #include "scpi.h"
+#include "settings.h"
+#include "timekeeper.h"
+#include "ui.h"
 
 namespace {
 
@@ -40,19 +44,21 @@ void pollSerial()
 
 void setup()
 {
-    pinMode(pins::TFT_BL, OUTPUT);
-    digitalWrite(pins::TFT_BL, LOW);
     for (int p : {pins::LED_R, pins::LED_G, pins::LED_B}) {
         pinMode(p, OUTPUT);
         digitalWrite(p, HIGH); // active low: off
     }
     Serial.begin(115200);
-    dekc::begin();
+    settings::begin();
+    ctl::busBegin();
+    ui::begin();
+    tk::begin();
+    app::begin();
     Serial.printf("# universal-nixie-display %s\n# ready\n", DISP_FW_VERSION);
 }
 
 void loop()
 {
     pollSerial();
-    dekc::poll();
+    app::loop();
 }

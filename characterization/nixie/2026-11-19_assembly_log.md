@@ -526,7 +526,9 @@ stable at full load)
 * J302 and J303 carry only +3V3 and 3.3 V logic.
 
 - [ ] Temporary leads removed from J101-J104, holes cleared
-- [ ] NIX_LV: J101 to the dekatron board's J302: +5V, GND, SDA, SCL, GND, NIX_SPARE
+- [x] NIX_LV: J101 to the dekatron board's J302: +5V, GND, SDA, SCL, GND, NIX_SPARE
+  - Soldered (user, 2026-11-28). Colours: GND black, SDA green, SCL white, NIX_SPARE yellow,
+    +5V red. SDA green and SCL white on every harness (user's convention)
 - [x] 12V_IN: J102 (+12V_IN, GND) to the dekatron board's NIX_12V; bundled with J101, zip-tied
   - Soldered (user, 2026-11-28); J101 not yet, so the RP2040 ran from USB. Fed from a 12 V
     adapter into the dekatron board's PWR_IN: `chain` 197 tests, 0 fails. HV on: `sw12` 12.32 V
@@ -542,10 +544,11 @@ stable at full load)
   IO35, IO19 and IO23 unconnected; no microSD card. `SDA`, `SCL` and their `GND` bundled, `5V`
   with its `GND`; service loop for the front plate; routed apart from the HV wiring and the
   ES100 ([hardware.md](../../docs/hardware.md#display-harness))
-- [ ] Encoder (PEC11R): J301 pin 1 A, 2 B, 3 switch, 4 GND (to the encoder's common C and switch
+- [x] Encoder (PEC11R): J301 pin 1 A, 2 B, 3 switch, 4 GND (to the encoder's common C and switch
   pin 2). Solder the encoder terminals quickly (Bourns: hand soldering not recommended)
-  - Encoder end soldered (user, 2026-11-27); board end at J301 still to do. Colours: pin 1 A
-    yellow, 2 B green, 3 switch blue, 4 GND black (to C, jumpered to the other switch pin)
+  - Encoder end soldered (user, 2026-11-27); board end at J301 soldered (user, 2026-11-28).
+    Colours: pin 1 A yellow, 2 B green, 3 switch blue, 4 GND black (to C, jumpered to the other
+    switch pin)
 - [x] RTC (ZS-042): J302 pin 1 +3V3, 2 GND, 3 SDA, 4 SCL
   - Wired by silk name (user, 2026-11-28), on the bench before the enclosure: VCC red, GND black,
     SDA green, SCL white; module end on jacks
@@ -568,7 +571,17 @@ stable at full load)
   I2C target on the main bus ___; both boards power up dark ___
 - [ ] Final harness, HV: 12 V applied with the RP2040 in BOOTSEL: tubes dark, NIX_HV 0 V ___; HV
   on: NIX_HV at the setpoint ___ V, every tube lights ___
-- [ ] Encoder: turns count both ways with no missed detents; push switch ___
+  - 2026-11-28, firmware/nixie v0.1 on USB, 12 V through the dekatron board, no I2C master:
+    `show 123456`, `bl 255`, `on`: all six tubes lit (user). At 1.4 s `hv_on=1`, NIX_HV 175.0 V (peak 176.2; firmware, about
+    2 % high), `sw12` 12.12 V, no trip on the 3-reading filter. Master loss 5 s after `HV_ON`:
+    HV off, frame blanked, `off_reason=master_loss`; NIX_HV 95.6 V 0.7 s later. A first run
+    tripped master loss at once (the timer counted from boot with no master): fixed, `HV_ON` now
+    restarts it. Trip filter with HV off: `inject` 1 and 2 readings no trip, 3 latched `hv_over`,
+    `clear` released it. Boot with 12 V off: `chain=0`, then 1 without a command once 12 V came up
+- [x] Encoder: turns count both ways with no missed detents; push switch
+  - 2026-11-28, firmware/nixie v0.1, status polled over USB: one detent CW `enc` +1, one CCW -1,
+    three CW +3 (one count per detent, clockwise up); push and release each counted once, button
+    level 1 while held. Repeat with the knob in the front plate
 - [ ] ES100:
   - With `WWVB_EN` high, register 0x0D at address 0x32 reads 0x10 ___
   - With `WWVB_EN` low, no answer (shutdown)

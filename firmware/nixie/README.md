@@ -4,7 +4,7 @@ RP2040-Zero firmware for the Nixie controller board in the finished display. It 
 timing and hardware state: the HV module's 12 V switch and the HV monitor, the HV5622 driver chain
 and dimming, the encoder, and the ES100 WWVB receiver on its private bus. The ESP32 decides what is
 shown and sends frames over I2C ([architecture](../../docs/architecture.md#ownership)).
-**Version 0.1: builds, not yet run on the board.** The board bring-up tool is separate:
+**Version 0.1: running on board 1 (USB console checks, 2026-11-28; I2C from the ESP32 not yet).** The board bring-up tool is separate:
 [`firmware/nixie-bringup/`](../nixie-bringup/README.md).
 
 Toolchain: arduino-pico on PlatformIO, pinned to the same platform commit as the other RP2040
@@ -43,8 +43,7 @@ are in [`firmware/common/nixie_protocol.h`](../common/nixie_protocol.h).
   are rejected.
 * **Encoder:** sampled every 500 µs with the full Gray-code table, and counted at the rest state.
   The switch is debounced over 10 ms. Status carries the cumulative count and wrapping press and
-  release counts. Transitions per detent (4) and the direction sign are `_open_` until checked on
-  the bench.
+  release counts. One count per detent (4 transitions), clockwise up: measured on board 1.
 * **WWVB:** the ES100 is probed at boot (ID 0x10). `WWVB_START` is refused with HV on. The IRQ-
   edge is timestamped in an interrupt, and the received UTC time goes into status for the ESP32.
   The controller never sets the time.

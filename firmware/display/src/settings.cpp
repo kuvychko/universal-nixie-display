@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: MIT
+#include "settings.h"
+
+#include <Preferences.h>
+
+namespace settings {
+
+namespace {
+
+constexpr const char *NVS_NS = "und";
+// The touch calibration maps into screen coordinates, so it belongs to one display rotation. The
+// key names the rotation: a calibration taken at another rotation is ignored (as nanovolt-divider).
+constexpr const char *TOUCH_KEY = "touch_r1";
+
+// Defaults. Times and the brightness are proposals, not measurements: README, "Settings".
+Settings g = {
+    0,       // tzMin: UTC until SYST:TZ
+    DSTR_NONE,
+    255,     // full brightness (bring-up ran the tubes at duty 255)
+    0,       // preset: clock
+    false,   // remote
+    true,    // wwvbNightly
+    4 * 60,  // 04:00 local: night reception, clear of the 01:00-03:00 DST changeover
+    4 * 60 + 30, // 04:30 local: after the WWVB window
+    0,
+    {false, false, 0, 0, 0, 0},
+};
+uint32_t g_bootCount = 0;
+
+} // namespace
+
+void begin()
+{
+    Preferences p;
+    p.begin(NVS_NS, false); // read-write: creates the namespace on first boot
+    g.tzMin = p.getShort("tz_min", g.tzMin);
+    g.dst = p.getUChar("dst", g.dst);
+    g.brightness = p.getUChar("bright", g.brightness);
+    g.preset = p.getUChar("preset", g.preset);
+    g.remote = p.getBool("remote", g.remote);
+    g.wwvbNightly = p.getBool("wwvb_on", g.wwvbNightly);
+    g.wwvbMin = p.getUShort("wwvb_min", g.wwvbMin);
+    g.exerciseMin = p.getUShort("exer_min", g.exerciseMin);
+    g.lastSyncUtc = p.getULong("sync_utc", 0);
+    if (p.isKey(TOUCH_KEY) && p.getBytesLength(TOUCH_KEY) == sizeof(TouchCal)) {
+        p.getBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal));
+    }
+    g_bootCount = p.getULong("boot_n", 0) + 1;
+    p.putULong("boot_n", g_bootCount);
+    p.end();
+}
+
+Settings &get() { return g; }
+uint32_t bootCount() { return g_bootCount; }
+
+bool save()
+{
+    Preferences p;
+    if (!p.begin(NVS_NS, false)) {
+        return false;
+    }
+    // put* returns the bytes written, also when the value is unchanged.
+    bool ok = p.putShort("tz_min", g.tzMin) > 0;
+    ok &= p.putUChar("dst", g.dst) > 0;
+    ok &= p.putUChar("bright", g.brightness) > 0;
+    ok &= p.putUChar("preset", g.preset) > 0;
+    ok &= p.putBool("remote", g.remote) > 0;
+    ok &= p.putBool("wwvb_on", g.wwvbNightly) > 0;
+    ok &= p.putUShort("wwvb_min", g.wwvbMin) > 0;
+    ok &= p.putUShort("exer_min", g.exerciseMin) > 0;
+    ok &= p.putULong("sync_utc", g.lastSyncUtc) > 0;
+    ok &= p.putBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal)) == sizeof(TouchCal);
+    p.end();
+    return ok;
+}
+
+} // namespace settings

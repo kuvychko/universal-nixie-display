@@ -2,7 +2,8 @@
 
 SCPI-style ASCII commands over the display board's USB serial port, following the
 nanovolt-divider's approach. Full SCPI and USBTMC are out of scope for Rev A.
-**Draft — spellings are proposals (plan §6).**
+**Draft — spellings are proposals (plan §6).** What the firmware implements, with exact
+parameters: [firmware/display/README.md](../firmware/display/README.md#host-interface-scpi).
 
 ## Framing
 
@@ -16,11 +17,16 @@ The boot counter and uptime are queryable so a host can detect reboots and resto
 |---|---|
 | `*IDN?` | Instrument identity and firmware version |
 | `SYST:ERR?` | Retrieve queued error |
-| `DISP:MODE PRESET` / `DISP:MODE REMOTE` | Explicit ownership of the display |
+| `DISP:MODE PRESET` / `DISP:MODE REMOTE` | Explicit ownership of the display. In PRESET the display runs its own modes, and `NIX:`/`DEK:` output commands are refused (-221). Saved across power-off (display v0.2) |
+| `DISP:PRES CLOCK\|COLLATZ\|PRIMES\|KAPREKAR\|PI` | Run a built-in mode; also selects PRESET (display v0.2) |
 | `DISP:VALUE 12.3456` | Format a numeric value into available digits |
 | `DISP:TEXT "FREQUENCY"` | TFT label |
 | `DISP:UNIT "Hz"` | TFT units |
-| `NIX:RAW "012345"` | Exact digits, including leading zeroes |
+| `NIX:RAW "012345"` | Exact digits, including leading zeroes (display v0.2: `-` or space dark, optional points mask) |
+| `NIX:HV ON\|OFF`, `NIX:BRIG 8-255`, `NIX:CLE`, `NIX:STAT?` | Nixie HV, dimming, fault clear, status (display v0.2) |
+| `SYST:TIME h,m,s` / `SYST:DATE y,m,d` / `SYST:TZ min[,US\|NONE]` | UTC time and date, written to the RTC; local offset and DST rule (display v0.2) |
+| `RTC?` | RTC time, oscillator-stop flag, temperature (display v0.2) |
+| `WWVB:SYNC` / `WWVB:ABOR` / `WWVB:STAT?` / `WWVB:WIND h,m\|OFF` | WWVB reception window now, cancel, result, nightly window (display v0.2) |
 | `DEK:HOME` / `DEK:HOME?` | Request homing / query status |
 | `DEK:POS 4` | Move to a main-cathode position |
 | `DEK:ROT 2` | Rotate at a specified rate; units fixed by protocol |

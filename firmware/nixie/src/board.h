@@ -62,11 +62,11 @@ static const uint8_t MAP_B[12] = {28, 23, 20, 18, 19, 21, 22, 24, 25, 27, 26, 29
 
 // Encoder (PEC11R, hardware.md "Encoder"): sampled every ENC_SAMPLE_US by a timer. Bounce is
 // <= 2.0 ms at 15 RPM; the full Gray-code table rejects bounce between adjacent states. The switch
-// is debounced over ENC_SW_DEBOUNCE_MS. Transitions per detent depend on the ordering code, which is
-// _open_: 4 for 24 pulses / 24 detents, 2 for 12 pulses / 24 detents. 4 until checked on the bench.
+// is debounced over ENC_SW_DEBOUNCE_MS. Transitions per detent: 4, and clockwise counts up, both
+// measured on board 1 (2026-11-28: one detent CW +1, one CCW -1, three CW +3; ordering code unknown).
 static const uint32_t ENC_SAMPLE_US = 500;
 static const uint8_t ENC_TRANSITIONS_PER_DETENT = 4;
-static const int8_t ENC_DIRECTION = 1; // +1 or -1 so clockwise counts up: _open_, checked on the bench
+static const int8_t ENC_DIRECTION = 1; // clockwise counts up (measured, board 1)
 static const uint32_t ENC_SW_DEBOUNCE_MS = 10;
 
 // ES100 (data sheet v0.97): address 0x32 (p. 23), device ID register 0x0D = 0x10; wake-up 1.0 ms
