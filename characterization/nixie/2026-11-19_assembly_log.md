@@ -133,15 +133,19 @@ a 12k (as R2n0) to the supply's +, cathodes to its − in turn.
 * Pin numbers are those of the board's N1 footprint (checked against the spacer on the 1:1
   print). Pin 1 is the anode (arrow in the glass bottom).
 
-- [ ] Each change of a clip lead: output off, voltage below 30 V first
-- [ ] Current limit set just above one digit's 2.5 mA (design), at the lowest setting that lets
+- [x] Each change of a clip lead: output off, voltage below 30 V first
+- [x] Current limit set just above one digit's 2.5 mA (design), at the lowest setting that lets
   a digit run; the 12k stays in the anode lead as well
-- [ ] Per tube, one digit connected, voltage raised slowly from below the strike: strike voltage
-  ___ V (IN-14 ≤ 170 V; the board runs at 175 V). 2026-11-21: tube 1 reliable strike **140 V**; tubes 2-6 ___
-- [ ] Per tube at 175 V:
-  - Each digit 0-9 lights fully, glow covers the whole digit: tube 1 **yes**; 2-6 ___
-  - Both points light: tube 1 **yes** (through 150k); 2-6 ___
-  - Voltage across the 12k with one digit lit: tube 1 **32 V** (2.67 mA); 2-6 ___ (design ≈ 30 V)
+- [x] Per tube, one digit connected, voltage raised slowly from below the strike: strike voltage
+  ___ V (IN-14 ≤ 170 V; the board runs at 175 V). 2026-11-21: tube 1 reliable strike **140 V**.
+  2026-11-27: the other five tubes (the user's tubes 1-5, for N1-N5) reliable strike **140 V**
+  each; below that the digits do not light fully (user)
+- [x] Per tube at 175 V:
+  - Each digit 0-9 lights fully, glow covers the whole digit: tube 1 **yes**; the other five
+    **pass** (user, 2026-11-27: bench test passed)
+  - Both points light: tube 1 **yes** (through 150k); the other five **yes**
+  - Voltage across the 12k with one digit lit: tube 1 **32 V** (2.67 mA); the other five not
+    recorded (design ≈ 30 V)
   - A digit that lights unevenly: run it for a while and recheck (cathode poisoning in old stock)
 - [x] Decimal-point resistor, on one tube: point to − through 150k (kit, as R2n1 / R2n2)
   - Voltage across the 150k with the point alone **36 V** at 175 V (0.24 mA; point strikes at
@@ -381,6 +385,10 @@ to side A and soldered there.
 * The height is set by the standard lead spacers supplied with the tubes (user, 2026-11-19).
 * Trim the leads with a good margin before seating, then cut them to size on side A after
   soldering, so no cut length is decided in advance.
+* **Trim them as a ladder** (user, 2026-11-27): each lead a few mm longer than the one before,
+  starting with the decimal point as the shortest and going round the circle, so the anode is
+  the last and the longest. The leads then enter their holes one at a time, the tube seats
+  easily, and it is easy to see each lead go into its own hole.
 
 **Orientation.**
 * Pin 1 (anode, square pad) is at the back. The arrow in the glass bottom marks pin 1.

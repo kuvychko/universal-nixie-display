@@ -308,6 +308,10 @@ to side A and soldered there.
 * The height is set by the standard lead spacers supplied with the tubes (user, 2026-11-19).
 * Trim the leads with a good margin before seating, then cut them to size on side A after
   soldering, so no cut length is decided in advance.
+* **Trim them as a ladder** (user, 2026-11-27): each lead a few mm longer than the one before,
+  starting with the decimal point as the shortest and going round the circle, so the anode is
+  the last and the longest. The leads then enter their holes one at a time, the tube seats
+  easily, and it is easy to see each lead go into its own hole.
 
 **Orientation.**
 * Pin 1 (anode, square pad) is at the back. The arrow in the glass bottom marks pin 1.

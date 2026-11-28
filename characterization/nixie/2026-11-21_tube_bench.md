@@ -37,6 +37,17 @@ Derived (calculated from the readings above, not measured):
 * Drop in the 12k anode resistor at 0.24 mA: ≈ 2.9 V, so the lit point maintains
   ≈ 175 − 2.9 − 36 ≈ **136 V** (the design assumed ≈ 131 V from IN-12B figures).
 
+## The other five tubes (user, 2026-11-27)
+
+The five tubes for N1-N5 (the user's tubes 1-5), same setup:
+
+| Quantity | Result |
+|---|---|
+| Digit strike, reliable | **140 V** each; below that the digits do not light fully |
+| Digits and decimal points | All light; bench test passed |
+
+All six tubes pass. Tube 1 above is fitted at N6 (2026-11-27).
+
 ## Decision
 
 **150k chosen** for all twelve decimal-point resistors (user, 2026-11-21). The HV setpoint may end
@@ -47,4 +58,4 @@ lower than 175 V, chosen at Gate 4 by brightness (user); the trimmer stays unglu
 | Quantity | Value |
 |---|---|
 | Tube 1: voltage across the 150k with a digit also lit (optional, confirms the 0.17 mA) | ___ V |
-| Tubes 2-6: strike, digits, points, voltage across the 12k | ___ |
+| Tubes 2-6: voltage across the 12k | not recorded |
