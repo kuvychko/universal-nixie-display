@@ -26,7 +26,7 @@ constexpr uint32_t FRAME_RETRY_MS = 1000;     // after a refused frame
 constexpr uint32_t STATUS_FRESH_MS = 500;     // a status older than this is "no contact"
 constexpr uint32_t WINDOW_DARK_WAIT_MS = 1000;    // both converters off before EN goes high
 constexpr uint32_t WINDOW_DARK_LIMIT_MS = 10000;  // give up if they do not report off
-constexpr uint32_t WINDOW_RX_LIMIT_MS = 10 * 60 * 1000UL; // ~4 one-minute-frame attempts (134 s, p. 6)
+constexpr uint32_t WINDOW_RX_LIMIT_MS = 10 * 60 * 1000UL; // SYNC, menu, boot: ~4 attempts of 134 s (p. 6)
 constexpr uint32_t WINDOW_NIX_POLL_MS = 2000; // slow polling while receiving
 constexpr uint32_t WINDOW_DEK_POLL_MS = 5000;
 constexpr uint32_t BOOT_SYNC_DELAY_MS = 30000; // time unknown at boot: one window after this
@@ -95,7 +95,8 @@ int g_lightTries = 0;
 
 WwvbInfo g_w = {W_IDLE, 0, 0, INT32_MIN, nix::WS_IDLE, 0};
 uint32_t g_wPhaseMs = 0;
-int32_t g_wwvbDay = -1;     // local day number of the last nightly window
+int32_t g_wwvbDay = -1;     // the night (local day of the window's start) of the last nightly window
+bool g_wNightly = false;    // this window runs to the nightly end time, not the 10 min limit
 int32_t g_exerciseDay = -1;
 bool g_bootSyncDone = false;
 
@@ -455,6 +456,13 @@ void manageDekatron()
 }
 
 int32_t localDay(uint32_t utc) { return (int32_t)(tk::local(utc) / 86400); }
+
+bool inNightlyWindow(int minute)
+{
+    const settings::Settings &st = settings::get();
+    int a = st.wwvbMin, b = st.wwvbEndMin;
+    return a <= b ? minute >= a && minute < b : minute >= a || minute < b;
+}
 int localMinute(uint32_t utc) { return tk::local(utc) % 86400 / 60; }
 
 void schedule()
@@ -473,9 +481,14 @@ void schedule()
     }
     int32_t day = localDay(utc);
     int minute = localMinute(utc);
-    if (receiver && st.wwvbNightly && minute == st.wwvbMin && g_wwvbDay != day) {
-        g_wwvbDay = day;
-        wwvbSync();
+    // Opened once a night, at the start time or on the first pass inside the window (a display
+    // switched on at 02:00 still syncs). A window over midnight belongs to the night it starts.
+    int32_t night = (int32_t)((tk::local(utc) - st.wwvbMin * 60) / 86400);
+    if (receiver && st.wwvbNightly && inNightlyWindow(minute) && g_wwvbDay != night) {
+        g_wwvbDay = night;
+        if (wwvbSync()) {
+            g_wNightly = true;
+        }
         return;
     }
     dek::Status d;
@@ -565,6 +578,7 @@ void drawSleep()
 void endWindow(uint8_t result)
 {
     g_w.phase = W_IDLE;
+    g_wNightly = false;
     g_w.lastResult = result;
     nixc::client().setPeriod(100);
     dekc::client().setPeriod(100);
@@ -596,8 +610,13 @@ void drawWindow()
     }
     static const char *ph[] = {"idle", "darkening", "receiving", "setting the clock"};
     char b[64];
-    snprintf(b, sizeof(b), "  %s, %lu s, %u failed attempts  ", ph[g_w.phase],
-             (unsigned long)((millis() - g_wPhaseMs) / 1000), g_w.attempts);
+    uint16_t e = settings::get().wwvbEndMin;
+    char until[16] = "";
+    if (g_wNightly) {
+        snprintf(until, sizeof(until), " until %02u:%02u", e / 60, e % 60);
+    }
+    snprintf(b, sizeof(b), "  %s, %lu s, %u failed%s  ", ph[g_w.phase],
+             (unsigned long)((millis() - g_wPhaseMs) / 1000), g_w.attempts, until);
     g.fillRect(0, ui::AREA_Y + 105, ui::W, 30, ui::C_BG);
     ui::text(b, ui::W / 2, ui::AREA_Y + 120, ui::C_WARN, ui::C_BG, &fonts::Font2, middle_center);
 }
@@ -663,7 +682,8 @@ void runWindow()
             takeResult();
         } else if (s.wwvb_state != nix::WS_RECEIVING) {
             endWindow(s.wwvb_state);
-        } else if (now - g_wPhaseMs >= WINDOW_RX_LIMIT_MS) {
+        } else if (g_wNightly ? !(tk::utc() && inNightlyWindow(localMinute(tk::utc())))
+                              : now - g_wPhaseMs >= WINDOW_RX_LIMIT_MS) {
             nixc::command(nix::OP_WWVB_CANCEL);
             endWindow(0xFF);
         }
@@ -1085,6 +1105,7 @@ bool wwvbSync()
         return false;
     }
     g_w.phase = W_DARKENING;
+    g_wNightly = false; // the nightly schedule sets it after this returns
     g_w.startedUtc = tk::utc();
     g_w.attempts = 0;
     g_wPhaseMs = millis();

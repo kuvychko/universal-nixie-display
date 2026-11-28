@@ -138,8 +138,10 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
   chosen. The US rule runs from 02:00 local standard time on the second Sunday of March to 02:00
   local daylight time on the first Sunday of November (15 U.S.C. 260a).
 * **The WWVB window:**
-  1. The window opens at the nightly time (`WWVB:WIND`), on `WWVB:SYNC`, or from the menu. It also
-     opens once, 30 s after boot, when the time is unknown and a receiver is present.
+  1. The nightly window (`WWVB:WIND`, 01:00-04:00 local by default) opens once a night, at its
+     start or on the first pass inside it, so a display switched on at 02:00 still syncs. A window
+     also opens on `WWVB:SYNC` or from the menu, and once, 30 s after boot, when the time is
+     unknown and a receiver is present.
   2. The app switches the Nixie HV off and sends the dekatron `DARK`. It waits until both report off, then
      sends `WWVB_START`, a one-minute frame with both antennas.
   3. While receiving, it polls the Nixie board every 2 s and the dekatron every 5 s, and leaves the
@@ -147,8 +149,11 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
   4. On `received`, it takes the UTC time at the IRQ- edge plus the controller's elapsed
      milliseconds, and writes it to the RTC at the next second boundary. `WWVB:STAT?` reports how
      far the clock was off.
-  5. The window gives up after 10 min (about four attempts of 134 s, data sheet p. 6) and cancels
-     the reception. An encoder push or a touch also cancels it.
+  5. The nightly window keeps receiving until the first good frame or its end time; the ES100
+     starts a new attempt every 134 s by itself (data sheet p. 6), about 80 in three hours. Any
+     other window gives up after 10 min (about four attempts). Either way the reception is then
+     cancelled. An encoder push or a touch also cancels it, and the nightly window then waits for
+     the next night. While it runs, the tubes stay dark.
   6. Then PRESET brings the tubes back.
 * **Dekatron EXERCISE:** the clock's 1 step/s counts as slow running, so the controller raises
   `exercise_due`. When it is due, the app sends `EXERCISE` (20 min at 200 steps/s) at the nightly
@@ -160,7 +165,9 @@ They are kept in NVS (namespace `und`) and survive power-off and reflashing.
 * **Saved:** the mode, PRESET/REMOTE, brightness, sleep time, time zone and DST rule, the WWVB
   window, the time of the last good sync, and the touch calibration.
 * **Proposed defaults, not measurements:**
-  * WWVB window at 04:00 local: night reception, clear of the 01:00-03:00 DST changeover;
+  * WWVB window 01:00-04:00 local (user, 2026-11-28). The RTC holds UTC, so a DST changeover in
+    the window only moves its end: on the night clocks go back, 01:00-02:00 comes twice and the
+    window runs four hours; on the night they go forward, it runs two;
   * EXERCISE at 04:30;
   * brightness 255;
   * sleep: never, until chosen;
@@ -205,7 +212,7 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `WWVB:SYNC` | Open a reception window now (also in REMOTE: it switches both tubes off) |
 | `WWVB:ABOR` | Cancel the window |
 | `WWVB:STAT?` | `<phase>,<last result>,<last sync UTC>,<clock minus WWVB in ms, or ->,<failed attempts>` |
-| `WWVB:WIND h,m` / `WWVB:WIND OFF`, `WWVB:WIND?` | Nightly window start, local time |
+| `WWVB:WIND h,m[,h,m]` / `WWVB:WIND OFF`, `WWVB:WIND?` | Nightly window start and end, local time (the end is kept if not given); `?` gives `h,m,h,m` or `OFF` |
 | `NIX:HV ON\|OFF` | `HV_ON` / `HV_OFF` |
 | `NIX:RAW "012345"[,points]` | `FRAME`, tube 1 first; `-` or a space is dark; points as a number (`0x` for hex), bit 2(t-1) left and 2(t-1)+1 right point of tube t |
 | `NIX:BRIG d`, `NIX:BRIG?` | REMOTE: `BRIGHTNESS` (0 or 8-255, judged by the controller). PRESET: the saved brightness, 8-255 |

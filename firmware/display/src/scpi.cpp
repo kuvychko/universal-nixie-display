@@ -846,12 +846,22 @@ void wwvbWindow(Ctx &c)
     if (c.nparams == 1 && paramIs(c.params[0], "OFF")) {
         settings::get().wwvbNightly = false;
     } else {
-        long h, m;
-        if (!needParams(c, 2, 2) || !num(c, 0, 1, 0, 23, h) || !num(c, 1, 1, 0, 59, m)) {
+        // WWVB:WIND h,m[,h,m]: start, and the end (kept if not given). Equal times are no window.
+        long h, m, eh = 0, em = 0;
+        if (!needParams(c, 2, 4) || c.nparams == 3 || !num(c, 0, 1, 0, 23, h) || !num(c, 1, 1, 0, 59, m) ||
+            (c.nparams == 4 && (!num(c, 2, 1, 0, 23, eh) || !num(c, 3, 1, 0, 59, em)))) {
+            if (c.nparams == 3) {
+                fail(-109, "Missing parameter;end needs hour and minute");
+            }
             return;
+        }
+        uint16_t end = c.nparams == 4 ? eh * 60 + em : settings::get().wwvbEndMin;
+        if (end == h * 60 + m) {
+            return fail(-224, "Illegal parameter value;start and end equal");
         }
         settings::get().wwvbNightly = true;
         settings::get().wwvbMin = h * 60 + m;
+        settings::get().wwvbEndMin = end;
     }
     if (!settings::save()) {
         fail(-200, "Execution error;NVS write failed");
@@ -861,9 +871,9 @@ void wwvbWindow(Ctx &c)
 void wwvbWindowQ(Ctx &c)
 {
     const settings::Settings &s = settings::get();
-    char b[16];
+    char b[24];
     if (s.wwvbNightly) {
-        snprintf(b, sizeof(b), "%u,%u", s.wwvbMin / 60, s.wwvbMin % 60);
+        snprintf(b, sizeof(b), "%u,%u,%u,%u", s.wwvbMin / 60, s.wwvbMin % 60, s.wwvbEndMin / 60, s.wwvbEndMin % 60);
     } else {
         snprintf(b, sizeof(b), "OFF");
     }

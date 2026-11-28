@@ -20,7 +20,8 @@ Settings g = {
     0,       // preset: clock
     false,   // remote
     true,    // wwvbNightly
-    4 * 60,  // 04:00 local: night reception, clear of the 01:00-03:00 DST changeover
+    1 * 60,  // 01:00 local to
+    4 * 60,  // 04:00 local: the night's quietest hours (user, 2026-11-28)
     4 * 60 + 30, // 04:30 local: after the WWVB window
     0,
     0,       // sleepMin: never, until chosen
@@ -41,6 +42,7 @@ void begin()
     g.remote = p.getBool("remote", g.remote);
     g.wwvbNightly = p.getBool("wwvb_on", g.wwvbNightly);
     g.wwvbMin = p.getUShort("wwvb_min", g.wwvbMin);
+    g.wwvbEndMin = p.getUShort("wwvb_end", g.wwvbEndMin);
     g.exerciseMin = p.getUShort("exer_min", g.exerciseMin);
     g.lastSyncUtc = p.getULong("sync_utc", 0);
     g.sleepMin = p.getUChar("sleep_min", g.sleepMin);
@@ -69,6 +71,7 @@ bool save()
     ok &= p.putBool("remote", g.remote) > 0;
     ok &= p.putBool("wwvb_on", g.wwvbNightly) > 0;
     ok &= p.putUShort("wwvb_min", g.wwvbMin) > 0;
+    ok &= p.putUShort("wwvb_end", g.wwvbEndMin) > 0;
     ok &= p.putUShort("exer_min", g.exerciseMin) > 0;
     ok &= p.putULong("sync_utc", g.lastSyncUtc) > 0;
     ok &= p.putUChar("sleep_min", g.sleepMin) > 0;

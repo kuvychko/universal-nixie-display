@@ -27,7 +27,7 @@ The boot counter and uptime are queryable so a host can detect reboots and resto
 | `NIX:HV ON\|OFF`, `NIX:BRIG 8-255`, `NIX:CLE`, `NIX:STAT?` | Nixie HV, dimming, fault clear, status (display v0.2) |
 | `SYST:TIME h,m,s` / `SYST:DATE y,m,d` / `SYST:TZ min[,US\|NONE]` | UTC time and date, written to the RTC; local offset and DST rule (display v0.2) |
 | `RTC?` | RTC time, oscillator-stop flag, temperature (display v0.2) |
-| `WWVB:SYNC` / `WWVB:ABOR` / `WWVB:STAT?` / `WWVB:WIND h,m\|OFF` | WWVB reception window now, cancel, result, nightly window (display v0.2) |
+| `WWVB:SYNC` / `WWVB:ABOR` / `WWVB:STAT?` / `WWVB:WIND h,m[,h,m]\|OFF` | WWVB reception window now, cancel, result, nightly window start and end (display v0.2; the end v0.3) |
 | `DEK:HOME` / `DEK:HOME?` | Request homing / query status |
 | `DEK:POS 4` | Move to a main-cathode position |
 | `DEK:ROT 2` | Rotate at a specified rate; units fixed by protocol |
