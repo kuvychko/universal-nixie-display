@@ -2,6 +2,7 @@
 #include "app.h"
 
 #include <Arduino.h>
+#include <math.h>
 #include <string.h>
 
 #include "dekatron_client.h"
@@ -29,15 +30,28 @@ constexpr uint32_t WINDOW_RX_LIMIT_MS = 10 * 60 * 1000UL; // ~4 one-minute-frame
 constexpr uint32_t WINDOW_NIX_POLL_MS = 2000; // slow polling while receiving
 constexpr uint32_t WINDOW_DEK_POLL_MS = 5000;
 constexpr uint32_t BOOT_SYNC_DELAY_MS = 30000; // time unknown at boot: one window after this
+constexpr uint32_t STREAM_MIN_MS = 50;        // streamed dekatron effects: at most 20 updates/s
+constexpr uint32_t ONESHOT_RETRY_MS = 1000;   // a one-shot effect (swing) re-sent at most this often
+constexpr uint8_t SLEEP_BACKLIGHT = 30;       // proposal: dim, still readable at night
+constexpr uint8_t AWAKE_BACKLIGHT = 200;      // as ui::begin
+constexpr uint32_t EXERCISE_READY_LIMIT_MS = 120000; // asleep: give the strike and home this long
 
-const char *const PRESET_NAMES[P_COUNT] = {"CLOCK", "COLLATZ", "PRIMES", "KAPREKAR", "PI"};
-const char *const TAB_LABELS[P_COUNT] = {"Clock", "Collatz", "Primes", "Kaprekar", "Pi"};
+const char *const PRESET_NAMES[P_COUNT] = {"CLOCK",    "COLLATZ", "PRIMES", "KAPREKAR", "PI",
+                                           "LOGISTIC", "DIGPI",   "DIGE",   "PENDULUM", "DPENDULUM"};
+const char *const MODE_ITEMS[P_COUNT + 1] = {"Clock",        "Collatz",      "Primes",       "Kaprekar",
+                                             "Monte Carlo pi", "Logistic map", "Digits of pi", "Digits of e",
+                                             "Pendulum",     "Double pendulum", "Back"};
+const char *const BAR_LABELS[5] = {"-", "<", "Menu", ">", "+"};
 
-enum MenuItem { MI_BRIGHT = P_COUNT, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
-const char *const MENU_ITEMS[MI_COUNT] = {"Clock", "Collatz", "Primes", "Kaprekar", "Monte Carlo pi",
-                                          "Brightness", "Sync WWVB now", "Clear faults", "Close"};
+enum MenuItem { MI_MODE = 0, MI_BRIGHT, MI_SLEEP, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
+const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Brightness", "Sleep after", "Sync WWVB now", "Clear faults",
+                                          "Close"};
+const uint8_t SLEEP_CHOICES[] = {0, 5, 15, 30, 60};
+constexpr int NSLEEP = sizeof(SLEEP_CHOICES);
 
-Mode *const MODES[P_COUNT] = {&clockMode(), &collatzMode(), &primesMode(), &kaprekarMode(), &piMode()};
+Mode *const MODES[P_COUNT] = {&clockMode(),    &collatzMode(),  &primesMode(),   &kaprekarMode(),
+                              &piMode(),       &logisticMode(), &digitsPiMode(), &digitsEMode(),
+                              &pendulumMode(), &doublePendulumMode()};
 
 bool g_remote = false;
 Preset g_preset = P_CLOCK;
@@ -45,8 +59,22 @@ Mode *g_mode = nullptr;
 bool g_needDraw = true;
 
 bool g_menuOpen = false;
+int g_menuLevel = 0;      // 0 the main menu, 1 the mode list
 int g_menuSel = 0;
-bool g_adjusting = false;
+bool g_adjusting = false; // Brightness or Sleep after: turns change the value
+
+bool g_asleep = false;
+uint32_t g_lastInputMs = 0;
+uint32_t g_sleepDrawMs = 0;
+bool g_exercisePending = false; // due at the nightly time; asleep, the tube is lit just for it
+bool g_exerciseRunning = false;
+uint32_t g_exerciseMs = 0;
+
+// The streamed dekatron effect last sent (op and payload), so a repeat is not sent again.
+uint8_t g_streamOp = 0;
+uint8_t g_streamData[8];
+uint32_t g_streamMs = 0;
+uint32_t g_oneshotMs = 0;
 
 bool g_haveEnc = false;
 int16_t g_encLast = 0;
@@ -89,31 +117,44 @@ void report(const char *who, int r)
     scpi::pushError(r < 0 ? -240 : -200, b);
 }
 
-// ---------------------------------------------------------------- inputs
+// ---------------------------------------------------------------- menu
+
+int menuCount() { return g_menuLevel ? P_COUNT + 1 : MI_COUNT; }
 
 void openMenu()
 {
     g_menuOpen = true;
+    g_menuLevel = 0;
     g_adjusting = false;
     ui::hold(true); // the mode keeps running, but its drawing would land on the menu
-    g_menuSel = g_remote ? (int)MI_CLOSE : (int)g_preset;
+    g_menuSel = g_remote ? (int)MI_CLOSE : (int)MI_MODE;
+}
+
+void leaveAdjust()
+{
+    if (!g_adjusting) {
+        return;
+    }
+    g_adjusting = false;
+    if (g_menuSel == MI_BRIGHT) {
+        setBrightness(settings::get().brightness);
+    } else {
+        setSleepMinutes(settings::get().sleepMin);
+    }
 }
 
 void closeMenu()
 {
-    if (g_adjusting) {
-        setBrightness(settings::get().brightness);
-    }
+    leaveAdjust();
     g_menuOpen = false;
-    g_adjusting = false;
     ui::hold(false);
     g_needDraw = true; // the mode repaints its whole area
 }
 
-// "nix sw12_low, dek vin", or "none".
+// "nix 12V, dek vin", or "none".
 void faultText(char *b, size_t n)
 {
-    static const char *nf[] = {"none", "HV", "12V", "chain"};             // hv_over, sw12_low, chain
+    static const char *nf[] = {"none", "HV", "12V", "chain"};                  // hv_over, sw12_low, chain
     static const char *df[] = {"none", "vin", "EN", "HV", "strike", "index"}; // short: fits the menu row
     nix::Status s;
     dek::Status d;
@@ -133,37 +174,88 @@ void faultText(char *b, size_t n)
 void drawMenu()
 {
     char v[40];
-    if (g_menuSel == MI_CLEAR) {
-        faultText(v, sizeof(v));
-    } else {
-        snprintf(v, sizeof(v), g_adjusting ? "< %u >" : "%u", settings::get().brightness);
+    const char *val = nullptr;
+    if (g_menuLevel == 1) {
+        val = g_menuSel == g_preset ? "now" : nullptr;
+        ui::menu(MODE_ITEMS, P_COUNT + 1, g_menuSel, val);
+        return;
     }
-    ui::menu(MENU_ITEMS, MI_COUNT, g_menuSel, g_menuSel == MI_BRIGHT || g_menuSel == MI_CLEAR ? v : nullptr);
+    switch (g_menuSel) {
+    case MI_MODE:
+        val = MODE_ITEMS[g_preset];
+        break;
+    case MI_BRIGHT:
+        snprintf(v, sizeof(v), g_adjusting ? "< %u >" : "%u", settings::get().brightness);
+        val = v;
+        break;
+    case MI_SLEEP: {
+        uint8_t m = settings::get().sleepMin;
+        char t[12];
+        if (m) {
+            snprintf(t, sizeof(t), "%u min", m);
+        } else {
+            snprintf(t, sizeof(t), "never");
+        }
+        snprintf(v, sizeof(v), g_adjusting ? "< %s >" : "%s", t);
+        val = v;
+        break;
+    }
+    case MI_CLEAR:
+        faultText(v, sizeof(v));
+        val = v;
+        break;
+    default:
+        break;
+    }
+    ui::menu(MENU_ITEMS, MI_COUNT, g_menuSel, val);
 }
 
 void menuActivate(int item)
 {
-    if (item < P_COUNT) {
-        closeMenu();
-        setPreset((Preset)item);
-    } else if (item == MI_BRIGHT) {
-        g_adjusting = !g_adjusting;
-        if (!g_adjusting) {
-            setBrightness(settings::get().brightness);
+    if (g_menuLevel == 1) {
+        if (item < P_COUNT) {
+            closeMenu();
+            setPreset((Preset)item);
+        } else {
+            g_menuLevel = 0;
+            g_menuSel = MI_MODE;
+            ui::clearArea(); // the mode list is taller than the main menu
+            drawMenu();
+        }
+        return;
+    }
+    switch (item) {
+    case MI_MODE:
+        g_menuLevel = 1;
+        g_menuSel = g_preset;
+        drawMenu();
+        break;
+    case MI_BRIGHT:
+    case MI_SLEEP:
+        if (g_adjusting) {
+            leaveAdjust();
+        } else {
+            g_adjusting = true;
         }
         drawMenu();
-    } else if (item == MI_CLEAR) {
+        break;
+    case MI_CLEAR:
         closeMenu();
         clearFaults();
-    } else if (item == MI_WWVB) {
+        break;
+    case MI_WWVB:
         closeMenu();
         if (!wwvbSync()) {
             scpi::pushError(-200, "Execution error;WWVB: no receiver or window running");
         }
-    } else {
+        break;
+    default:
         closeMenu();
+        break;
     }
 }
+
+// ---------------------------------------------------------------- inputs
 
 void onPush()
 {
@@ -182,17 +274,44 @@ void onPush()
 void onTurn(int d)
 {
     if (g_menuOpen) {
-        if (g_adjusting) {
+        if (g_adjusting && g_menuSel == MI_BRIGHT) {
             int b = settings::get().brightness + 8 * d; // a UI step, then held within 8-255
             settings::get().brightness = b < nix::BRIGHTNESS_MIN ? nix::BRIGHTNESS_MIN : b > 255 ? 255 : b;
             g_brightTryMs = millis() - HV_ON_RETRY_MS; // sent on the next pass; saved on leaving
+        } else if (g_adjusting) {
+            int i = 0;
+            while (i < NSLEEP - 1 && SLEEP_CHOICES[i] != settings::get().sleepMin) {
+                i++;
+            }
+            i = i + d < 0 ? 0 : i + d >= NSLEEP ? NSLEEP - 1 : i + d;
+            settings::get().sleepMin = SLEEP_CHOICES[i]; // saved on leaving
         } else {
-            g_menuSel = ((g_menuSel + d) % MI_COUNT + MI_COUNT) % MI_COUNT;
+            int n = menuCount();
+            g_menuSel = ((g_menuSel + d) % n + n) % n;
         }
         drawMenu();
     } else if (!g_remote && !windowActive()) {
         g_mode->onEncoder(d);
     }
+}
+
+void stepMode(int d)
+{
+    if (g_menuOpen) {
+        closeMenu();
+    }
+    setPreset((Preset)(((int)g_preset + d + P_COUNT) % P_COUNT));
+}
+
+// Any knob or touch input restarts the idle clock; the first input of a sleeping display only wakes it.
+bool inputWakes()
+{
+    g_lastInputMs = millis();
+    if (g_asleep) {
+        wake();
+        return true;
+    }
+    return false;
 }
 
 void readEncoder()
@@ -214,6 +333,9 @@ void readEncoder()
     uint8_t p = (uint8_t)(s.enc_presses - g_pressLast);
     g_encLast = s.enc_count;
     g_pressLast = s.enc_presses;
+    if ((!d && !p) || inputWakes()) {
+        return;
+    }
     if (d) {
         onTurn(d);
     }
@@ -222,19 +344,36 @@ void readEncoder()
     }
 }
 
+// Bottom bar: -  <  Menu  >  +  (a knob detent down, the previous mode, the knob's push, the next
+// mode, a detent up).
+void onBar(int b)
+{
+    switch (b) {
+    case 0: onTurn(-1); break;
+    case 1: stepMode(-1); break;
+    case 2: onPush(); break;
+    case 3: stepMode(1); break;
+    default: onTurn(1); break;
+    }
+}
+
 void readTouch()
 {
     int16_t x, y;
     bool down = touch::read(x, y);
-    if (down && !g_touchWasDown) {
-        int t = ui::tabAt(x, y, P_COUNT);
+    if (down && !g_touchWasDown && !inputWakes()) {
+        int b = ui::tabAt(x, y, 5);
+        int row = g_menuOpen ? ui::menuRowAt(x, y, menuCount()) : -1;
         if (windowActive()) {
             wwvbCancel();
-        } else if (t >= 0) {
-            if (g_menuOpen) {
-                closeMenu();
+        } else if (b >= 0) {
+            onBar(b);
+        } else if (g_menuOpen && row >= 0) {
+            if (g_adjusting && row != g_menuSel) {
+                leaveAdjust();
             }
-            setPreset((Preset)t);
+            g_menuSel = row;
+            menuActivate(row);
         } else if (g_menuOpen) {
             closeMenu();
         } else if (!g_remote) {
@@ -295,10 +434,11 @@ void flushFrame()
     }
 }
 
+// Asleep, the dekatron is lit only for a nightly exercise.
 void manageDekatron()
 {
     dek::Status d;
-    if (!dekStatus(d) || d.owner != dek::OWN_I2C) {
+    if (!dekStatus(d) || d.owner != dek::OWN_I2C || (g_asleep && !g_exercisePending && !g_exerciseRunning)) {
         return;
     }
     if (d.power == dek::PWR_LIT) {
@@ -339,11 +479,85 @@ void schedule()
         return;
     }
     dek::Status d;
-    if (minute == st.exerciseMin && g_exerciseDay != day && dekStatus(d) && (d.flags & dek::FL_EXERCISE_DUE) &&
-        dekReady()) {
+    if (minute == st.exerciseMin && g_exerciseDay != day && dekStatus(d) && (d.flags & dek::FL_EXERCISE_DUE)) {
         g_exerciseDay = day;
-        report("dekatron", dekc::command(dek::OP_EXERCISE));
+        g_exercisePending = true;
+        g_exerciseMs = millis();
     }
+}
+
+// EXERCISE (20 min at 200 steps/s) once the tube is ready. Asleep, manageDekatron lights it just for
+// this, and it goes dark again when the exercise is over.
+void runExercise()
+{
+    uint32_t now = millis();
+    if (g_exercisePending) {
+        if (dekReady()) {
+            g_exercisePending = false;
+            g_exerciseRunning = true;
+            g_exerciseMs = now;
+            report("dekatron", dekc::command(dek::OP_EXERCISE));
+        } else if (now - g_exerciseMs >= EXERCISE_READY_LIMIT_MS) {
+            g_exercisePending = false; // not ready (fault, no contact): the next night tries again
+            if (g_asleep) {
+                dekc::command(dek::OP_DARK);
+            }
+        }
+        return;
+    }
+    dek::Status d;
+    if (g_exerciseRunning && now - g_exerciseMs > 2000 && dekStatus(d) && d.mode != dek::M_EXERCISE) {
+        g_exerciseRunning = false;
+        if (g_asleep) {
+            report("dekatron", dekc::command(dek::OP_DARK));
+        }
+    }
+}
+
+// ---------------------------------------------------------------- sleep
+
+void enterSleep()
+{
+    if (g_menuOpen) {
+        closeMenu();
+    }
+    g_asleep = true;
+    g_exerciseRunning = false; // darkening the tube stops a running exercise
+    report("nixie", nixc::command(nix::OP_HV_OFF));
+    dek::Status d;
+    if (dekStatus(d) && d.power != dek::PWR_DARK && d.owner == dek::OWN_I2C) {
+        report("dekatron", dekc::command(dek::OP_DARK));
+    }
+    ui::backlight(SLEEP_BACKLIGHT);
+    ui::clearArea();
+    g_sleepDrawMs = millis() - 1000;
+}
+
+void drawSleep()
+{
+    if (millis() - g_sleepDrawMs < 1000 && !g_needDraw) {
+        return;
+    }
+    if (g_needDraw) {
+        g_needDraw = false;
+        ui::clearArea();
+    }
+    g_sleepDrawMs = millis();
+    char b[16] = "--:--";
+    uint32_t u = tk::utc();
+    if (u) {
+        civil::Time c = civil::fromUnix(tk::local(u));
+        snprintf(b, sizeof(b), "%02u:%02u", c.hour, c.minute);
+    }
+    auto &g = ui::gfx();
+    g.setFont(&fonts::Font7);
+    g.setTextColor(ui::C_NIXIE, ui::C_BG);
+    g.setTextDatum(middle_center);
+    g.setTextPadding(200);
+    g.drawString(b, ui::W / 2, ui::AREA_Y + 80);
+    g.setTextPadding(0);
+    ui::text("asleep: push or touch to wake", ui::W / 2, ui::AREA_Y + 150, ui::C_DIM, ui::C_BG, &fonts::Font2,
+             middle_center);
 }
 
 // ---------------------------------------------------------------- WWVB window
@@ -355,10 +569,11 @@ void endWindow(uint8_t result)
     nixc::client().setPeriod(100);
     dekc::client().setPeriod(100);
     tk::setPaused(false);
-    g_hvTryMs = millis() - HV_ON_RETRY_MS; // PRESET: bring the tubes back at once
+    g_hvTryMs = millis() - HV_ON_RETRY_MS; // PRESET: bring the tubes back at once (unless asleep)
     g_lightTries = 0;
     g_lightTryMs = millis() - LIGHT_RETRY_MS;
     g_sentValid = false;
+    g_streamOp = 0;
     g_needDraw = true;
 }
 
@@ -494,7 +709,7 @@ void drawBar()
         civil::Time c = civil::fromUnix(tk::local(u));
         snprintf(clock, sizeof(clock), "%02u:%02u:%02u", c.hour, c.minute, c.second);
     }
-    const char *title = windowActive() ? "WWVB" : g_remote ? "Remote" : g_mode->title();
+    const char *title = windowActive() ? "WWVB" : g_remote ? "Remote" : g_asleep ? "Asleep" : g_mode->title();
     ui::bar(title, clock, ind, 5);
 }
 
@@ -533,16 +748,64 @@ void drawRemote()
 
 void enterMode()
 {
+    if (dekReady() && !g_exerciseRunning) {
+        dekStop(); // the last mode's wedge or swing does not outlive it
+    }
+    g_streamOp = 0;
     g_mode = MODES[g_preset];
     g_mode->enter();
     g_lightTries = 0;
     g_needDraw = true;
-    ui::tabs(TAB_LABELS, P_COUNT, g_remote ? -1 : g_preset);
+    ui::buttons(BAR_LABELS, 5);
+}
+
+// ---------------------------------------------------------------- dekatron payloads
+
+uint16_t centi(float cathodes, uint16_t hi)
+{
+    long v = lroundf(cathodes * 100);
+    return v < 0 ? 0 : v > hi ? hi : (uint16_t)v;
+}
+
+void put16(uint8_t *p, uint16_t v)
+{
+    p[0] = v & 0xFF;
+    p[1] = v >> 8;
+}
+
+void stream(uint8_t op, const uint8_t *d, uint8_t n)
+{
+    if (!dekReady() || dekMode() == dek::M_SPIN) {
+        return;
+    }
+    if (g_streamOp == op && !memcmp(g_streamData, d, n)) {
+        return;
+    }
+    if (millis() - g_streamMs < STREAM_MIN_MS) {
+        return; // the mode sends its latest value again on the next tick
+    }
+    g_streamMs = millis();
+    int r = dekc::command(op, d, n);
+    if (r == dek::E_OK) {
+        g_streamOp = op;
+        memcpy(g_streamData, d, n);
+    } else {
+        report("dekatron", r);
+    }
 }
 
 } // namespace
 
 // ---------------------------------------------------------------- public
+
+float ringPos(float rad)
+{
+    float turns = rad / (2 * (float)M_PI);
+    // A pendulum swinging to the right goes from 6 o'clock towards 3: anticlockwise.
+    float p = DEK_BOTTOM + (DEK_CW ? -turns : turns) * 10;
+    p = fmodf(p, 10.0f);
+    return p < 0 ? p + 10 : p;
+}
 
 void begin()
 {
@@ -554,6 +817,7 @@ void begin()
     g_hvTryMs = millis() - HV_ON_RETRY_MS; // first tries at once, not one retry period after boot
     g_brightTryMs = g_hvTryMs;
     g_lightTryMs = millis() - LIGHT_RETRY_MS;
+    g_lastInputMs = millis();
     enterMode();
 }
 
@@ -575,10 +839,24 @@ void loop()
             drawRemote();
         }
     } else {
-        manageNixie();
+        uint8_t sm = settings::get().sleepMin;
+        if (!g_asleep && sm && millis() - g_lastInputMs >= sm * 60000UL) {
+            enterSleep();
+        }
+        if (!g_asleep) {
+            manageNixie();
+        }
         manageDekatron();
         schedule();
-        if (!windowActive()) {
+        runExercise();
+        if (!dekReady()) {
+            g_streamOp = 0; // a relit tube gets its effect sent again
+        }
+        if (windowActive()) {
+            // schedule() just opened a window: it runs from the next pass
+        } else if (g_asleep) {
+            drawSleep();
+        } else {
             if (g_needDraw && !g_menuOpen) {
                 g_needDraw = false;
                 ui::clearArea();
@@ -597,6 +875,9 @@ void setRemote(bool on)
 {
     if (on == g_remote) {
         return;
+    }
+    if (g_asleep) {
+        wake();
     }
     g_remote = on;
     settings::get().remote = on;
@@ -627,9 +908,11 @@ const char *presetName(Preset p) { return p < P_COUNT ? PRESET_NAMES[p] : "?"; }
 
 bool presetByName(const char *s, Preset &p)
 {
-    // SCPI keyword forms: long or short (CLOCk, COLLatz, PRIMes, KAPRekar, PI).
+    // SCPI keyword forms, long or short: CLOCk, COLLatz, PRIMes, KAPRekar, PI, LOGistic, DIGPi, DIGE,
+    // PENDulum, DPENdulum.
     static const char *const forms[P_COUNT][2] = {
-        {"CLOCK", "CLOC"}, {"COLLATZ", "COLL"}, {"PRIMES", "PRIM"}, {"KAPREKAR", "KAPR"}, {"PI", "PI"}};
+        {"CLOCK", "CLOC"},    {"COLLATZ", "COLL"}, {"PRIMES", "PRIM"}, {"KAPREKAR", "KAPR"}, {"PI", "PI"},
+        {"LOGISTIC", "LOG"},  {"DIGPI", "DIGP"},   {"DIGE", "DIGE"},   {"PENDULUM", "PEND"}, {"DPENDULUM", "DPEN"}};
     for (int i = 0; i < P_COUNT; i++) {
         if (!strcasecmp(s, forms[i][0]) || !strcasecmp(s, forms[i][1])) {
             p = (Preset)i;
@@ -649,6 +932,40 @@ void setBrightness(uint8_t duty)
     }
 }
 
+void setSleepMinutes(uint8_t m)
+{
+    settings::get().sleepMin = m;
+    if (!settings::save()) {
+        scpi::pushError(-200, "Execution error;NVS write failed");
+    }
+    g_lastInputMs = millis();
+}
+
+bool asleep() { return g_asleep; }
+
+void sleepNow()
+{
+    if (!g_remote && !g_asleep && !windowActive()) {
+        enterSleep();
+    }
+}
+
+void wake()
+{
+    if (!g_asleep) {
+        return;
+    }
+    g_asleep = false;
+    g_lastInputMs = millis();
+    ui::backlight(AWAKE_BACKLIGHT);
+    g_hvTryMs = millis() - HV_ON_RETRY_MS;
+    g_lightTries = 0;
+    g_lightTryMs = millis() - LIGHT_RETRY_MS;
+    g_sentValid = false;
+    g_streamOp = 0;
+    g_needDraw = true;
+}
+
 void show(const nixc::Frame &f) { g_want = f; }
 
 bool dekReady()
@@ -657,6 +974,12 @@ bool dekReady()
     return !g_remote && !windowActive() && dekStatus(d) && d.owner == dek::OWN_I2C && d.power == dek::PWR_LIT &&
            (d.flags & dek::FL_POSITION_VALID) && d.mode != dek::M_EXERCISE && d.mode != dek::M_HOME &&
            !(d.flags & dek::FL_RECOVERING);
+}
+
+uint8_t dekMode()
+{
+    dek::Status d;
+    return dekc::lastStatus(&d) ? d.mode : 0xFF;
 }
 
 void dekStep(int16_t n)
@@ -669,15 +992,90 @@ void dekStep(int16_t n)
     if (r != dek::E_QUEUE_FULL) { // a full queue just drops the step: the demo runs ahead
         report("dekatron", r);
     }
+    g_streamOp = 0;
 }
 
-void dekMoveTo(uint8_t k)
+void dekMoveTo(uint8_t k, uint8_t dir)
 {
     if (!dekReady()) {
         return;
     }
-    uint8_t p[2] = {k, 1};
+    uint8_t p[2] = {k, dir};
     report("dekatron", dekc::command(dek::OP_MOVE_TO, p, 2));
+    g_streamOp = 0;
+}
+
+void dekGauge(float cathodes)
+{
+    uint8_t d[2];
+    put16(d, centi(cathodes < 0.01f ? 0.01f : cathodes, 1000)); // GAUGE 0 would be WEDGE(0, 0): the whole ring
+    stream(dek::OP_GAUGE, d, 2);
+}
+
+void dekWedge(float a, float b, uint16_t rate)
+{
+    uint8_t d[6];
+    put16(d, centi(a, 999));
+    put16(d + 2, centi(b, 999));
+    put16(d + 4, rate);
+    if (d[0] == d[2] && d[1] == d[3]) {
+        return; // a == b is the whole ring
+    }
+    stream(dek::OP_WEDGE, d, 6);
+}
+
+void dekEye(uint8_t centre, float halfWidth, uint16_t rate)
+{
+    uint8_t d[5];
+    d[0] = centre;
+    put16(d + 1, centi(halfWidth, 500));
+    put16(d + 3, rate);
+    stream(dek::OP_WEDGE_CENTRED, d, 5);
+}
+
+void dekSpin(uint16_t startRate, uint16_t endRate, uint16_t accel, uint8_t turns)
+{
+    if (!dekReady() || dekMode() == dek::M_SPIN) {
+        return;
+    }
+    uint8_t d[7];
+    put16(d, startRate);
+    put16(d + 2, endRate);
+    put16(d + 4, accel);
+    d[6] = turns;
+    report("dekatron", dekc::command(dek::OP_SPIN, d, 7));
+    g_streamOp = 0; // the stream picks up again once the spin is over
+}
+
+bool dekSwing(uint8_t centre, uint8_t amplitude, uint16_t periodMs)
+{
+    if (!dekReady()) {
+        return false;
+    }
+    uint8_t d[4] = {centre, amplitude, 0, 0};
+    put16(d + 2, periodMs);
+    // Sent on a change, or again (at most once a second) when the tube is not swinging, e.g. relit.
+    bool same = g_streamOp == dek::OP_SWING && !memcmp(g_streamData, d, 4);
+    if ((same && dekMode() == dek::M_SWING) || millis() - g_oneshotMs < ONESHOT_RETRY_MS) {
+        return false;
+    }
+    g_oneshotMs = millis();
+    int r = dekc::command(dek::OP_SWING, d, 4);
+    if (r == dek::E_OK) {
+        g_streamOp = dek::OP_SWING;
+        memcpy(g_streamData, d, 4);
+        return true;
+    }
+    report("dekatron", r);
+    return false;
+}
+
+void dekStop()
+{
+    if (dekReady()) {
+        report("dekatron", dekc::command(dek::OP_STOP));
+    }
+    g_streamOp = 0;
 }
 
 bool wwvbSync()
@@ -692,10 +1090,9 @@ bool wwvbSync()
     g_wPhaseMs = millis();
     g_needDraw = true;
     if (g_menuOpen) {
-        g_menuOpen = false;
-        g_adjusting = false;
-        ui::hold(false);
+        closeMenu();
     }
+    g_exerciseRunning = false;
     report("nixie", nixc::command(nix::OP_HV_OFF));
     dek::Status d;
     if (dekStatus(d) && d.power != dek::PWR_DARK) {
@@ -732,6 +1129,7 @@ void clearFaults()
     g_lightTries = 0;
     g_lightTryMs = millis() - LIGHT_RETRY_MS;
     g_sentValid = false;
+    g_streamOp = 0;
 }
 
 } // namespace app

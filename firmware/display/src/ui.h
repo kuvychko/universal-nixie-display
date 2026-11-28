@@ -46,11 +46,16 @@ struct Indicator {
 };
 void bar(const char *title, const char *clock, const Indicator *ind, int n);
 
-void tabs(const char *const *labels, int n, int active);
-int tabAt(int16_t x, int16_t y, int n); // -1 if not on the tab bar
+// The bottom bar: n equal buttons. tabAt is its hit test (-1 if not on the bar).
+void buttons(const char *const *labels, int n);
+int tabAt(int16_t x, int16_t y, int n);
 
-// A list menu over the content area (encoder push opens it).
+// A list menu over the content area. Rows shrink to fit n; menuRowAt is the tap hit test (-1 off
+// the menu).
 void menu(const char *const *items, int n, int selected, const char *valueOfSelected);
+int menuRowAt(int16_t x, int16_t y, int n);
+
+void backlight(uint8_t level); // TFT backlight, 0-255
 
 // Touch: calibration and the DIAG:TOUCh? report.
 void requestTouchCal();

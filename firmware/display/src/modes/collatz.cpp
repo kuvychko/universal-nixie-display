@@ -1,8 +1,11 @@
 // Collatz (plan §7.5): from a start value n0 (the encoder sets it), n -> n/2 when even, 3n+1 when
-// odd, until 1. The tubes show n; the dekatron steps +1 on 3n+1 and -1 on n/2; the TFT plots the
+// odd, until 1. The tubes show n; the dekatron is a gauge of the hailstone's height (log10 n, 6 decades over the
+// ring) and spins two turns on reaching 1; the TFT plots the
 // trajectory. A value over 999999 cannot be shown: it is flagged and the demo moves to the next
 // start value, never wrapping (plan §6).
 // SPDX-License-Identifier: MIT
+#include <math.h>
+
 #include "../app.h"
 #include "../modes.h"
 #include "../ui.h"
@@ -46,6 +49,9 @@ public:
 
     void tick() override
     {
+        if (!overflow_) {
+            app::dekGauge(log10f((float)n_) / 6 * 10); // offered every pass: sent on change
+        }
         uint32_t now = millis();
         if ((int32_t)(now - nextMs_) < 0) {
             return;
@@ -60,7 +66,6 @@ public:
             }
             return;
         }
-        bool odd = n_ & 1;
         uint64_t m = next(n_);
         step_++;
         int x = xOf(step_), y = yOf(m);
@@ -75,11 +80,11 @@ public:
             return;
         }
         n_ = m;
-        app::dekStep(odd ? 1 : -1);
         showN();
         if (n_ == 1) {
             done_ = true;
             endMs_ = now;
+            app::dekSpin(100, 1500, 3000, 2);
         }
         header();
     }

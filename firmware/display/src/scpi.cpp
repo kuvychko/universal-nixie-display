@@ -657,7 +657,8 @@ void dispMode(Ctx &c)
 }
 void dispModeQ(Ctx &c) { c.resp = app::remote() ? "REMOTE" : "PRESET"; }
 
-// DISP:PRESet CLOCk|COLLatz|PRIMes|KAPRekar|PI (also takes the display to PRESET)
+// DISP:PRESet CLOCk|COLLatz|PRIMes|KAPRekar|PI|LOGistic|DIGPi|DIGE|PENDulum|DPENdulum (also takes
+// the display to PRESET)
 void dispPreset(Ctx &c)
 {
     app::Preset p;
@@ -670,6 +671,31 @@ void dispPreset(Ctx &c)
     app::setPreset(p);
 }
 void dispPresetQ(Ctx &c) { c.resp = app::presetName(app::preset()); }
+
+// DISP:SLEep: tubes dark now (PRESET only); DISP:WAKE; DISP:SLEep? 1 while asleep.
+void dispSleep(Ctx &c)
+{
+    if (app::remote()) {
+        return fail(-221, "Settings conflict;display in REMOTE mode");
+    }
+    app::sleepNow();
+}
+void dispWake(Ctx &c) { app::wake(); }
+void dispSleepQ(Ctx &c) { c.resp = app::asleep() ? "1" : "0"; }
+
+// SYST:SLEep 0|5|15|30|60: minutes without knob or touch input before the tubes go dark; 0 never.
+void systSleep(Ctx &c)
+{
+    long m;
+    if (!needParams(c, 1, 1) || !num(c, 0, 1, 0, 255, m)) {
+        return;
+    }
+    if (m != 0 && m != 5 && m != 15 && m != 30 && m != 60) {
+        return fail(-224, "Illegal parameter value;0, 5, 15, 30 or 60");
+    }
+    app::setSleepMinutes((uint8_t)m);
+}
+void systSleepQ(Ctx &c) { c.resp = String(settings::get().sleepMin); }
 
 // ---------------------------------------------------------------- time
 
@@ -923,6 +949,11 @@ const Command COMMANDS[] = {
     {"DISPlay:MODE?", dispModeQ},
     {"DISPlay:PRESet", dispPreset},
     {"DISPlay:PRESet?", dispPresetQ},
+    {"DISPlay:SLEep", dispSleep},
+    {"DISPlay:SLEep?", dispSleepQ},
+    {"DISPlay:WAKE", dispWake},
+    {"SYSTem:SLEep", systSleep},
+    {"SYSTem:SLEep?", systSleepQ},
     {"SYSTem:TIME", systTime},
     {"SYSTem:TIME?", systTimeQ},
     {"SYSTem:DATE", systDate},

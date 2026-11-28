@@ -1,4 +1,5 @@
-// Primes (plan §7.5): count up on the tubes; the dekatron steps once on each prime; the TFT draws
+// Primes (plan §7.5): count up, with the last prime on the tubes; the dekatron is a gauge of the gap since the last
+// prime (half a cathode per count, full at 20) and spins once on a twin prime; the TFT draws
 // an Ulam spiral (primes lit). The encoder sets the counting rate. At 999999 the count stops and
 // says so: it never wraps.
 // SPDX-License-Identifier: MIT
@@ -41,9 +42,11 @@ public:
         k_ = 0;
         count_ = 0;
         last_ = 0;
+        twins_ = 0;
         stopped_ = false;
         w_ = Walk();
         nextMs_ = millis();
+        app::show(nixc::blankFrame());
     }
 
     void draw() override
@@ -62,6 +65,10 @@ public:
 
     void tick() override
     {
+        if (last_) {
+            uint32_t gap = k_ - last_;
+            app::dekGauge((gap > 20 ? 20 : gap) / 2.0f);
+        }
         uint32_t now = millis();
         if (stopped_ || (int32_t)(now - nextMs_) < 0) {
             return;
@@ -76,14 +83,19 @@ public:
         k_++;
         bool p = isPrime(k_);
         if (p) {
+            if (last_ && k_ - last_ == 2) {
+                twins_++;
+                app::dekSpin(200, 1500, 4000, 1); // skipped if the last one is still spinning
+            }
             count_++;
             last_ = k_;
-            app::dekStep(1);
         }
         plot(p);
-        nixc::Frame f = nixc::blankFrame();
-        nixc::numberFrame(k_, f);
-        app::show(f);
+        if (p) { // the tubes hold the last prime until the next one (blank before the first, 2)
+            nixc::Frame f = nixc::blankFrame();
+            nixc::numberFrame(last_, f);
+            app::show(f);
+        }
         panel(false);
     }
 
@@ -119,13 +131,13 @@ private:
         const int x = PANEL_X;
         if (full) {
             ui::text("count", x, ui::AREA_Y + 4, ui::C_DIM, ui::C_BG, &fonts::Font2, top_left);
-            ui::text("primes", x, ui::AREA_Y + 44, ui::C_DIM, ui::C_BG, &fonts::Font2, top_left);
+            ui::text("primes (twins)", x, ui::AREA_Y + 44, ui::C_DIM, ui::C_BG, &fonts::Font2, top_left);
             ui::text("last prime", x, ui::AREA_Y + 84, ui::C_DIM, ui::C_BG, &fonts::Font2, top_left);
             ui::text("rate (turn)", x, ui::AREA_Y + 124, ui::C_DIM, ui::C_BG, &fonts::Font2, top_left);
         }
         snprintf(b, sizeof(b), "%lu      ", (unsigned long)k_);
         ui::text(b, x, ui::AREA_Y + 20, ui::C_TEXT, ui::C_BG, &fonts::Font4, top_left);
-        snprintf(b, sizeof(b), "%lu      ", (unsigned long)count_);
+        snprintf(b, sizeof(b), "%lu (%lu)    ", (unsigned long)count_, (unsigned long)twins_);
         ui::text(b, x, ui::AREA_Y + 60, ui::C_TEXT, ui::C_BG, &fonts::Font4, top_left);
         snprintf(b, sizeof(b), "%lu      ", (unsigned long)last_);
         ui::text(b, x, ui::AREA_Y + 100, ui::C_NIXIE, ui::C_BG, &fonts::Font4, top_left);
@@ -133,7 +145,7 @@ private:
         ui::text(b, x, ui::AREA_Y + 140, ui::C_TEXT, ui::C_BG, &fonts::Font2, top_left);
     }
 
-    uint32_t k_ = 0, count_ = 0, last_ = 0;
+    uint32_t k_ = 0, count_ = 0, last_ = 0, twins_ = 0;
     int rate_ = 2;
     bool stopped_ = false;
     struct Walk {

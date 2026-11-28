@@ -16,9 +16,11 @@ constexpr uint8_t CMD_X = 0xD0, CMD_Y = 0x90, CMD_Z1 = 0xB0, CMD_Z2 = 0xC0;
 constexpr int Z_MIN = 300; // pressure threshold; below it a reading is unreliable (nanovolt-divider)
 constexpr int SAMPLES = 5;
 
-// Default for display rotation 3, nanovolt-divider's (same module, same rotation). Replaced by the
-// on-screen calibration (hold the screen at boot, or DIAG:TOUCh:CAL).
-constexpr settings::TouchCal DEFAULT_CAL = {true, false, 3700, 200, 3800, 240};
+// Default for display rotation 3, measured on this display as mounted (2026-11-28, DIAG:TOUCh?
+// with the corners held): top-left raw (402, 310), bottom-right raw (3836, 3752). Raw Y runs along
+// the screen's x, raw X along its y. (nanovolt-divider's default did not fit: axes swapped.)
+// Replaced by the on-screen calibration (hold the screen at boot, or DIAG:TOUCh:CAL).
+constexpr settings::TouchCal DEFAULT_CAL = {true, true, 310, 3752, 402, 3836};
 
 uint16_t transfer(uint8_t cmd)
 {

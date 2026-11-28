@@ -1,6 +1,8 @@
 // Monte Carlo pi (plan §7.5): random points in the unit square; the fraction inside the quarter
 // circle is pi/4. The TFT plots the points, the tubes show the estimate as 3.14159 (right point of
-// tube 1), and the dekatron takes a random walk. The encoder sets the rate; a touch on the plot
+// tube 1), and the dekatron is an eye centred at the bottom of the ring whose half-width is the
+// error (50 cathodes per unit, 0.1-5), closing as the estimate converges. The encoder sets the
+// rate; a touch on the plot
 // starts over.
 // SPDX-License-Identifier: MIT
 #include <esp_random.h>
@@ -16,7 +18,7 @@ constexpr uint32_t RATES[] = {10, 50, 200, 1000, 5000}; // points/s
 constexpr int NRATES = sizeof(RATES) / sizeof(RATES[0]);
 constexpr int MAX_PER_PASS = 200;   // keeps the loop responsive at the top rate
 constexpr uint32_t NIXIE_MS = 250;
-constexpr uint32_t WALK_MS = 500;   // dekatron random walk: 2 steps/s
+constexpr uint32_t EYE_MS = 250;    // the eye follows the error 4 times a second
 constexpr int SIDE = ui::AREA_H - 4;
 constexpr int SX = 4, SY = ui::AREA_Y + 2;
 constexpr int PANEL_X = SX + SIDE + 10;
@@ -31,7 +33,8 @@ public:
         inside_ = 0;
         acc_ = 0;
         lastMs_ = millis();
-        nixMs_ = walkMs_ = millis();
+        nixMs_ = eyeMs_ = millis();
+        eye_ = 5;
     }
 
     void draw() override
@@ -77,10 +80,12 @@ public:
             showEstimate();
             panel();
         }
-        if (now - walkMs_ >= WALK_MS) {
-            walkMs_ = now;
-            app::dekStep((esp_random() & 1) ? 1 : -1);
+        if (now - eyeMs_ >= EYE_MS && n_) {
+            eyeMs_ = now;
+            float h = fabsf((float)(estimate() - M_PI)) * 50;
+            eye_ = h < 0.1f ? 0.1f : h > 5 ? 5 : h;
         }
+        app::dekEye(app::DEK_BOTTOM_CATHODE, eye_);
     }
 
     void onEncoder(int d) override
@@ -130,7 +135,8 @@ private:
     }
 
     uint32_t n_ = 0, inside_ = 0;
-    uint32_t acc_ = 0, lastMs_ = 0, nixMs_ = 0, walkMs_ = 0;
+    uint32_t acc_ = 0, lastMs_ = 0, nixMs_ = 0, eyeMs_ = 0;
+    float eye_ = 5;
     int rate_ = 2;
 };
 

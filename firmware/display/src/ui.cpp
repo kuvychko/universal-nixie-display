@@ -237,14 +237,13 @@ void bar(const char *title, const char *clock, const Indicator *ind, int n)
     chromeText(clock, 110, BAR_H / 2, C_DIM, C_BAR, &fonts::Font2, middle_left);
 }
 
-void tabs(const char *const *labels, int n, int active)
+void buttons(const char *const *labels, int n)
 {
     const int w = W / n;
     for (int i = 0; i < n; i++) {
-        uint16_t c = i == active ? C_ACCENT : C_BTN;
         lcd.fillRect(i * w, TAB_Y, w, TAB_H, C_BG);
-        lcd.fillRoundRect(i * w + 2, TAB_Y + 3, w - 4, TAB_H - 5, 4, c);
-        chromeText(labels[i], i * w + w / 2, TAB_Y + TAB_H / 2 + 1, C_TEXT, c, &fonts::Font2, middle_center);
+        lcd.fillRoundRect(i * w + 2, TAB_Y + 3, w - 4, TAB_H - 5, 4, C_BTN);
+        chromeText(labels[i], i * w + w / 2, TAB_Y + TAB_H / 2 + 1, C_TEXT, C_BTN, &fonts::Font2, middle_center);
     }
 }
 
@@ -256,10 +255,16 @@ int tabAt(int16_t x, int16_t y, int n)
     return x / (W / n);
 }
 
+namespace {
+constexpr int MENU_X = 40, MENU_W = W - 80;
+int rowHeight(int n) { return n * 22 + 8 <= AREA_H ? 22 : (AREA_H - 8) / n; }
+int menuTop(int n) { return AREA_Y + (AREA_H - (n * rowHeight(n) + 8)) / 2; }
+} // namespace
+
 void menu(const char *const *items, int n, int selected, const char *valueOfSelected)
 {
-    const int rowH = 20, x = 40, w = W - 80;
-    const int h = n * rowH + 8, y = AREA_Y + (AREA_H - h) / 2;
+    const int rowH = rowHeight(n), x = MENU_X, w = MENU_W;
+    const int h = n * rowH + 8, y = menuTop(n);
     lcd.fillRoundRect(x, y, w, h, 6, C_BAR);
     lcd.drawRoundRect(x, y, w, h, 6, C_DIM);
     for (int i = 0; i < n; i++) {
@@ -272,6 +277,17 @@ void menu(const char *const *items, int n, int selected, const char *valueOfSele
         }
     }
 }
+
+int menuRowAt(int16_t x, int16_t y, int n)
+{
+    const int rowH = rowHeight(n), top = menuTop(n) + 4;
+    if (x < MENU_X || x >= MENU_X + MENU_W || y < top || y >= top + n * rowH) {
+        return -1;
+    }
+    return (y - top) / rowH;
+}
+
+void backlight(uint8_t level) { lcd.setBrightness(level); }
 
 void requestTouchCal() { g_calRequested = true; }
 

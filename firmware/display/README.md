@@ -4,8 +4,15 @@ ESP32 firmware for the ESP32-2432S028R display board ("CYD"), the instrument's s
 decides what is displayed; the controllers own timing and hardware state
 ([architecture](../../docs/architecture.md#ownership)).
 
-**Version 0.2: running in the assembled display (2026-11-28): clock, both controllers, RTC,
-menu and fault clearing checked; WWVB reception and the demos on the tubes not yet.** New since 0.1:
+**Version 0.3 (2026-11-28): running in the assembled display. All ten modes ran over SCPI with no
+I2C errors; sleep and wake checked over SCPI; touch and the modes checked by the user on the
+display. WWVB reception not yet.** New since 0.2:
+* full touch control: a bottom bar (`-` `<` `Menu` `>` `+`) and tappable menu rows;
+* sleep after 5-60 min without knob or touch input;
+* the four demos use the dekatron's effects: gauge, eye and spin;
+* five new modes: logistic map, digits of pi and of e, pendulum, double pendulum.
+
+New in 0.2, since 0.1:
 * the TFT and touch;
 * the Nixie controller client and the DS3231 time;
 * WWVB sync through the Nixie controller;
@@ -66,27 +73,59 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
   * Frames go out only when they change, at most 25 per second.
 * **REMOTE:** the host owns the tubes over SCPI. The app only draws the TFT (the latched Nixie frame,
   the dekatron state) and keeps polling.
-* **Screen:** a status bar, the mode's area, and five tabs.
+* **Screen:** a status bar, the mode's area, and a bar of five buttons.
   * Status bar indicators: `NIX`, `DEK`, `RTC`, `WWVB` and `REM`. Green is good, amber is off or
     not trusted, red is a fault or no contact.
-  * Touch a tab to change mode. This also takes the display back to PRESET.
+  * The buttons, `-` `<` `Menu` `>` `+`, do everything the knob does. `-` and `+` are one detent
+    down or up, `Menu` is a push, and `<` and `>` go to the previous or next mode. Changing mode
+    also takes the display back to PRESET.
 * **Encoder** (on the Nixie board, read from its status):
-  * Push opens the menu: the five modes, Brightness, Sync WWVB now, Clear faults, Close. While it
-    is open the mode keeps running on the tubes, but its drawing is held; it repaints on close.
-  * Turn moves through it; push picks.
-  * On Brightness, push then turn adjusts the duty in steps of 8 (8-255), and push again saves it.
+  * Push opens the menu: Mode, Brightness, Sleep after, Sync WWVB now, Clear faults, Close. **Mode**
+    opens the list of the ten modes, with Back at the end. While the menu is open the mode keeps
+    running on the tubes, but its drawing is held; it repaints on close.
+  * Turn moves through it; push picks. On the screen, a tap on a row picks it.
+  * On Brightness or Sleep after, push (or tap) and then turn (or `-`/`+`) adjusts the value, and
+    a second push saves it. Brightness goes in steps of 8 (8-255); Sleep after is never, 5, 15, 30
+    or 60 min.
   * With the menu closed, turning goes to the mode.
   * One count per detent, clockwise up (Nixie firmware, measured on board 1).
+* **Sleep** (PRESET only; REMOTE never sleeps): with no knob or touch input for the Sleep after
+  time, the Nixie HV goes off and the dekatron goes dark. The TFT dims (backlight 30 of 255, a
+  proposal) and shows the time. SCPI does not count as input. The first push, turn or touch only
+  wakes it: the tubes come back, and the dekatron takes 5-10 s to strike and home. The nightly
+  WWVB window runs as usual. A nightly EXERCISE that is due still runs: the dekatron is lit for
+  it and goes dark again afterwards.
+* **Dekatron ring as mounted** (user, 2026-11-28): cathode 0 sits at about 12:30 seen from the
+  front, and positions count clockwise. So the bottom of the ring is cathode 4.58
+  (`app::DEK_BOTTOM`), and whole-cathode effects centre on 5. The pendulums use this.
 
 ### Modes
 
 | Mode | Nixies | Dekatron | TFT | Encoder / touch |
 |---|---|---|---|---|
 | Clock | Local `HHMMSS`; right points of tubes 2 and 4 lit for the first half of each second | Steps to the units of the seconds once a second (one turn per 10 s) | Time, date, UTC offset and DST, last WWVB sync, RTC temperature | — |
-| Collatz | n, right-aligned | +1 on 3n+1, −1 on n/2 | The trajectory, scaled to its length and peak | Turn: start value (restarts) |
-| Primes | Count, 5 per second by default | One step on each prime | Ulam spiral, primes lit; count, primes found, last prime | Turn: rate 1-20 per second |
-| Kaprekar | Tubes 1-4 the number with leading zeroes, tube 6 the iteration | One step per iteration | The iterations, then "6174 in k iterations" | Turn: start value (repdigits skipped) |
-| Monte Carlo π | The estimate as `3.14159` (right point of tube 1) | Random walk, ±1 every 0.5 s | Points in the unit square, quarter circle; points, estimate, error | Turn: 10-5000 points/s; touch the plot: restart |
+| Collatz | n, right-aligned | Gauge of log10 n (6 decades fill the ring); spins 2 turns on reaching 1 | The trajectory, scaled to its length and peak | Turn: start value (restarts) |
+| Primes | The last prime, held until the next (the count runs at 5 per second by default) | Gauge of the gap since the last prime (½ cathode per count, full at 20); spins once on a twin prime | Ulam spiral, primes lit; count, primes (twins), last prime | Turn: rate 1-20 per second |
+| Kaprekar | Tubes 1-4 the number with leading zeroes, tube 6 the iteration | Gauge fills by ⅐ per iteration; spins once at 6174 | The iterations, then "6174 in k iterations" | Turn: start value (repdigits skipped) |
+| Monte Carlo π | The estimate as `3.14159` (right point of tube 1) | Eye at the bottom of the ring, half-width = error × 50 cathodes (0.1-5): it closes as the estimate converges | Points in the unit square, quarter circle; points, estimate, error | Turn: 10-5000 points/s; touch the plot: restart |
+| Logistic map | r on tubes 1-3 (`3.57`), x on tubes 4-6 (`.834`) | Gauge of x, 10 iterations/s | Bifurcation diagram for r 2.50-4.00, the current r marked, x followed on a strip; period or "chaotic" | Turn: r in steps of 0.01 |
+| Digits of π, of e | The last six digits, scrolling in from the right; the point after the leading 3 or 2 while it is in view | Moves the shortest way to each digit's cathode | How often each digit has come up; the last 40 | Turn: 1-10 digits/s. After 1000 digits it holds for 10 s, then starts over |
+| Pendulum | L in m on tubes 1-3, T in s on tubes 4-6 (`1.00 2.01`) | SWING about the bottom, ±2 cathodes (72°), period T = 2π√(L/g) | The pendulum and its phase portrait, timed from the moment the swing is sent | Turn: L, 0.10-10.0 m |
+| Double pendulum | The two arm angles in degrees, 0-359 | Narrow wedge (0.8 cathode) pointing where the lower arm points, streamed | Both arms and the lower bob's trail, a ghost started 0.0006° away, time, energy drift, "diverged at t s" | Turn: start angle 30-179° (steps of 5); touch the picture: restart |
+
+* **Dekatron effects in the modes.** GAUGE, EYE and WEDGE are streamed: they are sent only when the
+  value changes, at most 20 times a second. SPIN is one-shot, and is skipped while a spin is still
+  running. Every mode change sends `STOP` first, so no effect outlives its mode.
+* **Double pendulum numerics:** equal arms of 1 m and masses of 1 kg, RK4 in 2 ms steps, in single
+  precision. A PC run of the same code in float32 (2026-11-28):
+
+  | Start angle | Ghost diverges after | Energy drift after 60 s |
+  |---|---|---|
+  | 60° | never: the motion is regular | 7×10⁻⁶ |
+  | 120° | 10.1 s | 4×10⁻⁵ |
+  | 170° | 5.5 s | 2×10⁻⁴ |
+* **The spigots** were checked on the PC against reference values: all 1000 digits of π and of e
+  are correct.
 
 * **Overflow is never wrapped (plan §6).** A Collatz value over 999999 blanks the tubes, flags it
   on the TFT, and moves on to the next start value. The prime count stops at 999999 and says so.
@@ -118,12 +157,13 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 ### Settings
 
 They are kept in NVS (namespace `und`) and survive power-off and reflashing.
-* **Saved:** the mode, PRESET/REMOTE, brightness, time zone and DST rule, the WWVB window, the time
-  of the last good sync, and the touch calibration.
+* **Saved:** the mode, PRESET/REMOTE, brightness, sleep time, time zone and DST rule, the WWVB
+  window, the time of the last good sync, and the touch calibration.
 * **Proposed defaults, not measurements:**
   * WWVB window at 04:00 local: night reception, clear of the 01:00-03:00 DST changeover;
   * EXERCISE at 04:30;
   * brightness 255;
+  * sleep: never, until chosen;
   * UTC with no DST until `SYST:TZ`.
 * **The window limits are proposals too** (10 min, polling every 2 s and 5 s). They are confirmed
   by the first receptions in the enclosure.
@@ -132,8 +172,9 @@ They are kept in NVS (namespace `und`) and survive power-off and reflashing.
 ### Touch and orientation
 
 The screen runs at rotation 3, landscape turned 180 degrees from the module's usual way, as it
-sits on the front plate (user, 2026-11-28). Touch uses nanovolt-divider's default mapping for the
-same rotation. To calibrate, hold the screen at power-up or send `DIAG:TOUC:CAL`, then tap the three
+sits on the front plate (user, 2026-11-28). The default touch mapping was measured on this
+display with the corners held (2026-11-28): the touch axes are swapped against the screen's, so
+nanovolt-divider's default does not fit. To calibrate, hold the screen at power-up or send `DIAG:TOUC:CAL`, then tap the three
 crosses. `DIAG:TOUC?` reports the raw and mapped coordinates.
 
 ## Host interface (SCPI)
@@ -154,7 +195,9 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `*IDN?` | `UND,Universal Nixie Display,<MAC>,<version>` |
 | `SYST:ERR?` | Next queued error. Controller results come back as `-200,"Execution error;dekatron <error>"` (or `nixie`); a bus failure as `-240,"Hardware error;dekatron I2C"` or `...;dekatron no confirmation"` |
 | `DISP:MODE PRES\|REM`, `DISP:MODE?` | Ownership of the tubes; saved |
-| `DISP:PRES CLOC\|COLL\|PRIM\|KAPR\|PI`, `DISP:PRES?` | Run a mode; also selects PRESET; saved |
+| `DISP:PRES CLOC\|COLL\|PRIM\|KAPR\|PI\|LOG\|DIGP\|DIGE\|PEND\|DPEN`, `DISP:PRES?` | Run a mode; also selects PRESET; saved |
+| `DISP:SLEep`, `DISP:WAKE`, `DISP:SLEep?` | Sleep now (PRESET only, else -221); wake; `1` while asleep |
+| `SYST:SLEep 0\|5\|15\|30\|60`, `SYST:SLEep?` | Minutes without knob or touch input before sleep; 0 never; saved |
 | `SYST:TIME h,m,s`, `SYST:TIME?` | UTC time of day, written to the RTC (the date is kept; 2000-01-01 if none is known) |
 | `SYST:DATE y,m,d`, `SYST:DATE?` | UTC date, 2000-2099 (the time of day is kept) |
 | `SYST:TZ min[,US\|NONE]`, `SYST:TZ?` | Standard offset from UTC in minutes (-720 to 840), and the DST rule |

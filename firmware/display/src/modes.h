@@ -21,3 +21,8 @@ Mode &collatzMode();
 Mode &primesMode();
 Mode &kaprekarMode();
 Mode &piMode();
+Mode &logisticMode();
+Mode &digitsPiMode();
+Mode &digitsEMode();
+Mode &pendulumMode();
+Mode &doublePendulumMode();

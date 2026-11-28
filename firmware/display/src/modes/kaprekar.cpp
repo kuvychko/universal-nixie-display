@@ -1,6 +1,7 @@
 // Kaprekar's routine (plan §7.5): a four-digit number, not all digits equal, goes to (digits in
 // descending order) - (ascending), keeping leading zeroes, until it reaches 6174 or repeats. Tubes
-// 1-4 show the number, tube 6 the iteration; the dekatron steps once per iteration; the TFT lists
+// 1-4 show the number, tube 6 the iteration; the dekatron is a gauge that fills by one seventh
+// per iteration (7 is the most any start needs) and spins at 6174; the TFT lists
 // the iterations. The encoder sets the start value.
 // SPDX-License-Identifier: MIT
 #include <string.h>
@@ -45,6 +46,7 @@ public:
 
     void tick() override
     {
+        app::dekGauge(iter_ * 10.0f / 7);
         uint32_t now = millis();
         if ((int32_t)(now - nextMs_) < 0) {
             return;
@@ -85,8 +87,10 @@ public:
         line(iter_);
         iter_++;
         cur_ = nxt;
-        app::dekStep(1);
         showCur();
+        if (nxt == 6174) {
+            app::dekSpin(100, 1500, 3000, 1);
+        }
         if (nxt == 6174 || repeat || iter_ >= MAX_ITER) {
             finished_ = true;
             cycle_ = nxt != 6174;

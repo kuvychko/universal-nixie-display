@@ -24,6 +24,7 @@ struct Settings {
     uint16_t wwvbMin;   // window start, local minutes after midnight
     uint16_t exerciseMin; // dekatron EXERCISE, local minutes after midnight (when due)
     uint32_t lastSyncUtc; // last good WWVB sync, 0 = never
+    uint8_t sleepMin;   // tubes dark after this long without knob or touch input; 0 = never
     TouchCal touch;
 };
 

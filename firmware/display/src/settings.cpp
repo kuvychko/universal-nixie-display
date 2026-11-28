@@ -23,6 +23,7 @@ Settings g = {
     4 * 60,  // 04:00 local: night reception, clear of the 01:00-03:00 DST changeover
     4 * 60 + 30, // 04:30 local: after the WWVB window
     0,
+    0,       // sleepMin: never, until chosen
     {false, false, 0, 0, 0, 0},
 };
 uint32_t g_bootCount = 0;
@@ -42,6 +43,7 @@ void begin()
     g.wwvbMin = p.getUShort("wwvb_min", g.wwvbMin);
     g.exerciseMin = p.getUShort("exer_min", g.exerciseMin);
     g.lastSyncUtc = p.getULong("sync_utc", 0);
+    g.sleepMin = p.getUChar("sleep_min", g.sleepMin);
     if (p.isKey(TOUCH_KEY) && p.getBytesLength(TOUCH_KEY) == sizeof(TouchCal)) {
         p.getBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal));
     }
@@ -69,6 +71,7 @@ bool save()
     ok &= p.putUShort("wwvb_min", g.wwvbMin) > 0;
     ok &= p.putUShort("exer_min", g.exerciseMin) > 0;
     ok &= p.putULong("sync_utc", g.lastSyncUtc) > 0;
+    ok &= p.putUChar("sleep_min", g.sleepMin) > 0;
     ok &= p.putBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal)) == sizeof(TouchCal);
     p.end();
     return ok;
