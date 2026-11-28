@@ -447,8 +447,11 @@ stable at full load)
     `hv` 173.5 V). Maintaining ≈ 142.3 V, on the same assumption
   - Spread over the six tubes at the 170.7 V setpoint: 2.20 mA (N4) to 2.51 mA (N6)
   - **Final setpoint: 170.7 V kept** (user, 2026-11-28); brightness is set by dimming
-- [ ] Decimal points, confirming the bench value on bench tube 1 (fitted at N6, so R261 / R262):
+- [x] Decimal points, confirming the bench value on bench tube 1 (fitted at N6, so R261 / R262):
   - Voltage across R261 / R262 with the point alone ___ V, and with a digit lit ___ V
+  - Closed on the bench data (user, 2026-11-28): not measured on the board (hard to reach). Bench
+    tube 1 through 150k: 36 V with the point alone at 175 V (0.24 mA, within 0.3 mA); on the
+    board every point on all six tubes lit fully. 150k kept
   - Same acceptance as the bench test (≤ 0.3 mA alone)
   - Dim beside a digit: noted (the shared anode resistor limits it)
   - If the value differs from the bench, change all twelve on side A
