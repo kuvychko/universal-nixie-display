@@ -545,10 +545,12 @@ stable at full load)
 - [x] RTC (ZS-042): J302 pin 1 +3V3, 2 GND, 3 SDA, 4 SCL
   - Wired by silk name (user, 2026-11-28), on the bench before the enclosure: VCC red, GND black,
     SDA green, SCL white; module end on jacks
-- [ ] WWVB (ES100): J303 pin 1 +3V3, 2 GND, 3 WWVB_SDA, 4 WWVB_SCL, 5 WWVB_EN, 6 WWVB_IRQ. Supply
+- [x] WWVB (ES100): J303 pin 1 +3V3, 2 GND, 3 WWVB_SDA, 4 WWVB_SCL, 5 WWVB_EN, 6 WWVB_IRQ. Supply
   pair (+3V3, GND) bundled side by side like the others, not twisted (user, 2026-11-23; the data
   sheet, p. 25, advises twisted supply wires: twist them if reception is poor); harness kept clear
   of the antenna rods and routed apart from the HV wiring and the module
+  - Soldered (user, 2026-11-28); routing in the enclosure still to do. Colours: +3V3 red, GND
+    black, WWVB_SDA green, WWVB_SCL white, WWVB_EN blue, WWVB_IRQ yellow
 - [ ] ES100 antennas: orthogonal to each other and parallel to the floor (AN-005), as far as the
   enclosure allows from the Nixie HV module and the dekatron board's L102 (reception runs only
   with both converters off, at night; [hardware.md](../../docs/hardware.md#time-sources))
@@ -567,6 +569,10 @@ stable at full load)
   - With `WWVB_EN` high, register 0x0D at address 0x32 reads 0x10 ___
   - With `WWVB_EN` low, no answer (shutdown)
   - `WWVB_IRQ` idles high ___
+  - Bench, 2026-11-28, on the new J303 harness (12 V off, the RP2040 as master on I2C0, firmware
+    `es100`, run twice): `WWVB_EN` high, **ID 0x10**; `WWVB_EN` low, no answer (shutdown);
+    `WWVB_IRQ` high in both states; `wwvb_en=0` at rest. Repeat in the enclosure with the final
+    routing
 - [ ] RTC on the main bus: it answers at its address ___
   - Bench, 2026-11-28 (no display module; the RP2040 as master on I2C1 for the command, firmware
     `rtc` / `rtcset`; ZS-042's own pull-ups only): **answers at 0x68**. First read 2000-01-01
