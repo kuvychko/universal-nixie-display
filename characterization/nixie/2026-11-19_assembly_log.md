@@ -569,6 +569,23 @@ stable at full load)
   shorts; +3V3 to GND not a short at each module ___ Ω
 - [ ] With the dekatron board: NIX_LV and NIX_12V continuity ___; the Nixie RP2040 answers as an
   I2C target on the main bus ___; both boards power up dark ___
+  - Not yet measured: continuity and power-up dark. The I2C part: on 2026-11-28, with display
+    firmware v0.2 on the CYD (USB) and the 12 V adapter into the dekatron board's PWR_IN, the
+    RP2040 answered at 0x21 and the DS3231 at 0x68 through J101. Bench run: RTC read, Nixie HV on,
+    `213714` UTC on the tubes with separators blinking, dekatron lit and sweeping at 1 step/s.
+    Then in the assembled enclosure: Nixie 173.1 V, `sw12` 12.15 V, no fault; dekatron lit, index
+    10/10, no skips. Bus counters since boot: 1445 reads and 168 confirmed writes, no read,
+    write, status or confirmation errors. RTC to the PC's UTC within the same second, OSF clear
+    after the power-down. Time zone set to `SYST:TZ -480,US` (Pacific).
+  - 12 V adapter unplugged and replugged with both tubes lit (bench, CYD on USB): Nixie latched
+    `sw12_low` and the dekatron `vin`, both dark, as designed. Neither controller rebooted (boot
+    counts unchanged): their logic stayed powered, presumably from the CYD's USB 5 V back through
+    `5V_DISP` and J101. Whether the CYD blocks that path (a diode on USB 5 V) is _open_. Cleared
+    from the CYD's menu (Clear faults); both tubes came back.
+  - After the enclosure power-down, both boot counters read 1 (the dekatron's was 19, the
+    Nixie's 2). The code increments and commits a flash record every boot; a write cut short at
+    power-up would reset it, but the cause is not established. Check: two power cycles from the
+    adapter, counts expected 2 then 3
 - [ ] Final harness, HV: 12 V applied with the RP2040 in BOOTSEL: tubes dark, NIX_HV 0 V ___; HV
   on: NIX_HV at the setpoint ___ V, every tube lights ___
   - 2026-11-28, firmware/nixie v0.1 on USB, 12 V through the dekatron board, no I2C master:

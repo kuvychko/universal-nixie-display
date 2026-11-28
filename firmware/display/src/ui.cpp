@@ -67,10 +67,23 @@ public:
 };
 
 LGFX lcd;
+// While the menu is open, the modes keep running but draw here: a 1 x 1 sprite that throws it away.
+LGFX_Sprite g_sink(&lcd);
+bool g_hold = false;
 
-// Rotation 1: the module's usual landscape orientation. Which way up it sits in the enclosure is
-// _open_ (README); the touch calibration key follows it (settings.cpp).
-constexpr int ROTATION = 1;
+// The chrome (bar, tabs, menu, calibration) always draws on the screen itself.
+void chromeText(const char *s, int x, int y, uint16_t fg, uint16_t bg, const lgfx::IFont *font, textdatum_t datum)
+{
+    lcd.setFont(font);
+    lcd.setTextColor(fg, bg);
+    lcd.setTextDatum(datum);
+    lcd.drawString(s, x, y);
+}
+
+// Rotation 3: landscape turned 180 degrees from the module's usual way, as the module sits on the
+// front plate (user, 2026-11-28; nanovolt-divider uses the same). The touch calibration key and
+// the default mapping follow it (settings.cpp, touch.cpp).
+constexpr int ROTATION = 3;
 
 char g_barTitle[24] = "";
 char g_barClock[24] = "";
@@ -128,8 +141,8 @@ void runTouchCal()
     static const int16_t PX[3] = {20, 300, 20}, PY[3] = {20, 20, 220};
     int16_t rx[3], ry[3];
     lcd.fillScreen(C_BG);
-    text("Touch calibration", W / 2, 100, C_TEXT, C_BG, &fonts::Font4, middle_center);
-    text("tap each cross with a stylus", W / 2, 130, C_DIM, C_BG, &fonts::Font2, middle_center);
+    chromeText("Touch calibration", W / 2, 100, C_TEXT, C_BG, &fonts::Font4, middle_center);
+    chromeText("tap each cross with a stylus", W / 2, 130, C_DIM, C_BG, &fonts::Font2, middle_center);
     for (int i = 0; i < 3; i++) {
         crosshair(PX[i], PY[i], C_WARN);
         if (!waitTap(rx[i], ry[i], 30000)) {
@@ -162,7 +175,9 @@ void runTouchCal()
 
 } // namespace
 
-lgfx::LovyanGFX &gfx() { return lcd; }
+lgfx::LovyanGFX &gfx() { return g_hold ? (lgfx::LovyanGFX &)g_sink : (lgfx::LovyanGFX &)lcd; }
+
+void hold(bool on) { g_hold = on; }
 
 void begin()
 {
@@ -171,6 +186,8 @@ void begin()
     lcd.setRotation(ROTATION);
     lcd.setBrightness(200);
     lcd.fillScreen(C_BG);
+    g_sink.setColorDepth(16);
+    g_sink.createSprite(1, 1);
     // Hold the screen at power-up to calibrate touch (or send DIAG:TOUC:CAL). Never forced.
     if (touch::pressed()) {
         runTouchCal();
@@ -180,13 +197,14 @@ void begin()
 
 void text(const char *s, int x, int y, uint16_t fg, uint16_t bg, const lgfx::IFont *font, textdatum_t datum)
 {
-    lcd.setFont(font);
-    lcd.setTextColor(fg, bg);
-    lcd.setTextDatum(datum);
-    lcd.drawString(s, x, y);
+    auto &g = gfx();
+    g.setFont(font);
+    g.setTextColor(fg, bg);
+    g.setTextDatum(datum);
+    g.drawString(s, x, y);
 }
 
-void clearArea() { lcd.fillRect(0, AREA_Y, W, AREA_H, C_BG); }
+void clearArea() { gfx().fillRect(0, AREA_Y, W, AREA_H, C_BG); }
 
 void bar(const char *title, const char *clock, const Indicator *ind, int n)
 {
@@ -201,7 +219,7 @@ void bar(const char *title, const char *clock, const Indicator *ind, int n)
     strlcpy(g_barClock, clock, sizeof(g_barClock));
     g_barN = n;
     lcd.fillRect(0, 0, W, BAR_H, C_BAR);
-    text(title, 4, BAR_H / 2, C_TEXT, C_BAR, &fonts::Font2, middle_left);
+    chromeText(title, 4, BAR_H / 2, C_TEXT, C_BAR, &fonts::Font2, middle_left);
     int x = W - 2;
     for (int i = 0; i < n && i < 8; i++) {
         g_barColors[i] = ind[i].color;
@@ -213,10 +231,10 @@ void bar(const char *title, const char *clock, const Indicator *ind, int n)
         int w = lcd.textWidth(ind[i].label) + 6;
         x -= w;
         lcd.fillRoundRect(x, 3, w, 14, 3, ind[i].color);
-        text(ind[i].label, x + w / 2, BAR_H / 2, C_BG, ind[i].color, &fonts::Font0, middle_center);
+        chromeText(ind[i].label, x + w / 2, BAR_H / 2, C_BG, ind[i].color, &fonts::Font0, middle_center);
         x -= 3;
     }
-    text(clock, 110, BAR_H / 2, C_DIM, C_BAR, &fonts::Font2, middle_left);
+    chromeText(clock, 110, BAR_H / 2, C_DIM, C_BAR, &fonts::Font2, middle_left);
 }
 
 void tabs(const char *const *labels, int n, int active)
@@ -226,7 +244,7 @@ void tabs(const char *const *labels, int n, int active)
         uint16_t c = i == active ? C_ACCENT : C_BTN;
         lcd.fillRect(i * w, TAB_Y, w, TAB_H, C_BG);
         lcd.fillRoundRect(i * w + 2, TAB_Y + 3, w - 4, TAB_H - 5, 4, c);
-        text(labels[i], i * w + w / 2, TAB_Y + TAB_H / 2 + 1, C_TEXT, c, &fonts::Font2, middle_center);
+        chromeText(labels[i], i * w + w / 2, TAB_Y + TAB_H / 2 + 1, C_TEXT, c, &fonts::Font2, middle_center);
     }
 }
 
@@ -240,7 +258,7 @@ int tabAt(int16_t x, int16_t y, int n)
 
 void menu(const char *const *items, int n, int selected, const char *valueOfSelected)
 {
-    const int rowH = 22, x = 40, w = W - 80;
+    const int rowH = 20, x = 40, w = W - 80;
     const int h = n * rowH + 8, y = AREA_Y + (AREA_H - h) / 2;
     lcd.fillRoundRect(x, y, w, h, 6, C_BAR);
     lcd.drawRoundRect(x, y, w, h, 6, C_DIM);
@@ -248,9 +266,9 @@ void menu(const char *const *items, int n, int selected, const char *valueOfSele
         int ry = y + 4 + i * rowH;
         uint16_t bg = i == selected ? C_ACCENT : C_BAR;
         lcd.fillRect(x + 4, ry, w - 8, rowH - 2, bg);
-        text(items[i], x + 12, ry + rowH / 2, C_TEXT, bg, &fonts::Font2, middle_left);
+        chromeText(items[i], x + 12, ry + rowH / 2, C_TEXT, bg, &fonts::Font2, middle_left);
         if (i == selected && valueOfSelected) {
-            text(valueOfSelected, x + w - 12, ry + rowH / 2, C_TEXT, bg, &fonts::Font2, middle_right);
+            chromeText(valueOfSelected, x + w - 12, ry + rowH / 2, C_TEXT, bg, &fonts::Font2, middle_right);
         }
     }
 }

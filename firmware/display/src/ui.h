@@ -32,7 +32,8 @@ constexpr uint16_t C_NIXIE = rgb(255, 140, 40);  // neon orange
 constexpr uint16_t C_ACCENT = rgb(40, 120, 200);
 constexpr uint16_t C_BTN = rgb(45, 55, 75);
 
-lgfx::LovyanGFX &gfx();
+lgfx::LovyanGFX &gfx();  // the screen, or a sink while the menu holds it
+void hold(bool on);       // on: mode drawing is thrown away (the menu is over the content area)
 
 void begin(); // runs the touch calibration if the screen is held at boot
 void text(const char *s, int x, int y, uint16_t fg, uint16_t bg, const lgfx::IFont *font, textdatum_t datum);

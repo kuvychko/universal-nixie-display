@@ -245,7 +245,18 @@ void dekLight(Ctx &c) { dekSimple(c, dek::OP_LIGHT); }
 void dekDark(Ctx &c) { dekSimple(c, dek::OP_DARK); }
 void dekHome(Ctx &c) { dekSimple(c, dek::OP_HOME); }
 void dekStop(Ctx &c) { dekSimple(c, dek::OP_STOP); }
-void dekClear(Ctx &c) { dekSimple(c, dek::OP_CLEAR_FAULT); }
+// Clearing a fault is an operator action, not display content: allowed in PRESET too.
+void dekClear(Ctx &c)
+{
+    if (!needParams(c, 0, 0)) {
+        return;
+    }
+    if (app::remote()) {
+        report(dekc::command(dek::OP_CLEAR_FAULT));
+    } else {
+        app::clearFaults();
+    }
+}
 void dekExercise(Ctx &c) { dekSimple(c, dek::OP_EXERCISE); }
 
 // DEK:POS k[,SHORt|FWD|REV]
@@ -528,8 +539,13 @@ void nixPing(Ctx &c)
 
 void nixClear(Ctx &c)
 {
-    if (needParams(c, 0, 0)) {
-        nixSend(nix::OP_CLEAR_FAULT);
+    if (!needParams(c, 0, 0)) {
+        return;
+    }
+    if (app::remote()) {
+        nixReport(nixc::command(nix::OP_CLEAR_FAULT));
+    } else {
+        app::clearFaults();
     }
 }
 

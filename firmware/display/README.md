@@ -4,7 +4,8 @@ ESP32 firmware for the ESP32-2432S028R display board ("CYD"), the instrument's s
 decides what is displayed; the controllers own timing and hardware state
 ([architecture](../../docs/architecture.md#ownership)).
 
-**Version 0.2: builds, not yet run on the hardware.** New since 0.1:
+**Version 0.2: running in the assembled display (2026-11-28): clock, both controllers, RTC,
+menu and fault clearing checked; WWVB reception and the demos on the tubes not yet.** New since 0.1:
 * the TFT and touch;
 * the Nixie controller client and the DS3231 time;
 * WWVB sync through the Nixie controller;
@@ -55,9 +56,11 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 
 * **PRESET** (the default): the app owns the tubes.
   * It runs one mode. It switches the Nixie HV on, keeps the brightness, and lights the dekatron.
-  * It never clears a latched fault on either controller. A fault shows as a red indicator in the
-    status bar and in `NIX:STAT?` or `DEK:STAT?`; `DISP:MODE REMOTE` then `NIX:CLE` / `DEK:CLE`
-    clear it.
+  * It never clears a latched fault by itself. A fault shows as a red indicator in the status bar
+    and in `NIX:STAT?` or `DEK:STAT?`. To clear it, choose **Clear faults** in the menu (selected,
+    it names the latched faults), or send `NIX:CLE` / `DEK:CLE`; in PRESET both clear whichever
+    controller has a fault. The app then brings the tubes back, and a fault still present latches
+    again.
   * A refused `HV_ON` is retried every 3 s. A dark dekatron is lit again every 15 s, up to 5 tries
     per mode change.
   * Frames go out only when they change, at most 25 per second.
@@ -68,7 +71,8 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
     not trusted, red is a fault or no contact.
   * Touch a tab to change mode. This also takes the display back to PRESET.
 * **Encoder** (on the Nixie board, read from its status):
-  * Push opens the menu: the five modes, Brightness, Sync WWVB now, Close.
+  * Push opens the menu: the five modes, Brightness, Sync WWVB now, Clear faults, Close. While it
+    is open the mode keeps running on the tubes, but its drawing is held; it repaints on close.
   * Turn moves through it; push picks.
   * On Brightness, push then turn adjusts the duty in steps of 8 (8-255), and push again saves it.
   * With the menu closed, turning goes to the mode.
@@ -127,9 +131,9 @@ They are kept in NVS (namespace `und`) and survive power-off and reflashing.
 
 ### Touch and orientation
 
-The screen runs at rotation 1, the module's usual landscape way up. Which way up it sits in the
-enclosure is `_open_`. Touch uses a default mapping, nanovolt-divider's turned to match the
-rotation. To calibrate, hold the screen at power-up or send `DIAG:TOUC:CAL`, then tap the three
+The screen runs at rotation 3, landscape turned 180 degrees from the module's usual way, as it
+sits on the front plate (user, 2026-11-28). Touch uses nanovolt-divider's default mapping for the
+same rotation. To calibrate, hold the screen at power-up or send `DIAG:TOUC:CAL`, then tap the three
 crosses. `DIAG:TOUC?` reports the raw and mapped coordinates.
 
 ## Host interface (SCPI)
@@ -142,7 +146,7 @@ USB serial at 115200 baud, one program message per line. The parser is nanovolt-
 The spellings follow the drafts in [host_interface.md](../../docs/host_interface.md). Values out of
 range are sent on to the controller, which rejects them (`range`); nothing is clamped. Only a number
 that cannot fit its field at all is refused locally (-222). **Output commands** (`NIX:` and `DEK:`
-except `PING` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REMOTE`. In PRESET they get
+except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REMOTE`. In PRESET they get
 -221, `Settings conflict;display in PRESET mode`.
 
 | Command | Does |
@@ -162,7 +166,7 @@ except `PING` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REMOTE`. In 
 | `NIX:HV ON\|OFF` | `HV_ON` / `HV_OFF` |
 | `NIX:RAW "012345"[,points]` | `FRAME`, tube 1 first; `-` or a space is dark; points as a number (`0x` for hex), bit 2(t-1) left and 2(t-1)+1 right point of tube t |
 | `NIX:BRIG d`, `NIX:BRIG?` | REMOTE: `BRIGHTNESS` (0 or 8-255, judged by the controller). PRESET: the saved brightness, 8-255 |
-| `NIX:CLE`, `NIX:PING` | `CLEAR_FAULT`, `PING` |
+| `NIX:CLE`, `NIX:PING` | `CLEAR_FAULT`, `PING`. In PRESET, `NIX:CLE` and `DEK:CLE` clear both controllers (as the menu) |
 | `NIX:STAT?` | The decoded status block as `key=value` fields, named as on the controller's console |
 | `DEK:LIGHt`, `DEK:DARK`, `DEK:HOME`, `DEK:STOP`, `DEK:CLEar`, `DEK:EXERcise`, `DEK:PING` | As the ops |
 | `DEK:POSition k[,SHORt\|FWD\|REV]` | `MOVE_TO` |

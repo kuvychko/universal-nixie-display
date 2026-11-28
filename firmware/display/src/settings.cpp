@@ -10,7 +10,7 @@ namespace {
 constexpr const char *NVS_NS = "und";
 // The touch calibration maps into screen coordinates, so it belongs to one display rotation. The
 // key names the rotation: a calibration taken at another rotation is ignored (as nanovolt-divider).
-constexpr const char *TOUCH_KEY = "touch_r1";
+constexpr const char *TOUCH_KEY = "touch_r3";
 
 // Defaults. Times and the brightness are proposals, not measurements: README, "Settings".
 Settings g = {

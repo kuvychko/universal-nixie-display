@@ -50,4 +50,8 @@ bool wwvbSync();           // start a window now; false if no receiver or one is
 void wwvbCancel();
 WwvbInfo wwvbInfo();
 
+// Clears a latched fault on either controller (menu "Clear faults", NIX:CLE / DEK:CLE in PRESET).
+// A deliberate operator action: the app never does it by itself.
+void clearFaults();
+
 } // namespace app

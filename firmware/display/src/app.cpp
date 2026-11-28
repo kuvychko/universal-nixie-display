@@ -33,9 +33,9 @@ constexpr uint32_t BOOT_SYNC_DELAY_MS = 30000; // time unknown at boot: one wind
 const char *const PRESET_NAMES[P_COUNT] = {"CLOCK", "COLLATZ", "PRIMES", "KAPREKAR", "PI"};
 const char *const TAB_LABELS[P_COUNT] = {"Clock", "Collatz", "Primes", "Kaprekar", "Pi"};
 
-enum MenuItem { MI_BRIGHT = P_COUNT, MI_WWVB, MI_CLOSE, MI_COUNT };
+enum MenuItem { MI_BRIGHT = P_COUNT, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
 const char *const MENU_ITEMS[MI_COUNT] = {"Clock", "Collatz", "Primes", "Kaprekar", "Monte Carlo pi",
-                                          "Brightness", "Sync WWVB now", "Close"};
+                                          "Brightness", "Sync WWVB now", "Clear faults", "Close"};
 
 Mode *const MODES[P_COUNT] = {&clockMode(), &collatzMode(), &primesMode(), &kaprekarMode(), &piMode()};
 
@@ -95,6 +95,7 @@ void openMenu()
 {
     g_menuOpen = true;
     g_adjusting = false;
+    ui::hold(true); // the mode keeps running, but its drawing would land on the menu
     g_menuSel = g_remote ? (int)MI_CLOSE : (int)g_preset;
 }
 
@@ -105,14 +106,39 @@ void closeMenu()
     }
     g_menuOpen = false;
     g_adjusting = false;
-    g_needDraw = true;
+    ui::hold(false);
+    g_needDraw = true; // the mode repaints its whole area
+}
+
+// "nix sw12_low, dek vin", or "none".
+void faultText(char *b, size_t n)
+{
+    static const char *nf[] = {"none", "HV", "12V", "chain"};             // hv_over, sw12_low, chain
+    static const char *df[] = {"none", "vin", "EN", "HV", "strike", "index"}; // short: fits the menu row
+    nix::Status s;
+    dek::Status d;
+    int k = 0;
+    b[0] = 0;
+    if (nixc::lastStatus(&s) && s.fault) {
+        k += snprintf(b + k, n - k, "nix %s", s.fault < 4 ? nf[s.fault] : "?");
+    }
+    if (dekc::lastStatus(&d) && d.fault) {
+        snprintf(b + k, n - k, "%sdek %s", k ? ", " : "", d.fault < 6 ? df[d.fault] : "?");
+    }
+    if (!b[0]) {
+        snprintf(b, n, "none");
+    }
 }
 
 void drawMenu()
 {
-    char v[16];
-    snprintf(v, sizeof(v), g_adjusting ? "< %u >" : "%u", settings::get().brightness);
-    ui::menu(MENU_ITEMS, MI_COUNT, g_menuSel, g_menuSel == MI_BRIGHT ? v : nullptr);
+    char v[40];
+    if (g_menuSel == MI_CLEAR) {
+        faultText(v, sizeof(v));
+    } else {
+        snprintf(v, sizeof(v), g_adjusting ? "< %u >" : "%u", settings::get().brightness);
+    }
+    ui::menu(MENU_ITEMS, MI_COUNT, g_menuSel, g_menuSel == MI_BRIGHT || g_menuSel == MI_CLEAR ? v : nullptr);
 }
 
 void menuActivate(int item)
@@ -126,6 +152,9 @@ void menuActivate(int item)
             setBrightness(settings::get().brightness);
         }
         drawMenu();
+    } else if (item == MI_CLEAR) {
+        closeMenu();
+        clearFaults();
     } else if (item == MI_WWVB) {
         closeMenu();
         if (!wwvbSync()) {
@@ -522,6 +551,9 @@ void begin()
     g_preset = st.preset < P_COUNT ? (Preset)st.preset : P_CLOCK;
     g_w.lastSyncUtc = st.lastSyncUtc;
     g_want = nixc::blankFrame();
+    g_hvTryMs = millis() - HV_ON_RETRY_MS; // first tries at once, not one retry period after boot
+    g_brightTryMs = g_hvTryMs;
+    g_lightTryMs = millis() - LIGHT_RETRY_MS;
     enterMode();
 }
 
@@ -662,6 +694,7 @@ bool wwvbSync()
     if (g_menuOpen) {
         g_menuOpen = false;
         g_adjusting = false;
+        ui::hold(false);
     }
     report("nixie", nixc::command(nix::OP_HV_OFF));
     dek::Status d;
@@ -683,5 +716,22 @@ void wwvbCancel()
 }
 
 WwvbInfo wwvbInfo() { return g_w; }
+
+void clearFaults()
+{
+    nix::Status s;
+    dek::Status d;
+    if (nixc::readStatus(&s) && s.fault) {
+        report("nixie", nixc::command(nix::OP_CLEAR_FAULT));
+    }
+    if (dekc::readStatus(&d) && d.fault) {
+        report("dekatron", dekc::command(dek::OP_CLEAR_FAULT));
+    }
+    // PRESET brings the tubes back on the next pass; a fault that is still there latches again.
+    g_hvTryMs = millis() - HV_ON_RETRY_MS;
+    g_lightTries = 0;
+    g_lightTryMs = millis() - LIGHT_RETRY_MS;
+    g_sentValid = false;
+}
 
 } // namespace app
