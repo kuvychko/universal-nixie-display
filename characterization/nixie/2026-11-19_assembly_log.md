@@ -393,6 +393,7 @@ From here, rest the board on standoffs in its M3 holes, never on the tubes.
   R242, R251, R252, R261, R262 (12, 150k, 1206)
 - [ ] N1-N6: each with its leads trimmed with a good margin, standard spacer fitted, seated,
   orientation checked, leads soldered on side A, then trimmed to size there
+  - N6 fitted (user, 2026-11-27): bench tube 1 ([bench log](2026-11-21_tube_bench.md))
 - [ ] Flux cleaned around every lead ring
 
 **Gate 4 — bring-up step 6** (acceptance: every digit and point on every tube; dark start-up;
@@ -400,11 +401,19 @@ stable at full load)
 
 - [ ] Discharge checked; HV on
 - [ ] Every digit 0-9 lights fully at 175 V, and both points, on each tube, in the HV_MAP order
-  (IN-14 ignition ≤ 170 V): tube 1 ___ 2 ___ 3 ___ 4 ___ 5 ___ 6 ___
+  (IN-14 ignition ≤ 170 V): tube 1 ___ 2 ___ 3 ___ 4 ___ 5 ___ 6 ✓
+  - Tube 6 (2026-11-27, setpoint 170.7 V, ≈ 171.3 V on the meter at Gate 3): `tube 6 0`, then
+    1-9, L, R at ≈ 3 s each, `bl 255`: every digit and both points lit fully, in order (user);
+    firmware `hv` 173.5-174.5 V throughout, no fault. At boot (USB before 12 V) `chain=0` kept
+    `BL` locked until `blank` passed
 - [ ] Digit current: voltage across R210 with one digit lit ___ V. Design ≈ 30 V: 2.5 mA,
   (175 − 145) V / 12k; IN-14 ≤ 2.5 mA
-- [ ] Decimal points, confirming the bench value on tube 1:
-  - Voltage across R211 / R212 with the point alone ___ V, and with a digit lit ___ V
+  - N6 (bench tube 1), digit 0 alone, `bl 255`, 2026-11-27: **30.10 V across R260**, NIX_HV
+    (TP103, meter) **170.48 V**; firmware `hv` 174.3 V. Derived: 2.51 mA; maintaining
+    170.48 − 30.10 = **140.4 V** (bench: ≈ 143 V at 2.67 mA, from the lab supply's setting).
+    By I ≈ (V − 140.4) / 12k: 2.3 mA at ≈ 168 V, 2.0 mA at ≈ 164.4 V
+- [ ] Decimal points, confirming the bench value on bench tube 1 (fitted at N6, so R261 / R262):
+  - Voltage across R261 / R262 with the point alone ___ V, and with a digit lit ___ V
   - Same acceptance as the bench test (≤ 0.3 mA alone)
   - Dim beside a digit: noted (the shared anode resistor limits it)
   - If the value differs from the bench, change all twelve on side A

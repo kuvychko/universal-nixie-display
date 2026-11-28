@@ -10,7 +10,7 @@ board: anode through 12k (as R2n0) to +, cathodes to − in turn; decimal point 
 
 ## Readings (user, 2026-11-21)
 
-Tube 1 (N1).
+Tube 1 (bench numbering; fitted at position N6 on the board, 2026-11-27).
 
 | Quantity | Measured | Acceptance / design |
 |---|---|---|
