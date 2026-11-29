@@ -1,5 +1,5 @@
 ---
-description: A Nixie clock with a dekatron seconds hand, twelve mathematical demonstrations, knob and touch control, and a USB port for a computer.
+description: A Nixie clock with a dekatron seconds hand, thirteen mathematical demonstrations, knob and touch control, and a USB port for a computer.
 image: assets/og-display.jpg
 image_alt: "The finished display: six lit IN-14 Nixies and the A101 dekatron on top of a black printed enclosure, with a touchscreen and a knob on the front"
 ---
@@ -65,11 +65,11 @@ The display remembers its mode and settings through a power cut.
 
 ## Built in { #built-in }
 
-Beyond the clock, twelve mathematical demonstrations are built in. Each uses all three displays:
+Beyond the clock, thirteen mathematical demonstrations are built in. Each uses all three displays:
 the digits on the Nixies, a moving glow on the dekatron, and the picture and the explanation on
 the touchscreen. All of them run on the assembled display, under
 [display firmware](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/README.md)
-v0.4 (2026-11-29).
+v0.5 (2026-11-29).
 
 - **[Collatz hailstones](mathematics/collatz.md):** halve if even, triple and add one if odd.
 - **[Primes](mathematics/primes.md):** counting up, the primes lit on an Ulam spiral.
@@ -84,6 +84,8 @@ v0.4 (2026-11-29).
   triangle by remainders.
 - **[The simplex method](mathematics/simplex.md)** and **[simulated annealing](mathematics/simulated-annealing.md):**
   optimization, corner to corner and by a cooling random walk.
+- **[The travelling salesman](mathematics/travelling-salesman.md):** 2-opt against
+  Lin-Kernighan on the same cities (new in display firmware v0.5).
 
 Pictures, explanations and things to try: **[Mathematics in motion](mathematics/index.md)**.
 

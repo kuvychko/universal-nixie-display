@@ -7,7 +7,7 @@ image_alt: "The finished display: six lit IN-14 Nixies and the A101 dekatron on 
 # Mathematics in motion
 
 Turn the knob away from the clock and the display becomes a place to try out a mathematical
-idea. Each of its twelve built-in demonstrations uses all three displays at once:
+idea. Each of its thirteen built-in demonstrations uses all three displays at once:
 - the **Nixies** give the number itself;
 - the **dekatron**'s glow shows a size, a position or a moment, as a gauge, a moving spot or a spin;
 - the **touchscreen** draws the structure behind them: a plot, a pattern or the working of a step.
@@ -15,7 +15,7 @@ idea. Each of its twelve built-in demonstrations uses all three displays at once
 The knob changes what is being explored, and a touch switches some demonstrations to a second view.
 
 The pictures below are the touchscreen, **rendered on a PC from the display firmware's own
-drawing code** (v0.3, and v0.4 for the pendulum and optimization), not recordings of the instrument
+drawing code** (v0.3; v0.4 for the pendulum, the simplex method and annealing; v0.5 for the travelling salesman), not recordings of the instrument
 ([how](https://github.com/kuvychko/universal-nixie-display/tree/main/tools/tft_render)). Each
 page also says what the tubes show at that moment. Films of the instrument itself will follow.
 
@@ -86,9 +86,9 @@ page also says what the tubes show at that moment. Films of the instrument itsel
 
 ## Optimization
 
-Two demonstrations of finding the best answer, added in display firmware v0.4: one exact method
-that climbs from corner to corner, and one random search that is allowed to go the wrong way.
-Gradient descent and the travelling salesman are planned next.
+Demonstrations of finding the best answer. Display firmware v0.4 added one exact method that
+climbs from corner to corner and one random search that is allowed to go the wrong way. v0.5 adds
+the travelling salesman, two local searches racing on the same cities. Gradient descent is planned next.
 
 <div class="grid cards" markdown>
 
@@ -104,6 +104,12 @@ Gradient descent and the travelling salesman are planned next.
 
     Why does a search that sometimes goes uphill find the lowest point?
 
+-   ![The travelling salesman demonstration's touchscreen: fifty cities on two maps, a 2-opt tour in orange and a Lin-Kernighan tour in blue](../assets/demos/tsp.png){ .tft }
+
+    **[The travelling salesman](travelling-salesman.md)**
+
+    What does a better search for the shortest round trip cost, and when is it worth it?
+
 </div>
 
 ## Trying them on the display
@@ -117,8 +123,8 @@ buttons on the touchscreen step through the modes, too. In a demonstration:
 All the controls are on [The clock & display](../display.md#controls).
 
 !!! info "What has been shown"
-    All twelve demonstrations run on the assembled display under
+    All thirteen demonstrations run on the assembled display under
     [display firmware](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/README.md)
-    v0.4 (2026-11-29). Each page gives the facts the firmware's documentation and sources
+    v0.5 (2026-11-29). Each page gives the facts the firmware's documentation and sources
     support. The mathematical statements are labelled where they go beyond what a finite run can
     show.

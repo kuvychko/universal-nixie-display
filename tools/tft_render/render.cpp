@@ -101,6 +101,9 @@ std::vector<Scenario> scenarios()
     s.push_back({"anneal", annealMode, 3, {}, 0, 7500, 80, 7000});
     s.push_back({"anneal-quench", annealMode, 0, {enc(0, -1)}, 0, 6500, 80, 6200, "anneal"});
     s.push_back({"anneal-hot", annealMode, 3, {enc(0, 2)}, 0, 7500, 80, 7000, "anneal"});
+    // 50 cities at x2: 2-opt done in about 1 s, LK in about 10 s; then 200 cities at x4.
+    s.push_back({"tsp", tspMode, 3, {}, 0, 7500, 80, 7000});
+    s.push_back({"tsp-200", tspMode, 4, {enc(0, 4)}, 0, 7500, 80, 7000});
     return s;
 }
 

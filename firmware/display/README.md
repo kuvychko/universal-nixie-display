@@ -4,6 +4,10 @@ ESP32 firmware for the ESP32-2432S028R display board ("CYD"), the instrument's s
 decides what is displayed; the controllers own timing and hardware state
 ([architecture](../../docs/architecture.md#ownership)).
 
+**Version 0.5 (2026-11-29): running in the assembled display.** New since 0.4:
+* a third optimization mode, Travelling salesman: 2-opt and Lin-Kernighan on the same cities, side
+  by side, with the same work budget (knob: 10-200 cities).
+
 **Version 0.4 (2026-11-29): running in the assembled display. Simplex, Annealing and Pendulum
 ran over SCPI with no I2C errors (with the digits of pi between them, which need the heap the new
 modes free); the modes checked by the user on the display.** New since 0.3:
@@ -98,7 +102,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
     or 60 min.
   * **Speed:** a long push (held 0.6 s), or Speed in the menu, opens the speed screen; turn (or
     `-`/`+`) changes it, a push or tap closes it. Collatz, Kaprekar, Bases, Logistic, the two
-    pendulums, Simplex and Annealing run at x1/4, x1/2, x1, x2, x4 or x8 (the pendulums in slow
+    pendulums, Simplex, Annealing and Travelling salesman run at x1/4, x1/2, x1, x2, x4 or x8 (the pendulums in slow
     motion or fast); Digits, pi and Primes set the same rate their knob does. Kept for each mode in NVS; the clock has none
     (a long push there opens the menu). Nixie frames stay at most 25/s however fast a mode runs.
   * With the menu closed, turning goes to the mode.
@@ -135,6 +139,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 | Bases | Stars: the newest digits of 1/n. Pascal: row and count of nonzero entries (`85.086`) | Stars: moves to each digit's cathode (base b uses cathodes 0 to b−1). Pascal: gauge of the share of nonzero entries in the row being drawn | Stars: the digits of 1/n in base b joined in order on a circle of b points, the part before the repeat dim, the cycle orange and replayed in white; the expansion (`0.(142857)`) and why it ends or repeats; n runs 2-19. Pascal: Pascal's triangle mod b ending on a row with no zero mod b, so the pattern is complete (128 rows for 2, 4, 6, 8, 10; 125 for 5; 98 for 7; 81 for 3 and 9), scaled to the same height, 0 black and each remainder its own colour; prime, prime power or composite | Turn: base 2-10. Stars: touch the circle for the next n, the panel for Pascal. Pascal: touch for stars |
 | Simplex method | Tubes 1-2 the pivot, tubes 3-6 the objective z, with the point placed for the problem's scale (`05 64.15`, `07 0125`) | Gauge of z against the optimum; one spin at the optimum, four when unbounded | Six problems, maximise c·x with A x ≤ b, x ≥ 0, b ≥ 0 (so the walk starts at the origin): plain (2 pivots), a long walk up a chain of uneven edges (5), degenerate (three lines meet at a corner on the way: the third of 4 pivots changes the basis, not the point), the Klee-Minty cube (all 8 corners, 7 pivots), a 3-variable polytope (3), unbounded (after 2). Two variables: the feasible polygon, every constraint's line faint, c, the level line c·x = z through the point, the path. Three: a parallel projection with height = z and each axis scaled to its range; before each pivot the view turns about the vertical so the next edge lies across the picture. The panel: pivot, entering and leaving variables, z, x, optimal / degenerate / unbounded | Turn: the problem. Touch: pause; while paused, a touch steps one pivot, a touch on the header resumes |
 | Annealing | T on tubes 1-3 (`.300` to `.001`), E on tubes 4-6 (`.482`) | Gauge of T on a log scale: full at 0.3, empty at 0.001 | A random landscape (a weak bowl, eight Gaussian wells, two hills; E normalised to 0-1) as a heat map with ten contour bands. The walker starts outside the deepest well's basin. Metropolis: downhill always, uphill with probability exp(−ΔE/T); from 40 % of the schedule, every 5 %, back to the best point seen if the walker is somewhere worse (a blue jump); at the end 200 downhill-only steps from where it is. The trail, the latest rejected proposal in red, the best so far as a green cross; at the end the true minimum ringed and "found the global min", "frozen in a local min" or "too hot: never settled", judged by where the walker ends. T (log) and the spread of E against time; acceptance over the last 100 proposals, uphill moves taken, returns to the best point | Turn: the regime, on the same landscape and start: quench (T 0.01 to 0.001 in 1 s), good (0.3 to 0.001 in 10 s, the default), slow (0.3 to 0.001 in 30 s), too hot (0.3 to 0.2 in 10 s). Touch: a new landscape; a new one also follows 6 s after the end |
+| Travelling salesman | The 2-opt tour's length on tubes 1-3, LK's on tubes 4-6, three figures each in widths of the map (`6.235.87`) | Gauge of how much longer the 2-opt tour is than LK's, 1 % per cathode (empty while LK's is the longer); one spin when both are done | N random cities and one random tour, solved twice side by side: 2-opt on the left (the first improving segment reversal from each city), Lin-Kernighan on the right (Johnson and McGeoch's form: chains of up to 50 flips, 5 candidates at the first two levels, 1 deeper). Both use each city's 8 nearest neighbours and a queue of cities to look at, and get the same work budget, 0.016 N units a ms at x1 (a unit: one distance, or one pair of cities swapped). A search runs at once and is then paid for from the budget; its move appears when paid. For 0.4 s after a move, the edges it removed are drawn dark red and those it added green. While a search costing more than 200 units is paid for, the city it starts from is ringed in yellow and a yellow bar under the map fills; on the LK side its trial chains are replayed in yellow, in step with the payment. Under each map: the length, moves, work, and "last k-opt" (LK) or "local opt" when no move improves; at the end the 2-opt tour's excess over LK's | Turn: N = 10, 20, 30, 50, 75, 100, 150 or 200 (the same seed, so the same cities and more of them). Touch: new cities; new ones also follow 6 s after both are done |
 
 * **Dekatron effects in the modes.** GAUGE, EYE and WEDGE are streamed: they are sent only when the
   value changes, at most 20 times a second. SPIN is one-shot, and is skipped while a spin is still
@@ -160,6 +165,27 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
   without the returns to the best point, 22. Judged by the best point seen instead, too hot
   succeeded 30 times out of 30 (a hot random walk that remembers is a random search), which is
   why the end point is judged.
+* **Travelling salesman:** a Python model of the mode (2026-11-29; 30 random sets of cities for
+  each N, the reference the best of a chained LK run with N to 4N double-bridge kicks) found, on
+  average:
+
+  | N | 10 | 20 | 50 | 100 | 200 |
+  |---|---|---|---|---|---|
+  | 2-opt above the reference | 0.6 % | 2.2 % | 5.3 % | 6.7 % | 8.6 % |
+  | LK above the reference | 0.0 % | 0.2 % | 0.7 % | 1.0 % | 1.2 % |
+  | 2-opt's work (units) | 170 | 460 | 1.8 k | 4.9 k | 14.8 k |
+  | LK's work (units) | 900 | 3.1 k | 15.5 k | 40 k | 103 k |
+  | LK when 2-opt is done | 6.5 % | 15 % | 22 % | 24 % | 26 % |
+
+  So 2-opt finishes first, and LK is behind at that moment; it spends 5-9 times the work and ends
+  shorter. In the model LK found the optimum (Held-Karp) for 59 of 60 sets of 10 and 12 cities,
+  2-opt for 43. The firmware's own code, compiled on the PC: on a 6 × 6 grid from 20 random tours
+  LK found the optimum 18 times and 2-opt twice; on 40 points on a circle both found it every
+  time; over 30 sets for each N the 2-opt tour ended 5.5-6.8 % longer than LK's for N ≥ 50; every
+  tour stayed a valid permutation, and the running length agreed with a recount to 7×10⁻⁶. One
+  LK search from one city can cost up to about 15,000 units at N = 200 (seconds at x1): that is
+  the time the replay of its trial chains fills, using at most 900 of the 2,048 events kept per
+  search on the PC.
 * **The spigots** compute 10,000 digits live, in integer arithmetic. π uses Rabinowitz and Wagon's
   algorithm in Dik Winter's form: four digits a pass, 35,028 terms (140 kB on the heap in 16 kB
   blocks, freed on leaving the mode). e uses the mixed-radix spigot with 3,300 places. Checked

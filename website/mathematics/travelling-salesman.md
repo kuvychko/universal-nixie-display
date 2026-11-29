@@ -1,0 +1,162 @@
+---
+description: The travelling salesman, solved twice on the same cities with the same work budget. 2-opt finishes first; Lin-Kernighan, behind at that moment, goes on to a shorter tour.
+image: assets/demos/tsp.png
+image_alt: "The travelling salesman demonstration's touchscreen: fifty cities on two maps, an orange 2-opt tour on the left and a blue Lin-Kernighan tour on the right, the 2-opt tour 6.1 % longer"
+---
+
+# The travelling salesman
+
+**What is the shortest round trip through a set of cities, and what does a better search for it
+cost?**
+
+<figure class="tft">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="../../assets/demos/tsp.png">
+<img src="../../assets/demos/tsp.gif" alt="The travelling salesman demonstration's touchscreen, animated, with 50 cities: both maps start from the same tangled random tour, 28.5 long. On the left, 2-opt untangles the tour one crossing at a time. On the right, Lin-Kernighan's search is replayed while its work is paid for: a yellow ring on the city it starts from, yellow trial edges growing and shrinking, and a bar filling under the map; then its first move rewires much of the tour at once, red lines for the edges it removed and green for those it added. 2-opt stops first at 6.229 after 82 moves, while Lin-Kernighan is still longer; Lin-Kernighan goes on and ends at 5.870 after 19 moves, and the left panel reads +6.1 %" width="320" height="240">
+</picture>
+<figcaption>Fifty cities, shown at twice the normal speed. 2-opt (left) is done first, at 6.229.
+At that moment Lin-Kernighan (right) is still above 7, but it goes on to 5.870. At the end the Nixies
+show <code>6.235.87</code>, and the dekatron gauge stands at 6 of 10 cathodes (the 2-opt tour is
+6.1 % longer). The touchscreen, rendered on a PC from display firmware v0.5's own drawing code;
+not a recording.</figcaption>
+</figure>
+
+## Try it on the display
+
+- Choose **Travelling salesman** in the menu. It scatters cities at random and joins them in a
+  random order. That tangled tour is where both methods start.
+- Turn the knob to set the **number of cities**: 10, 20, 30, 50, 75, 100, 150 or 200. The cities
+  stay the same and are added to or taken away, and both methods start again.
+- Touch the screen for new cities. New ones also follow six seconds after both methods are done.
+- A long push sets the speed, from a quarter to eight times normal. Both methods always get the
+  same work.
+
+## What you are seeing
+
+- **Nixies:** the length of the 2-opt tour on tubes 1-3 and of the Lin-Kernighan tour on tubes
+  4-6, three figures each. A length is measured in widths of the map, so `6.23` is a little over
+  six widths.
+- **Dekatron:** a gauge of how much longer the 2-opt tour is than Lin-Kernighan's, one cathode
+  per percent. It stays empty while Lin-Kernighan's tour is the longer one, and it spins once when
+  both methods are done.
+- **Touchscreen:** the same cities on two maps, 2-opt in orange on the left and Lin-Kernighan in
+  blue on the right. When a method makes a move, the edges it removed flash dark red and the edges
+  it added flash green. A move appears only once its work has been paid for (see below). While
+  Lin-Kernighan pays for a long search, the search is replayed on its map: the city it starts
+  from is ringed in yellow, and the chain of edges it is trying at that point is drawn in yellow,
+  growing as the chain goes deeper and shrinking as it backs off. Under each map:
+  - the tour's length and the moves made so far;
+  - the work spent (see below);
+  - for Lin-Kernighan, the size of its last move ("last 5-opt"), and "local opt" once neither
+    method can improve its tour;
+  - for a long search, a thin yellow bar: how much of its cost has been paid.
+
+  When both are done, the left panel shows how much longer the 2-opt tour is.
+
+## The mathematics
+
+A salesman must visit every city once and return home. Which order makes the trip shortest? For
+n cities there are (n − 1)!/2 different round trips. With 10 cities that is 181,440, which a
+computer can check one by one. With 50 it is a number with 63 digits. The problem is
+**NP-hard**: no method is known that finds the shortest tour, for every set of cities, in a time
+that grows only as a power of n. Most people who work on it doubt that one exists.
+
+What works in practice is **local search**: start with any tour and keep making small changes
+that shorten it, until no change of that kind helps. The result is a **local optimum**. Which
+changes are allowed decides how fast the search is and how good its local optimum is.
+
+### 2-opt: undo a crossing
+
+Remove two edges of the tour. This leaves two paths, and there is one other way to join them back
+into a single round trip, which is to reverse one of the paths. If the new pair of edges is
+shorter than the old pair, keep the change. When two edges cross, this move always uncrosses
+them, so a 2-opt tour never crosses itself.
+
+The display tries each city in turn and makes the first improving 2-opt move it finds there.
+2-opt is fast and simple, but it can get stuck: often no single exchange of two edges helps,
+while an exchange of three or four edges at once would.
+
+### Lin-Kernighan: a chain of exchanges
+
+Shen Lin and Brian Kernighan (1973) let the number of edges exchanged grow as long as it pays.
+Remove one edge of the tour, and the tour becomes a path with a loose end. Join the loose end to a
+nearby city, then break the edge at that city that leaves a path again, so there is a new loose
+end. Repeat this while the total so far still shows a gain. At each step, note how long the tour
+would be if the loose end were joined back to the start. Then keep the chain up to its best point,
+which may exchange 3, 5 or 20 edges at once (a **k-opt move**), and undo the rest.
+
+Each step of the chain is itself a 2-opt reversal. Lin-Kernighan is therefore not a different kind
+of move from 2-opt. It is a search over sequences of 2-opt moves in which each step need not
+improve the tour, as long as the whole chain does. On a random tour, its first move often rewires
+much of the tour at once: in the clip above it is a 39-opt move.
+
+### Equal work, unequal results
+
+Both sides get the same budget of **work**, counted as one unit for each distance computed and
+one for each pair of cities swapped when a path is reversed. A Lin-Kernighan search can try many
+chains and throw them away, so it costs more. The display runs each search at once, then pays
+for it out of that side's budget, and shows the move only when the bill is paid. One search from
+one city can cost thousands of units, which at normal speed takes seconds to pay. That is the
+pause you see on the right, and the replay shows what the search was doing.
+
+In a model of this demonstration run on a PC, with 30 random sets of cities for each size, the
+tours ended this far above the best tour found by a much longer search:
+
+| Cities | 10 | 20 | 50 | 100 | 200 |
+|---|---|---|---|---|---|
+| 2-opt | 0.6 % | 2.2 % | 5.3 % | 6.7 % | 8.6 % |
+| Lin-Kernighan | 0.0 % | 0.2 % | 0.7 % | 1.0 % | 1.2 % |
+| Lin-Kernighan's work, as a multiple of 2-opt's | 5 | 7 | 9 | 8 | 7 |
+| Lin-Kernighan at the moment 2-opt is done | 6.5 % | 15 % | 22 % | 24 % | 26 % |
+
+So with an equal budget 2-opt finishes first, and at that moment it is ahead: Lin-Kernighan is
+still about a quarter above the best tour. Given five to nine times the work, Lin-Kernighan goes on
+to a tour within about 1 % of the best. Which method is better depends on whether you have the
+time.
+
+<figure class="tft">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="../../assets/demos/tsp-200.png">
+<img src="../../assets/demos/tsp-200.gif" alt="The travelling salesman demonstration's touchscreen, animated, with 200 cities: both maps start from the same dense random tangle. 2-opt on the left makes hundreds of small moves and is done at 11.583 after 435 moves; Lin-Kernighan on the right makes 61 larger moves and ends at 10.748; the left panel reads +7.8 %" width="320" height="240">
+</picture>
+<figcaption>Two hundred cities, shown at four times the normal speed. 2-opt ends at 11.583 after
+435 moves and Lin-Kernighan at 10.748 after 61, so the 2-opt tour is 7.8 % longer. The Nixies end
+on <code>11.610.7</code>. Rendered on a PC from display firmware v0.5's own drawing code; not a
+recording.</figcaption>
+</figure>
+
+!!! note "One run is not a statistic"
+    With 10 cities the two methods often find the same tour. Lin-Kernighan found the shortest
+    possible tour for 59 of 60 sets of 10 and 12 cities in the model, and 2-opt for 43. With more
+    cities the gap grows, but each set of cities is different, so try several.
+
+## Things to explore
+
+- Start with 10 cities. The two tours are often identical, and the dekatron stays dark. Then turn
+  up to 200.
+- Watch the first moves on the right. Lin-Kernighan's first search on a tangled tour is long:
+  the replay shows it trying chain after chain, and then one move exchanges dozens of edges at
+  once.
+- Watch the dekatron: it fills while the 2-opt tour is the longer one. With 50 cities it usually
+  stays dark until Lin-Kernighan overtakes. With 200 the lead can change hands a few times early
+  on.
+- Compare the move counts at the end. 2-opt makes many small moves and Lin-Kernighan a few large
+  ones.
+
+## Under the hood
+
+The cities are uniform at random in the unit square, from one random seed, so changing their
+number keeps the same cities. Each city has a list of its 8 nearest neighbours, and both methods
+look only at those. Each method keeps a queue of cities to search from. A city leaves the queue
+when nothing improves from it, and the ends of every edge a move changes go back on (Bentley's
+"don't-look bits"). The tour is held as an array, and a reversal turns round whichever side of the
+tour is shorter.
+
+Lin-Kernighan follows the form described by David Johnson and Lyle McGeoch. The first two steps
+of a chain try up to 5 candidates each, and deeper steps only the most promising one, up to 50
+steps. An edge that the chain has added is never removed again. Each side gets 0.016 × (number
+of cities) units of work per millisecond at normal speed, so a run takes about as long for any
+number of cities. The firmware's own code was also compiled on a PC and checked: on a 6 × 6 grid
+of cities, from 20 random starting tours, Lin-Kernighan found the shortest tour 18 times and
+2-opt twice; on 40 cities round a circle, both always found it. Source:
+[`modes/tsp.cpp`](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/src/modes/tsp.cpp).

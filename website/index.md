@@ -59,7 +59,7 @@ in; four of them:
 </div>
 
 *Touchscreen images rendered on a PC from the display firmware's own drawing code, not
-recordings. [All twelve demonstrations](mathematics/index.md).*
+recordings. [All thirteen demonstrations](mathematics/index.md).*
 
 ## Three displays in one instrument
 
@@ -94,7 +94,7 @@ photographs of every stage, and links to the open hardware, firmware and measure
 !!! info "Status"
     The display is assembled and running (2026-11-28): both controller boards (fabrication
     sponsored by [PCBWay](about.md#acknowledgements)), the six IN-14s, the A101 and the ESP32
-    touchscreen, in the printed enclosure. It runs a clock and twelve demonstrations, controlled by
+    touchscreen, in the printed enclosure. It runs a clock and thirteen demonstrations, controlled by
     the knob, the touchscreen or a computer over USB. Still to come: a first WWVB time signal
     reception, the remaining checks of the enclosure wiring, and a build guide. The design is
     open: [source on GitHub](https://github.com/kuvychko/universal-nixie-display).
