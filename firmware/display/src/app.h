@@ -18,7 +18,7 @@ namespace app {
 
 enum Preset : uint8_t {
     P_CLOCK = 0, P_COLLATZ, P_PRIMES, P_KAPREKAR, P_PI, P_LOGISTIC, P_DIGITS_PI, P_DIGITS_E, P_PENDULUM,
-    P_DOUBLE_PENDULUM, P_BASES, P_COUNT
+    P_DOUBLE_PENDULUM, P_BASES, P_SIMPLEX, P_ANNEAL, P_COUNT
 };
 
 // The A101 as mounted (user, 2026-11-28): cathode 0 at about 12:30 on the ring seen from the front

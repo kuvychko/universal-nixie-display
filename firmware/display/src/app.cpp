@@ -38,10 +38,12 @@ constexpr uint8_t AWAKE_BACKLIGHT = 200;      // as ui::begin
 constexpr uint32_t EXERCISE_READY_LIMIT_MS = 120000; // asleep: give the strike and home this long
 
 const char *const PRESET_NAMES[P_COUNT] = {"CLOCK",    "COLLATZ", "PRIMES", "KAPREKAR", "PI",
-                                           "LOGISTIC", "DIGPI",   "DIGE",   "PENDULUM", "DPENDULUM", "BASES"};
+                                           "LOGISTIC", "DIGPI",   "DIGE",   "PENDULUM", "DPENDULUM", "BASES",
+                                           "SIMPLEX",  "ANNEAL"};
 const char *const MODE_ITEMS[P_COUNT + 1] = {"Clock",        "Collatz",      "Primes",       "Kaprekar",
                                              "Monte Carlo pi", "Logistic map", "Digits of pi", "Digits of e",
-                                             "Pendulum",     "Double pendulum", "Bases",        "Back"};
+                                             "Pendulum",     "Double pendulum", "Bases",        "Simplex method",
+                                             "Annealing",    "Back"};
 const char *const BAR_LABELS[5] = {"-", "<", "Menu", ">", "+"};
 
 enum MenuItem { MI_MODE = 0, MI_SPEED, MI_BRIGHT, MI_SLEEP, MI_NIGHT, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
@@ -53,7 +55,8 @@ constexpr int NSLEEP = sizeof(SLEEP_CHOICES);
 
 Mode *const MODES[P_COUNT] = {&clockMode(),    &collatzMode(),  &primesMode(),   &kaprekarMode(),
                               &piMode(),       &logisticMode(), &digitsPiMode(), &digitsEMode(),
-                              &pendulumMode(), &doublePendulumMode(), &basesMode()};
+                              &pendulumMode(), &doublePendulumMode(), &basesMode(),
+                              &simplexMode(),  &annealMode()};
 
 bool g_remote = false;
 Preset g_preset = P_CLOCK;
@@ -1135,11 +1138,11 @@ const char *presetName(Preset p) { return p < P_COUNT ? PRESET_NAMES[p] : "?"; }
 bool presetByName(const char *s, Preset &p)
 {
     // SCPI keyword forms, long or short: CLOCk, COLLatz, PRIMes, KAPRekar, PI, LOGistic, DIGPi, DIGE,
-    // PENDulum, DPENdulum, BASes.
+    // PENDulum, DPENdulum, BASes, SIMPlex, ANNeal.
     static const char *const forms[P_COUNT][2] = {
         {"CLOCK", "CLOC"},    {"COLLATZ", "COLL"}, {"PRIMES", "PRIM"}, {"KAPREKAR", "KAPR"}, {"PI", "PI"},
         {"LOGISTIC", "LOG"},  {"DIGPI", "DIGP"},   {"DIGE", "DIGE"},   {"PENDULUM", "PEND"}, {"DPENDULUM", "DPEN"},
-        {"BASES", "BAS"}};
+        {"BASES", "BAS"},     {"SIMPLEX", "SIMP"}, {"ANNEAL", "ANN"}};
     for (int i = 0; i < P_COUNT; i++) {
         if (!strcasecmp(s, forms[i][0]) || !strcasecmp(s, forms[i][1])) {
             p = (Preset)i;

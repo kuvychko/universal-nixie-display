@@ -88,6 +88,8 @@ nav:
       - Pendulum: mathematics/pendulum.md
       - Double pendulum: mathematics/double-pendulum.md
       - Number bases: mathematics/number-bases.md
+      - The simplex method: mathematics/simplex.md
+      - Simulated annealing: mathematics/simulated-annealing.md
   - How the tubes work:
       - How a dekatron counts: how-it-works/dekatron.md
       - How a Nixie shows a digit: how-it-works/nixie.md

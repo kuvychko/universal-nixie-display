@@ -51,3 +51,5 @@ Mode &digitsEMode();
 Mode &pendulumMode();
 Mode &doublePendulumMode();
 Mode &basesMode();
+Mode &simplexMode();
+Mode &annealMode();

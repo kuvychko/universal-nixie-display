@@ -26,8 +26,9 @@ demonstrations (Collatz, primes, Kaprekar's routine in bases 2-10, Monte Carlo Ï
 map, the digits of Ï€ and e, a pendulum, a double pendulum and number bases), each using the
 Nixies, the dekatron and the screen together. Knob and touch control, a speed setting per mode,
 sleep when idle, dark night hours, and [SCPI commands](docs/host_interface.md) over USB. WWVB
-reception is wired but not yet demonstrated. Each demonstration, with its mathematics and what
-to try: [Mathematics in motion](https://kuvychko.github.io/universal-nixie-display/mathematics/).
+reception is wired but not yet demonstrated. Display firmware v0.4 adds two optimization
+demonstrations, the simplex method and simulated annealing, not yet run on the display. Each
+demonstration, with its mathematics and what to try: [Mathematics in motion](https://kuvychko.github.io/universal-nixie-display/mathematics/).
 
 <img src="website/assets/display-open-front.jpg" alt="The display open, from the front: the touchscreen and knob in the front panel, the dekatron controller board on the base plate behind them, and the top panel stood on its edge at the back with the Nixie board on its underside, the harness tied in bundles between them" height="300"> <img src="website/assets/nixie-board-tubes-lit.jpg" alt="The Nixie board on the bench before it went into the enclosure, the six IN-14s lit showing 1 2 3 4 5 6" height="300">
 

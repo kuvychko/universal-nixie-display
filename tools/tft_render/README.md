@@ -32,7 +32,8 @@ Name scenarios after the output folder to run only those, for example
 * **Time is simulated.** The loop runs a pass every 5 ms of simulated time, as the app does
   (`app.cpp`: `enter()`, then `clearArea()` and `draw()`, then `tick()` on every pass). The
   results are therefore the same on every run. A seeded generator stands in for `esp_random()`
-  (Monte Carlo π).
+  (Monte Carlo π, Annealing), seeded from the scenario's name, or from another scenario's
+  (`seedAs`) so that two clips share a random landscape (`anneal` and `anneal-quench`).
 * **Host stand-ins** (`host.cpp`, `shim/`):
   * `ui::` draws into the sprite. `text()`, `clearArea()`, `bar()` and `buttons()` are copies of
     `ui.cpp`. The status bar shows what the assembled display shows: NIX, DEK and RTC green, and

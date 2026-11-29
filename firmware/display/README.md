@@ -4,6 +4,10 @@ ESP32 firmware for the ESP32-2432S028R display board ("CYD"), the instrument's s
 decides what is displayed; the controllers own timing and hardware state
 ([architecture](../../docs/architecture.md#ownership)).
 
+**Version 0.4 (in progress, 2026-11-29): two optimization modes, Simplex and Annealing. Both
+build and run in the [TFT renderer](../../tools/tft_render/README.md) on the PC; not yet run on the
+display.**
+
 **Version 0.3 (2026-11-28): running in the assembled display. All eleven modes ran over SCPI with no
 I2C errors; sleep and wake checked over SCPI; touch and the modes checked by the user on the
 display. WWVB reception not yet.** New since 0.2:
@@ -83,15 +87,15 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 * **Encoder** (on the Nixie board, read from its status):
   * Push opens the menu, on release: Mode, Speed, Brightness, Sleep after, Night dark, Sync WWVB
     now, Clear faults, Close. **Mode**
-    opens the list of the eleven modes, with Back at the end. While the menu is open the mode keeps
+    opens the list of the thirteen modes, with Back at the end. While the menu is open the mode keeps
     running on the tubes, but its drawing is held; it repaints on close.
   * Turn moves through it; push picks. On the screen, a tap on a row picks it.
   * On Brightness or Sleep after, push (or tap) and then turn (or `-`/`+`) adjusts the value, and
     a second push saves it. Brightness goes in steps of 8 (8-255); Sleep after is never, 5, 15, 30
     or 60 min.
   * **Speed:** a long push (held 0.6 s), or Speed in the menu, opens the speed screen; turn (or
-    `-`/`+`) changes it, a push or tap closes it. Collatz, Kaprekar, Bases, Logistic and the two
-    pendulums run at x1/4, x1/2, x1, x2, x4 or x8 (the pendulums in slow motion or fast); Digits,
+    `-`/`+`) changes it, a push or tap closes it. Collatz, Kaprekar, Bases, Logistic, the two
+    pendulums, Simplex and Annealing run at x1/4, x1/2, x1, x2, x4 or x8 (the pendulums in slow motion or fast); Digits,
     pi and Primes set the same rate their knob does. Kept for each mode in NVS; the clock has none
     (a long push there opens the menu). Nixie frames stay at most 25/s however fast a mode runs.
   * With the menu closed, turning goes to the mode.
@@ -126,6 +130,8 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 | Pendulum | L in m on tubes 1-3, T in s on tubes 4-6 (`1.00 2.01`) | A narrow wedge streamed at the bob's angle, 90° either way of the true bottom (3 o'clock to 9 o'clock), period T = 2π√(L/g). A whole-cathode SWING cannot centre on the bottom, which falls between cathodes 4 and 5 | The pendulum and its phase portrait, from the same clock as the tube | Turn: L, 0.10-10.0 m |
 | Double pendulum | The two arm angles in degrees, 0-359 | Narrow wedge (0.8 cathode) pointing where the lower arm points, streamed | Both arms and the lower bob's trail, a ghost started 0.0006° away, time, energy drift (`E drift`: the integrator's error, since energy is conserved), a bar of kinetic against potential energy, "diverged: t s" | Turn: start angle 30-179° (steps of 1); touch the picture: restart |
 | Bases | Stars: the newest digits of 1/n. Pascal: row and count of nonzero entries (`85.086`) | Stars: moves to each digit's cathode (base b uses cathodes 0 to b−1). Pascal: gauge of the share of nonzero entries in the row being drawn | Stars: the digits of 1/n in base b joined in order on a circle of b points, the part before the repeat dim, the cycle orange and replayed in white; the expansion (`0.(142857)`) and why it ends or repeats; n runs 2-19. Pascal: Pascal's triangle mod b ending on a row with no zero mod b, so the pattern is complete (128 rows for 2, 4, 6, 8, 10; 125 for 5; 98 for 7; 81 for 3 and 9), scaled to the same height, 0 black and each remainder its own colour; prime, prime power or composite | Turn: base 2-10. Stars: touch the circle for the next n, the panel for Pascal. Pascal: touch for stars |
+| Simplex method | Tubes 1-2 the pivot, tubes 3-6 the objective z, with the point placed for the problem's scale (`05 64.15`, `07 0125`) | Gauge of z against the optimum; one spin at the optimum, four when unbounded | Six problems, maximise c·x with A x ≤ b, x ≥ 0, b ≥ 0 (so the walk starts at the origin): plain (2 pivots), a long walk up a chain of uneven edges (5), degenerate (three lines meet at a corner on the way: the third of 4 pivots changes the basis, not the point), the Klee-Minty cube (all 8 corners, 7 pivots), a 3-variable polytope (3), unbounded (after 2). Two variables: the feasible polygon, every constraint's line faint, c, the level line c·x = z through the point, the path. Three: a parallel projection with height = z and each axis scaled to its range; before each pivot the view turns about the vertical so the next edge lies across the picture. The panel: pivot, entering and leaving variables, z, x, optimal / degenerate / unbounded | Turn: the problem. Touch: pause; while paused, a touch steps one pivot, a touch on the header resumes |
+| Annealing | T on tubes 1-3 (`.300` to `.001`), E on tubes 4-6 (`.482`) | Gauge of T on a log scale: full at 0.3, empty at 0.001 | A random landscape (a weak bowl, eight Gaussian wells, two hills; E normalised to 0-1) as a heat map with ten contour bands. The walker starts outside the deepest well's basin. Metropolis: downhill always, uphill with probability exp(−ΔE/T); from 40 % of the schedule, every 5 %, back to the best point seen if the walker is somewhere worse (a blue jump); at the end 200 downhill-only steps from where it is. The trail, the latest rejected proposal in red, the best so far as a green cross; at the end the true minimum ringed and "found the global min", "frozen in a local min" or "too hot: never settled", judged by where the walker ends. T (log) and the spread of E against time; acceptance over the last 100 proposals, uphill moves taken, returns to the best point | Turn: the regime, on the same landscape and start: quench (T 0.01 to 0.001 in 1 s), good (0.3 to 0.001 in 10 s, the default), slow (0.3 to 0.001 in 30 s), too hot (0.3 to 0.2 in 10 s). Touch: a new landscape; a new one also follows 6 s after the end |
 
 * **Dekatron effects in the modes.** GAUGE, EYE and WEDGE are streamed: they are sent only when the
   value changes, at most 20 times a second. SPIN is one-shot, and is skipped while a spin is still
@@ -138,6 +144,19 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
   | 60° | never: the motion is regular | 7×10⁻⁶ |
   | 120° | 10.1 s | 4×10⁻⁵ |
   | 170° | 5.5 s | 2×10⁻⁴ |
+* **Simplex numerics:** a dense tableau in single precision, Dantzig's rule (most negative reduced
+  cost) with Bland's lowest index on ties, so the degenerate problem cannot cycle. The corners are
+  found by solving every n-subset of the constraints and keeping the feasible ones. All six
+  problems were checked on the PC against scipy's `linprog` and against brute-force vertex
+  enumeration in exact arithmetic (2026-11-29). Optima: 30, 72.88, 46, 125 (z of the Klee-Minty
+  cube, after 7 pivots through all 8 corners), 32; the sixth is unbounded.
+* **Annealing:** 500 proposals a second at x1, steps of 0.015 + 0.12√T in each direction
+  (reflected at the edges), T = T0 · (T1/T0)^(t/length). A Python model of the mode (2026-11-29,
+  30 random landscapes each, judged by the polished end point within 0.01 of the minimum) found
+  the deepest well 3 times with the quench, 29 with good, 30 with slow and 8 with too hot; good
+  without the returns to the best point, 22. Judged by the best point seen instead, too hot
+  succeeded 30 times out of 30 (a hot random walk that remembers is a random search), which is
+  why the end point is judged.
 * **The spigots** compute 10,000 digits live, in integer arithmetic. π uses Rabinowitz and Wagon's
   algorithm in Dik Winter's form: four digits a pass, 35,028 terms (140 kB on the heap in 16 kB
   blocks, freed on leaving the mode). e uses the mixed-radix spigot with 3,300 places. Checked
@@ -229,7 +248,7 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `*IDN?` | `UND,Universal Nixie Display,<MAC>,<version>` |
 | `SYST:ERR?` | Next queued error. Controller results come back as `-200,"Execution error;dekatron <error>"` (or `nixie`); a bus failure as `-240,"Hardware error;dekatron I2C"` or `...;dekatron no confirmation"` |
 | `DISP:MODE PRES\|REM`, `DISP:MODE?` | Ownership of the tubes; saved |
-| `DISP:PRES CLOC\|COLL\|PRIM\|KAPR\|PI\|LOG\|DIGP\|DIGE\|PEND\|DPEN\|BAS`, `DISP:PRES?` | Run a mode; also selects PRESET; saved |
+| `DISP:PRES CLOC\|COLL\|PRIM\|KAPR\|PI\|LOG\|DIGP\|DIGE\|PEND\|DPEN\|BAS\|SIMP\|ANN`, `DISP:PRES?` | Run a mode; also selects PRESET; saved |
 | `DISP:SPEed i`, `DISP:SPEed?` | The current mode's speed, 0 to count-1 (x1/4 ... x8, or the mode's rates), saved per mode; -221 in a mode with none. The query gives `index,count,label`, `-1,0,none` without |
 | `DISP:SLEep`, `DISP:WAKE`, `DISP:SLEep?` | Sleep now (PRESET only, else -221); wake; `1` while asleep |
 | `SYST:SLEep 0\|5\|15\|30\|60`, `SYST:SLEep?` | Minutes without knob or touch input before sleep; 0 never; saved |

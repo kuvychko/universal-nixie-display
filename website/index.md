@@ -24,8 +24,8 @@ glow steps one cathode a second, and the touchscreen gives the date.*
 ## Mathematics in motion
 
 The Nixies give numbers a physical presence, the dekatron expresses motion and size through a
-moving glow, and the screen reveals the structure behind them. Ten demonstrations are built in;
-four of them:
+moving glow, and the screen reveals the structure behind them. Twelve demonstrations are built
+in; four of them:
 
 <div class="grid cards" markdown>
 
@@ -59,7 +59,7 @@ four of them:
 </div>
 
 *Touchscreen images rendered on a PC from the display firmware's own drawing code, not
-recordings. [All ten demonstrations](mathematics/index.md).*
+recordings. [All twelve demonstrations](mathematics/index.md).*
 
 ## Three displays in one instrument
 

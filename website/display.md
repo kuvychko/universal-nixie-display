@@ -65,11 +65,12 @@ The display remembers its mode and settings through a power cut.
 
 ## Built in { #built-in }
 
-Beyond the clock, ten mathematical demonstrations are built in. Each uses all three displays:
+Beyond the clock, twelve mathematical demonstrations are built in. Each uses all three displays:
 the digits on the Nixies, a moving glow on the dekatron, and the picture and the explanation on
-the touchscreen. All of them run on the assembled display, under
+the touchscreen. The first ten run on the assembled display, under
 [display firmware](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/README.md)
-v0.3 (2026-11-28).
+v0.3 (2026-11-28); the two optimization demonstrations are new in v0.4 and not yet run on the
+display.
 
 - **[Collatz hailstones](mathematics/collatz.md):** halve if even, triple and add one if odd.
 - **[Primes](mathematics/primes.md):** counting up, the primes lit on an Ulam spiral.
@@ -82,6 +83,8 @@ v0.3 (2026-11-28).
   order, then chaos.
 - **[Number bases](mathematics/number-bases.md):** repeating digits as stars, and Pascal's
   triangle by remainders.
+- **[The simplex method](mathematics/simplex.md)** and **[simulated annealing](mathematics/simulated-annealing.md):**
+  optimization, corner to corner and by a cooling random walk.
 
 Pictures, explanations and things to try: **[Mathematics in motion](mathematics/index.md)**.
 

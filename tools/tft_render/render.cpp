@@ -36,6 +36,7 @@ struct Scenario {
     uint32_t lengthMs;       // recorded
     uint32_t frameMs;        // one frame per this many ms
     uint32_t posterMs;       // the poster frame, from the start of the recording
+    const char *seedAs = nullptr; // seed the random source as this scenario does (default: its own slug)
 };
 // Action times count from the mode's start (warm-up included), so a view can be set up before the
 // recording begins.
@@ -89,6 +90,17 @@ std::vector<Scenario> scenarios()
     s.push_back({"bases-stars", basesMode, -1, {}, 0, 12000, 100, 11000});
     // Pascal's triangle mod 5: the panel on the right switches to it.
     s.push_back({"bases-pascal", basesMode, -1, {enc(0, -5), touch(10, 250, MID)}, 0, 5000, 100, 4900});
+    // The long walk up a chain of uneven edges (problem 2): five pivots, at x1.
+    s.push_back({"simplex", simplexMode, -1, {enc(0, 1)}, 0, 12000, 80, 10500});
+    // The degenerate corner (problem 3): three lines meet at (8, 3); the third pivot does not move.
+    s.push_back({"simplex-degenerate", simplexMode, -1, {enc(0, 2)}, 0, 11000, 80, 5300});
+    // The Klee-Minty cube (problem 4), at x2: all eight corners, the view turning before each pivot.
+    s.push_back({"simplex-klee-minty", simplexMode, 3, {enc(0, 3)}, 0, 10500, 66, 9600});
+    // One landscape and start (the seeded random source) in three regimes: good at x2, the quench
+    // at x1/4 so it can be seen, too hot at x2.
+    s.push_back({"anneal", annealMode, 3, {}, 0, 7500, 80, 7000});
+    s.push_back({"anneal-quench", annealMode, 0, {enc(0, -1)}, 0, 6500, 80, 6200, "anneal"});
+    s.push_back({"anneal-hot", annealMode, 3, {enc(0, 2)}, 0, 7500, 80, 7000, "anneal"});
     return s;
 }
 
@@ -126,7 +138,7 @@ void run(const Scenario &sc, const std::string &outDir)
     const uint32_t PASS_MS = 5; // one app loop pass
     auto &scr = host::screen();
     scr.fillScreen(ui::C_BG);
-    host::seed(0x5EED0000ull + std::hash<std::string>{}(sc.slug));
+    host::seed(0x5EED0000ull + std::hash<std::string>{}(sc.seedAs ? sc.seedAs : sc.slug));
     host::setRtc(civil::toUnix(2026, 11, 28, 19, 10, 0));
     tk::begin();
 
