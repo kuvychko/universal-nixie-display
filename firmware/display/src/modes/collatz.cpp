@@ -1,10 +1,12 @@
 // Collatz (plan §7.5): from a start value n0 (the encoder sets it), n -> n/2 when even, 3n+1 when
-// odd, until 1. The tubes show n; the dekatron is a gauge of the hailstone's height (log10 n, 6 decades over the
+// odd, until 1. The rule is on the top line, the branch just taken lit, and the step's arithmetic
+// under it (41 odd: 3x41+1 = 124). The tubes show n; the dekatron is a gauge of the hailstone's height (log10 n, 6 decades over the
 // ring) and spins two turns on reaching 1; the TFT plots the
 // trajectory. A value over 999999 cannot be shown: it is flagged and the demo moves to the next
 // start value, never wrapping (plan §6).
 // SPDX-License-Identifier: MIT
 #include <math.h>
+#include <string.h>
 
 #include "../app.h"
 #include "../modes.h"
@@ -15,11 +17,12 @@ namespace {
 constexpr uint32_t STEP_MS = 200;
 constexpr uint32_t HOLD_MS = 3000;
 constexpr uint32_t LIMIT = 999999;
-constexpr int PX = 34, PY = ui::AREA_Y + 30, PW = ui::W - PX - 6, PH = ui::AREA_H - 30 - 14;
+constexpr int PX = 34, PY = ui::AREA_Y + 36, PW = ui::W - PX - 6, PH = ui::AREA_H - 36 - 14;
 
 class CollatzMode : public Mode {
 public:
     const char *title() const override { return "Collatz"; }
+    int speedCount() const override { return SPEED_MULTS; }
 
     void enter() override { start(n0_); }
 
@@ -56,7 +59,7 @@ public:
         if ((int32_t)(now - nextMs_) < 0) {
             return;
         }
-        nextMs_ = now + STEP_MS;
+        nextMs_ = now + scaled(STEP_MS);
         if (done_ || overflow_) {
             if (now - endMs_ >= HOLD_MS) {
                 n0_ = n0_ >= LIMIT ? 1 : n0_ + 1;
@@ -67,6 +70,7 @@ public:
             return;
         }
         uint64_t m = next(n_);
+        prev_ = n_;
         step_++;
         int x = xOf(step_), y = yOf(m);
         ui::gfx().drawLine(lastX_, lastY_, x, y, ui::C_NIXIE);
@@ -105,11 +109,12 @@ private:
     {
         n0_ = n0;
         n_ = n0;
+        prev_ = 0;
         step_ = 0;
         done_ = n0 == 1;
         overflow_ = false;
         endMs_ = millis();
-        nextMs_ = millis() + STEP_MS;
+        nextMs_ = millis() + scaled(STEP_MS);
         // Run it once ahead for the plot's scales: length to 1, and the peak (capped where the
         // tubes stop, since the run ends there).
         uint64_t n = n0;
@@ -148,21 +153,49 @@ private:
         return PY + PH - 1 - (int)((uint64_t)(PH - 1) * n / yMax_);
     }
 
+    // The rule, with the branch of the step just made lit; under it that step's arithmetic.
     void header()
     {
-        char b[80];
+        bool odd = prev_ & 1, any = prev_ != 0;
+        ui::text("even: n -> n/2", 8, ui::AREA_Y + 4, any && !odd ? ui::C_NIXIE : ui::C_DIM, ui::C_BG, &fonts::Font0,
+                 top_left);
+        ui::text("odd: n -> 3n+1", 116, ui::AREA_Y + 4, any && odd ? ui::C_NIXIE : ui::C_DIM, ui::C_BG,
+                 &fonts::Font0, top_left);
+        ui::text("until n = 1", ui::W - 8, ui::AREA_Y + 4, ui::C_DIM, ui::C_BG, &fonts::Font0, top_right);
+        char b[96];
         if (overflow_) {
             snprintf(b, sizeof(b), "  n0=%lu: step %u exceeds 999999 (6 digits)  ", (unsigned long)n0_, step_);
-            ui::text(b, ui::W / 2, ui::AREA_Y + 12, ui::C_BAD, ui::C_BG, &fonts::Font2, middle_center);
+            ui::text(b, ui::W / 2, ui::AREA_Y + 22, ui::C_BAD, ui::C_BG, &fonts::Font2, middle_center);
             return;
         }
-        snprintf(b, sizeof(b), "  n0=%lu  step %u/%u  n=%lu%s  ", (unsigned long)n0_, step_, total_,
-                 (unsigned long)n_, done_ ? "  done" : "");
-        ui::text(b, ui::W / 2, ui::AREA_Y + 12, ui::C_TEXT, ui::C_BG, &fonts::Font2, middle_center);
+        char s[40];
+        if (done_ && step_) {
+            snprintf(s, sizeof(s), "1 after %u steps", step_);
+        } else if (!any) {
+            snprintf(s, sizeof(s), "start");
+        } else if (odd) {
+            snprintf(s, sizeof(s), "%lu odd: 3x%lu+1 = %lu", (unsigned long)prev_, (unsigned long)prev_,
+                     (unsigned long)n_);
+        } else {
+            snprintf(s, sizeof(s), "%lu even: %lu/2 = %lu", (unsigned long)prev_, (unsigned long)prev_,
+                     (unsigned long)n_);
+        }
+        // Fit 320 px: Font2 is about 6.5 px a character. Long numbers drop n0 (it is the start of the
+        // plot), then fall back to Font0.
+        char core[80];
+        snprintf(core, sizeof(core), "n0=%lu  step %u/%u   %s", (unsigned long)n0_, step_, total_, s);
+        if (strlen(core) > 44) {
+            snprintf(core, sizeof(core), "step %u/%u   %s", step_, total_, s);
+        }
+        bool small = strlen(core) > 44;
+        snprintf(b, sizeof(b), "    %s    ", core);
+        ui::gfx().fillRect(0, ui::AREA_Y + 14, ui::W, 16, ui::C_BG);
+        ui::text(b, ui::W / 2, ui::AREA_Y + 22, done_ ? ui::C_NIXIE : ui::C_TEXT, ui::C_BG,
+                 small ? (const lgfx::IFont *)&fonts::Font0 : (const lgfx::IFont *)&fonts::Font2, middle_center);
     }
 
     uint32_t n0_ = 27;
-    uint64_t n_ = 27;
+    uint64_t n_ = 27, prev_ = 0;
     uint16_t step_ = 0, total_ = 0;
     uint64_t peak_ = 0;
     uint32_t yMax_ = 2;

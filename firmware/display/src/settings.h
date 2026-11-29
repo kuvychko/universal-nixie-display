@@ -28,6 +28,7 @@ struct Settings {
     uint8_t sleepMin;   // tubes dark after this long without knob or touch input; 0 = never
     bool nightOn;       // tubes dark through the night hours
     uint16_t nightStartMin, nightEndMin; // local minutes after midnight
+    uint8_t speed[16];  // per app::Preset: the mode's speed index; 0xFF = its default
     TouchCal touch;
 };
 

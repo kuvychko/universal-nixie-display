@@ -77,17 +77,23 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
   * Status bar indicators: `NIX`, `DEK`, `RTC`, `WWVB` and `REM`. Green is good, amber is off or
     not trusted, red is a fault or no contact.
   * The buttons, `-` `<` `Menu` `>` `+`, do everything the knob does. `-` and `+` are one detent
-    down or up, `Menu` is a push, and `<` and `>` go to the previous or next mode. Changing mode
+    down or up, `Menu` is a push (held 0.6 s, a long push), and `<` and `>` go to the previous or
+    next mode. Changing mode
     also takes the display back to PRESET.
 * **Encoder** (on the Nixie board, read from its status):
-  * Push opens the menu: Mode, Brightness, Sleep after, Night dark, Sync WWVB now, Clear faults,
-    Close. **Mode**
+  * Push opens the menu, on release: Mode, Speed, Brightness, Sleep after, Night dark, Sync WWVB
+    now, Clear faults, Close. **Mode**
     opens the list of the eleven modes, with Back at the end. While the menu is open the mode keeps
     running on the tubes, but its drawing is held; it repaints on close.
   * Turn moves through it; push picks. On the screen, a tap on a row picks it.
   * On Brightness or Sleep after, push (or tap) and then turn (or `-`/`+`) adjusts the value, and
     a second push saves it. Brightness goes in steps of 8 (8-255); Sleep after is never, 5, 15, 30
     or 60 min.
+  * **Speed:** a long push (held 0.6 s), or Speed in the menu, opens the speed screen; turn (or
+    `-`/`+`) changes it, a push or tap closes it. Collatz, Kaprekar, Bases, Logistic and the two
+    pendulums run at x1/4, x1/2, x1, x2, x4 or x8 (the pendulums in slow motion or fast); Digits,
+    pi and Primes set the same rate their knob does. Kept for each mode in NVS; the clock has none
+    (a long push there opens the menu). Nixie frames stay at most 25/s however fast a mode runs.
   * With the menu closed, turning goes to the mode.
   * One count per detent, clockwise up (Nixie firmware, measured on board 1).
 * **Night hours** (PRESET only; on by default, 22:00-05:00 local, the user's night, 2026-11-28):
@@ -111,7 +117,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 | Mode | Nixies | Dekatron | TFT | Encoder / touch |
 |---|---|---|---|---|
 | Clock | Local `HHMMSS`; right points of tubes 2 and 4 lit for the first half of each second | Steps to the units of the seconds once a second (one turn per 10 s) | Time, date, UTC offset and DST, last WWVB sync, RTC temperature | — |
-| Collatz | n, right-aligned | Gauge of log10 n (6 decades fill the ring); spins 2 turns on reaching 1 | The trajectory, scaled to its length and peak | Turn: start value (restarts) |
+| Collatz | n, right-aligned | Gauge of log10 n (6 decades fill the ring); spins 2 turns on reaching 1 | The rule on top (even: n -> n/2, odd: n -> 3n+1), the branch just taken lit; under it the step's arithmetic (41 odd: 3x41+1 = 124); the trajectory, scaled to its length and peak | Turn: start value (restarts) |
 | Primes | The last prime, held until the next (the count runs at 5 per second by default) | Gauge of the gap since the last prime (½ cathode per count, full at 20); spins once on a twin prime | Ulam spiral, primes lit; count, primes (twins), last prime | Turn: rate 1-20 per second |
 | Kaprekar | Tubes 1-4 the number with leading zeroes (in base b), tube 6 the step | Gauge of the steps so far out of the most any start needs; spins once at a constant; steps round a cycle while the tubes show its members | Base 2-10, 3 or 4 digits, on the top line. Steps view: the number as digit tiles; copies slide into high-first order and then low-first, the difference appears under a line and becomes the next number; the journey so far in a column, its end (fixed point or cycle) lit when a number comes back. Every-number view (touch): the steps each start needs to its end, the current start's bar lit and labelled "your start", and where they end (a constant, or which cycle, with counts) | Steps view: turn for the start (repdigits skipped). Every-number view: turn for the base. Touch: the other view; touch the top line: 3/4 digits |
 | Monte Carlo π | The estimate as `3.14159` (right point of tube 1) | Eye at the bottom of the ring, half-width = error × 50 cathodes (0.1-5): it closes as the estimate converges | Points in the unit square, quarter circle; points, estimate, error | Turn: 10-5000 points/s; touch the plot: restart |
@@ -215,6 +221,7 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `SYST:ERR?` | Next queued error. Controller results come back as `-200,"Execution error;dekatron <error>"` (or `nixie`); a bus failure as `-240,"Hardware error;dekatron I2C"` or `...;dekatron no confirmation"` |
 | `DISP:MODE PRES\|REM`, `DISP:MODE?` | Ownership of the tubes; saved |
 | `DISP:PRES CLOC\|COLL\|PRIM\|KAPR\|PI\|LOG\|DIGP\|DIGE\|PEND\|DPEN\|BAS`, `DISP:PRES?` | Run a mode; also selects PRESET; saved |
+| `DISP:SPEed i`, `DISP:SPEed?` | The current mode's speed, 0 to count-1 (x1/4 ... x8, or the mode's rates), saved per mode; -221 in a mode with none. The query gives `index,count,label`, `-1,0,none` without |
 | `DISP:SLEep`, `DISP:WAKE`, `DISP:SLEep?` | Sleep now (PRESET only, else -221); wake; `1` while asleep |
 | `SYST:SLEep 0\|5\|15\|30\|60`, `SYST:SLEep?` | Minutes without knob or touch input before sleep; 0 never; saved |
 | `SYST:NIGHt h,m,h,m` / `SYST:NIGHt ON\|OFF`, `SYST:NIGHt?` | Night hours, local time (setting them turns them on); `?` gives `ON\|OFF,h,m,h,m`; saved |

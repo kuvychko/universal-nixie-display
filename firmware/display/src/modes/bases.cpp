@@ -77,6 +77,7 @@ enum View { V_STARS, V_PASCAL };
 class BasesMode : public Mode {
 public:
     const char *title() const override { return "Bases"; }
+    int speedCount() const override { return SPEED_MULTS; }
 
     void enter() override { restart(); }
 
@@ -102,7 +103,7 @@ public:
             tickPascal(now);
             return;
         }
-        if (now - stepMs_ < STEP_MS) {
+        if (now - stepMs_ < scaled(STEP_MS)) {
             return;
         }
         stepMs_ = now;
@@ -363,7 +364,7 @@ private:
 
     void tickPascal(uint32_t now)
     {
-        if (pascalRow_ >= rows_ || now - rowMs_ < ROW_MS) {
+        if (pascalRow_ >= rows_ || now - rowMs_ < scaled(ROW_MS)) {
             return;
         }
         rowMs_ = now;

@@ -43,8 +43,8 @@ const char *const MODE_ITEMS[P_COUNT + 1] = {"Clock",        "Collatz",      "Pr
                                              "Pendulum",     "Double pendulum", "Bases",        "Back"};
 const char *const BAR_LABELS[5] = {"-", "<", "Menu", ">", "+"};
 
-enum MenuItem { MI_MODE = 0, MI_BRIGHT, MI_SLEEP, MI_NIGHT, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
-const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Brightness", "Sleep after", "Night dark", "Sync WWVB now",
+enum MenuItem { MI_MODE = 0, MI_SPEED, MI_BRIGHT, MI_SLEEP, MI_NIGHT, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
+const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Speed", "Brightness", "Sleep after", "Night dark", "Sync WWVB now",
                                           "Clear faults",
                                           "Close"};
 const uint8_t SLEEP_CHOICES[] = {0, 5, 15, 30, 60};
@@ -63,6 +63,11 @@ bool g_menuOpen = false;
 int g_menuLevel = 0;      // 0 the main menu, 1 the mode list
 int g_menuSel = 0;
 bool g_adjusting = false; // Brightness or Sleep after: turns change the value
+constexpr uint32_t LONG_PUSH_MS = 600; // a knob push or Menu touch held this long: the speed screen
+bool g_knobDown = false, g_knobLong = false; // a knob push in progress, and whether it went long
+uint32_t g_knobMs = 0;
+bool g_menuTouchDown = false; // the Menu button held: a tap on release, the speed screen if long
+uint32_t g_menuTouchMs = 0;
 
 bool g_asleep = false;
 int g_nightWas = -1;     // night() on the last PRESET pass; -1 not yet known
@@ -122,7 +127,46 @@ void report(const char *who, int r)
 
 // ---------------------------------------------------------------- menu
 
-int menuCount() { return g_menuLevel ? P_COUNT + 1 : MI_COUNT; }
+// Level 0 the main menu, 1 the mode list, 2 the speed screen.
+int menuCount() { return g_menuLevel == 2 ? 2 : g_menuLevel ? P_COUNT + 1 : MI_COUNT; }
+const char *const SPEED_ITEMS[2] = {"Speed", "Done"};
+
+bool hasSpeed() { return g_mode && g_mode->speedCount() > 0; }
+
+// The content area cleared under the menu (ui::gfx() is a sink while the menu holds the screen).
+void clearUnderMenu()
+{
+    ui::hold(false);
+    ui::clearArea();
+    ui::hold(true);
+}
+
+void openSpeed()
+{
+    bool fromMenu = g_menuOpen; // a taller menu level is there: clear it first
+    g_menuOpen = true;
+    g_menuLevel = 2;
+    g_adjusting = false;
+    g_menuSel = 0;
+    ui::hold(true);
+    if (fromMenu) {
+        clearUnderMenu();
+    }
+}
+
+// The running mode's speed into the settings, under that mode's own preset (in enterMode g_preset
+// already names the next one); saved when the speed screen closes or with the next save.
+void keepSpeed()
+{
+    if (!hasSpeed()) {
+        return;
+    }
+    for (int p = 0; p < P_COUNT && p < (int)sizeof(settings::get().speed); p++) {
+        if (MODES[p] == g_mode) {
+            settings::get().speed[p] = (uint8_t)g_mode->speedIndex();
+        }
+    }
+}
 
 void openMenu()
 {
@@ -149,6 +193,12 @@ void leaveAdjust()
 void closeMenu()
 {
     leaveAdjust();
+    if (g_menuLevel == 2) {
+        keepSpeed();
+        if (!settings::save()) {
+            scpi::pushError(-200, "Execution error;NVS write failed");
+        }
+    }
     g_menuOpen = false;
     ui::hold(false);
     g_needDraw = true; // the mode repaints its whole area
@@ -178,6 +228,13 @@ void drawMenu()
 {
     char v[40];
     const char *val = nullptr;
+    if (g_menuLevel == 2) {
+        char t[16];
+        g_mode->speedLabel(g_mode->speedIndex(), t, sizeof(t));
+        snprintf(v, sizeof(v), "< %s >", t);
+        ui::menu(SPEED_ITEMS, 2, 0, v);
+        return;
+    }
     if (g_menuLevel == 1) {
         val = g_menuSel == g_preset ? "now" : nullptr;
         ui::menu(MODE_ITEMS, P_COUNT + 1, g_menuSel, val);
@@ -186,6 +243,14 @@ void drawMenu()
     switch (g_menuSel) {
     case MI_MODE:
         val = MODE_ITEMS[g_preset];
+        break;
+    case MI_SPEED:
+        if (hasSpeed()) {
+            g_mode->speedLabel(g_mode->speedIndex(), v, sizeof(v));
+            val = v;
+        } else {
+            val = "none here";
+        }
         break;
     case MI_BRIGHT:
         snprintf(v, sizeof(v), g_adjusting ? "< %u >" : "%u", settings::get().brightness);
@@ -226,6 +291,10 @@ void drawMenu()
 
 void menuActivate(int item)
 {
+    if (g_menuLevel == 2) { // either row: done
+        closeMenu();
+        return;
+    }
     if (g_menuLevel == 1) {
         if (item < P_COUNT) {
             closeMenu();
@@ -233,7 +302,7 @@ void menuActivate(int item)
         } else {
             g_menuLevel = 0;
             g_menuSel = MI_MODE;
-            ui::clearArea(); // the mode list is taller than the main menu
+            clearUnderMenu(); // the mode list is taller than the main menu
             drawMenu();
         }
         return;
@@ -243,6 +312,12 @@ void menuActivate(int item)
         g_menuLevel = 1;
         g_menuSel = g_preset;
         drawMenu();
+        break;
+    case MI_SPEED:
+        if (hasSpeed() && !g_remote) {
+            openSpeed();
+            drawMenu();
+        }
         break;
     case MI_BRIGHT:
     case MI_SLEEP:
@@ -291,10 +366,24 @@ void onPush()
     }
 }
 
+// A long push: the speed screen, where the mode has a speed; otherwise a push.
+void onLongPush()
+{
+    if (!g_menuOpen && !g_remote && !windowActive() && hasSpeed()) {
+        openSpeed();
+        drawMenu();
+    } else {
+        onPush();
+    }
+}
+
 void onTurn(int d)
 {
     if (g_menuOpen) {
-        if (g_adjusting && g_menuSel == MI_BRIGHT) {
+        if (g_menuLevel == 2) {
+            int n = g_mode->speedCount(), i = g_mode->speedIndex() + d;
+            g_mode->setSpeed(i < 0 ? 0 : i >= n ? n - 1 : i);
+        } else if (g_adjusting && g_menuSel == MI_BRIGHT) {
             int b = settings::get().brightness + 8 * d; // a UI step, then held within 8-255
             settings::get().brightness = b < nix::BRIGHTNESS_MIN ? nix::BRIGHTNESS_MIN : b > 255 ? 255 : b;
             g_brightTryMs = millis() - HV_ON_RETRY_MS; // sent on the next pass; saved on leaving
@@ -353,14 +442,40 @@ void readEncoder()
     uint8_t p = (uint8_t)(s.enc_presses - g_pressLast);
     g_encLast = s.enc_count;
     g_pressLast = s.enc_presses;
-    if ((!d && !p) || inputWakes()) {
+    bool held = s.enc_button;
+    uint32_t now = millis();
+    if ((d || p) && inputWakes()) {
+        g_knobDown = false; // the push that woke it does nothing else, however long it is held
         return;
     }
     if (d) {
         onTurn(d);
     }
-    for (uint8_t i = 0; i < p && i < 4; i++) {
-        onPush();
+    // A push acts when it ends: short on release, long once held LONG_PUSH_MS (the status is read
+    // every 100 ms). Presses that began and ended between two reads are short.
+    if (p) {
+        if (g_knobDown && !g_knobLong) {
+            onPush(); // the one held at the last read has since ended
+        }
+        g_knobDown = false;
+        for (uint8_t i = 0; i + (held ? 1 : 0) < p && i < 4; i++) {
+            onPush();
+        }
+        if (held) {
+            g_knobDown = true;
+            g_knobLong = false;
+            g_knobMs = now;
+        }
+    } else if (g_knobDown && !held) {
+        if (!g_knobLong) {
+            onPush();
+        }
+        g_knobDown = false;
+    }
+    if (g_knobDown && held && !g_knobLong && now - g_knobMs >= LONG_PUSH_MS) {
+        g_knobLong = true;
+        g_lastInputMs = now;
+        onLongPush();
     }
 }
 
@@ -386,6 +501,9 @@ void readTouch()
         int row = g_menuOpen ? ui::menuRowAt(x, y, menuCount()) : -1;
         if (windowActive()) {
             wwvbCancel();
+        } else if (b == 2) {
+            g_menuTouchDown = true; // decided on release, or when held long
+            g_menuTouchMs = millis();
         } else if (b >= 0) {
             onBar(b);
         } else if (g_menuOpen && row >= 0) {
@@ -402,8 +520,17 @@ void readTouch()
     }
     if (down) {
         g_touchWasDown = true;
+        if (g_menuTouchDown && millis() - g_menuTouchMs >= LONG_PUSH_MS) {
+            g_menuTouchDown = false;
+            g_lastInputMs = millis();
+            onLongPush();
+        }
     } else if (!touch::pressed()) {
         g_touchWasDown = false;
+        if (g_menuTouchDown) {
+            g_menuTouchDown = false;
+            onPush();
+        }
     }
 }
 
@@ -818,6 +945,7 @@ void drawRemote()
 
 void enterMode()
 {
+    keepSpeed();
     if (dekReady() && !g_exerciseRunning) {
         dekStop(); // the last mode's wedge or swing does not outlive it
     }
@@ -827,6 +955,10 @@ void enterMode()
     }
     g_mode = MODES[g_preset];
     g_mode->enter();
+    uint8_t sp = g_preset < sizeof(settings::get().speed) ? settings::get().speed[g_preset] : 0xFF;
+    if (sp != 0xFF && sp < g_mode->speedCount()) {
+        g_mode->setSpeed(sp);
+    }
     g_lightTries = 0;
     g_needDraw = true;
     ui::buttons(BAR_LABELS, 5);
@@ -1064,6 +1196,29 @@ void wake()
 }
 
 void show(const nixc::Frame &f) { g_want = f; }
+
+int speedCount() { return hasSpeed() ? g_mode->speedCount() : 0; }
+int speedIndex() { return hasSpeed() ? g_mode->speedIndex() : -1; }
+void speedLabel(char *b, int n)
+{
+    if (hasSpeed()) {
+        g_mode->speedLabel(g_mode->speedIndex(), b, n);
+    } else {
+        snprintf(b, n, "none");
+    }
+}
+bool setSpeed(int i)
+{
+    if (!hasSpeed() || i < 0 || i >= g_mode->speedCount()) {
+        return false;
+    }
+    g_mode->setSpeed(i);
+    keepSpeed();
+    if (g_menuOpen) {
+        drawMenu();
+    }
+    return settings::save();
+}
 
 bool dekReady()
 {

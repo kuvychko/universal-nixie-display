@@ -57,6 +57,12 @@ bool night();              // inside the night hours now (and they are on)
 // For the modes. All are dropped quietly when the app does not own the tubes or the tube is not
 // ready, so a mode never needs to know about faults, windows, sleep or ownership.
 void show(const nixc::Frame &f);
+
+// The current mode's speed (DISP:SPEed): how many settings (0: none), the one in force, its label.
+int speedCount();
+int speedIndex();
+void speedLabel(char *b, int n);
+bool setSpeed(int i); // saved; false if out of range or the mode has none
 bool dekReady();           // lit, position known, not exercising, homing or recovering
 uint8_t dekMode();         // dek::Mode from the latest status, 0xFF if none
 void dekStep(int16_t n);   // MOVE_RELATIVE

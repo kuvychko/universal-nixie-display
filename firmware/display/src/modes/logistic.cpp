@@ -39,6 +39,7 @@ enum View { V_BIFURCATION, V_COBWEB };
 class LogisticMode : public Mode {
 public:
     const char *title() const override { return "Logistic map"; }
+    int speedCount() const override { return SPEED_MULTS; }
 
     void enter() override { setR(rc_); }
 
@@ -75,7 +76,7 @@ public:
         if ((int32_t)(now - nextMs_) < 0) {
             return;
         }
-        nextMs_ = now + STEP_MS;
+        nextMs_ = now + scaled(STEP_MS);
         x_ = r() * x_ * (1 - x_);
         remember(x_);
         show();

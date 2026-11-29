@@ -683,6 +683,31 @@ void dispSleep(Ctx &c)
 void dispWake(Ctx &c) { app::wake(); }
 void dispSleepQ(Ctx &c) { c.resp = app::asleep() ? "1" : "0"; }
 
+// DISP:SPEed i: the current mode's speed setting, 0 to count-1 (for most modes x1/4, x1/2, x1,
+// x2, x4, x8; Digits, pi and Primes their rates); saved per mode. DISP:SPEed? "i,count,label".
+void dispSpeed(Ctx &c)
+{
+    long i;
+    if (!needParams(c, 1, 1) || !num(c, 0, 1, 0, 255, i)) {
+        return;
+    }
+    if (!app::speedCount()) {
+        return fail(-221, "Settings conflict;this mode has no speed");
+    }
+    if (i >= app::speedCount()) {
+        return fail(-222, "Data out of range;0 to count-1, see DISP:SPEed?");
+    }
+    if (!app::setSpeed((int)i)) {
+        return fail(-200, "Execution error;NVS write failed");
+    }
+}
+void dispSpeedQ(Ctx &c)
+{
+    char b[16];
+    app::speedLabel(b, sizeof(b));
+    c.resp = String(app::speedIndex()) + "," + String(app::speedCount()) + "," + b;
+}
+
 // SYST:SLEep 0|5|15|30|60: minutes without knob or touch input before the tubes go dark; 0 never.
 void systSleep(Ctx &c)
 {
@@ -993,6 +1018,8 @@ const Command COMMANDS[] = {
     {"DISPlay:SLEep", dispSleep},
     {"DISPlay:SLEep?", dispSleepQ},
     {"DISPlay:WAKE", dispWake},
+    {"DISPlay:SPEed", dispSpeed},
+    {"DISPlay:SPEed?", dispSpeedQ},
     {"SYSTem:SLEep", systSleep},
     {"SYSTem:SLEep?", systSleepQ},
     {"SYSTem:NIGHt", systNight},

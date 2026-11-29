@@ -89,6 +89,7 @@ Arms armsOf(const State &s)
 class DoublePendulumMode : public Mode {
 public:
     const char *title() const override { return "Double pendulum"; }
+    int speedCount() const override { return SPEED_MULTS; }
 
     void enter() override
     {
@@ -99,6 +100,7 @@ public:
         simT_ = 0;
         divergedAt_ = -1;
         lastMs_ = millis();
+        owedMs_ = 0;
         trailN_ = 0;
         trailHead_ = 0;
         drawn_ = false;
@@ -119,12 +121,16 @@ public:
     void tick() override
     {
         uint32_t now = millis();
-        int steps = (int)((now - lastMs_) / (DT * 1000));
+        // Simulated time owed, at the speed: whole steps of DT are run, the rest carried.
+        owedMs_ += (now - lastMs_) * speedX();
+        lastMs_ = now;
+        int steps = (int)(owedMs_ / (DT * 1000));
         if (steps > 0) {
-            lastMs_ += (uint32_t)(steps * DT * 1000);
-            if (steps > MAX_STEPS_PER_PASS) {
-                steps = MAX_STEPS_PER_PASS;
-                lastMs_ = now;
+            owedMs_ -= steps * DT * 1000;
+            int cap = (int)(MAX_STEPS_PER_PASS * speedX());
+            if (steps > cap) {
+                steps = cap;
+                owedMs_ = 0;
             }
             for (int i = 0; i < steps; i++) {
                 rk4(s_);
@@ -269,6 +275,7 @@ private:
     State s_ = {}, ghost_ = {};
     float e0_ = 0, simT_ = 0, divergedAt_ = -1;
     uint32_t lastMs_ = 0, frameMs_ = 0;
+    float owedMs_ = 0;
     Pt trail_[TRAIL];
     int trailN_ = 0, trailHead_ = 0;
     Arms last_ = {}, lastG_ = {};

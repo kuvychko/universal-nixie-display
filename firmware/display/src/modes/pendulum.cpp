@@ -32,10 +32,12 @@ constexpr int CX = 250, CY = ui::AREA_Y + 100, RX = 56, RY = 56; // phase portra
 class PendulumMode : public Mode {
 public:
     const char *title() const override { return "Pendulum"; }
+    int speedCount() const override { return SPEED_MULTS; }
 
     void enter() override
     {
         t0_ = millis();
+        simMs_ = 0;
         show();
     }
 
@@ -57,7 +59,10 @@ public:
     void tick() override
     {
         uint32_t now = millis();
-        float ph = 2 * (float)M_PI * ((now - t0_) % periodMs()) / periodMs();
+        // The pendulum's own clock, run at the speed (slow motion or fast), kept within a period.
+        simMs_ = fmodf(simMs_ + (now - t0_) * speedX(), periodMs());
+        t0_ = now;
+        float ph = 2 * (float)M_PI * simMs_ / periodMs();
         float theta = AMP_RAD * sinf(ph); // positive to the right, towards 3 o'clock on the ring
         float omega = cosf(ph);           // in units of the peak angular velocity
         float p = app::ringPos(theta);
@@ -128,6 +133,7 @@ private:
 
     int li_ = 9; // 1.00 m: T = 2.01 s
     uint32_t t0_ = 0, frameMs_ = 0;
+    float simMs_ = 0;
     int lastBx_ = -1, lastBy_ = 0, lastDx_ = -1, lastDy_ = 0;
 };
 

@@ -215,6 +215,15 @@ public:
         }
     }
 
+    // Speed: the rate the knob sets, also from the speed screen.
+    int speedCount() const override { return NRATES; }
+    int speedIndex() const override { return rate_; }
+    void setSpeed(int i) override { onEncoder(i - rate_); }
+    void speedLabel(int i, char *b, int n) const override
+    {
+        snprintf(b, n, "%u %s", (unsigned)RATES[i < 0 ? 0 : i >= NRATES ? NRATES - 1 : i], "digits/s");
+    }
+
     void onEncoder(int d) override
     {
         int r = rate_ + d;

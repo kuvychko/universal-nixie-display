@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include <string.h>
 #include "settings.h"
 
 #include <Preferences.h>
@@ -52,6 +53,10 @@ void begin()
     g.nightOn = p.getBool("night_on", g.nightOn);
     g.nightStartMin = p.getUShort("night_start", g.nightStartMin);
     g.nightEndMin = p.getUShort("night_end", g.nightEndMin);
+    memset(g.speed, 0xFF, sizeof(g.speed));
+    if (p.isKey("speeds") && p.getBytesLength("speeds") == sizeof(g.speed)) {
+        p.getBytes("speeds", g.speed, sizeof(g.speed));
+    }
     if (p.isKey(TOUCH_KEY) && p.getBytesLength(TOUCH_KEY) == sizeof(TouchCal)) {
         p.getBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal));
     }
@@ -84,6 +89,7 @@ bool save()
     ok &= p.putBool("night_on", g.nightOn) > 0;
     ok &= p.putUShort("night_start", g.nightStartMin) > 0;
     ok &= p.putUShort("night_end", g.nightEndMin) > 0;
+    ok &= p.putBytes("speeds", g.speed, sizeof(g.speed)) == sizeof(g.speed);
     ok &= p.putBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal)) == sizeof(TouchCal);
     p.end();
     return ok;

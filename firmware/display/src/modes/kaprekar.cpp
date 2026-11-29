@@ -64,6 +64,7 @@ enum Phase { P_SHOW, P_SORT, P_COPY, P_SUB, P_HOLD, P_END };
 class KaprekarMode : public Mode {
 public:
     const char *title() const override { return "Kaprekar"; }
+    int speedCount() const override { return SPEED_MULTS; }
 
     void enter() override
     {
@@ -113,42 +114,43 @@ public:
         }
         switch (phase_) {
         case P_SHOW:
-            if (in >= SHOW_MS) {
+            if (in >= scaled(SHOW_MS)) {
                 res_ = step(cur_, &hiN_, &loN_);
                 next(P_SORT);
                 message();
             }
             break;
         case P_SORT:
-            if (in >= SORT_MS) {
+            if (in >= scaled(SORT_MS)) {
                 next(P_COPY);
             }
             break;
         case P_COPY:
-            if (in >= COPY_MS) {
+            if (in >= scaled(COPY_MS)) {
                 next(P_SUB);
             }
             break;
         case P_SUB:
-            if (in >= SUB_MS) {
+            if (in >= scaled(SUB_MS)) {
                 next(P_HOLD);
             }
             break;
         case P_HOLD:
-            if (in >= HOLD_MS) {
+            if (in >= scaled(HOLD_MS)) {
                 advance();
             }
             break;
         case P_END: {
             // A cycle: its members on the tubes in turn, the dekatron a part of the way round each.
-            if (lapping && now - lapMs_ >= LAP_MS) {
+            if (lapping && now - lapMs_ >= scaled(LAP_MS)) {
                 lapMs_ = now;
                 int v = journey_[loopStart_ + lapIdx_];
                 tubes(v, step_);
                 lapIdx_ = (lapIdx_ + 1) % loopLen_;
                 app::dekGauge((lapIdx_ ? lapIdx_ : loopLen_) * 10.0f / loopLen_);
             }
-            uint32_t hold = lapping && 2 * loopLen_ * LAP_MS > END_HOLD_MS ? 2 * loopLen_ * LAP_MS : END_HOLD_MS;
+            uint32_t lap = 2 * loopLen_ * scaled(LAP_MS);
+            uint32_t hold = lapping && lap > END_HOLD_MS ? lap : END_HOLD_MS;
             if (in >= hold) {
                 start(nextStart(n0_, 1));
                 ui::clearArea();
@@ -517,9 +519,9 @@ private:
         if (!sprite()) {
             return;
         }
-        float p = ease((millis() - phaseMs_) / (float)(phase_ == P_SORT ? SORT_MS
-                                                        : phase_ == P_COPY ? COPY_MS
-                                                        : phase_ == P_SUB  ? SUB_MS
+        float p = ease((millis() - phaseMs_) / (float)(phase_ == P_SORT ? scaled(SORT_MS)
+                                                        : phase_ == P_COPY ? scaled(COPY_MS)
+                                                        : phase_ == P_SUB  ? scaled(SUB_MS)
                                                                            : 1));
         panel_.fillScreen(ui::C_BG);
         const int K = k_;
