@@ -163,7 +163,9 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
   2. The app switches the Nixie HV off and sends the dekatron `DARK`. It waits until both report off, then
      sends `WWVB_START`, a one-minute frame with both antennas.
   3. While receiving, it polls the Nixie board every 2 s and the dekatron every 5 s, and leaves the
-     RTC alone.
+     RTC alone. The TFT backlight is off, not dimmed: its 12 kHz PWM has its 5th harmonic at
+     60 kHz, strongest at the night level (30/255). Duty 0 holds IO21 low and the CYD's AO3402
+     off, so nothing switches. A wake-up or the sleep timer does not turn it back on.
   4. On `received`, it takes the UTC time at the IRQ- edge plus the controller's elapsed
      milliseconds, and writes it to the RTC at the next second boundary. `WWVB:STAT?` reports how
      far the clock was off.
@@ -171,7 +173,8 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
      starts a new attempt every 134 s by itself (data sheet p. 6), about 80 in three hours. Any
      other window gives up after 10 min (about four attempts). Either way the reception is then
      cancelled. An encoder push or a touch also cancels it, and the nightly window then waits for
-     the next night. While it runs, the tubes stay dark.
+     the next night. A nightly window that could not start or ended early (`failed`,
+     `bus_error`) starts again 60 s later, until its end time. While it runs, the tubes stay dark.
   6. Then PRESET brings the tubes back.
 * **Dekatron EXERCISE:** the clock's 1 step/s counts as slow running, so the controller raises
   `exercise_due`. When it is due, the app sends `EXERCISE` (20 min at 200 steps/s) at the nightly
@@ -190,9 +193,13 @@ They are kept in NVS (namespace `und`) and survive power-off and reflashing.
   * brightness 255;
   * sleep: never, until chosen;
   * UTC with no DST until `SYST:TZ`.
-* **The window limits are proposals too** (10 min, polling every 2 s and 5 s). They are confirmed
+* **The window limits are proposals too** (10 min, nightly retry after 60 s, polling every 2 s and 5 s). They are confirmed
   by the first receptions in the enclosure.
-* **Open:** whether the TFT backlight or the remaining bus traffic disturbs reception.
+* **Open:** what keeps the ES100 from receiving in the enclosure. First nightly window
+  (2026-11-28/29, 01:00-04:00): `timeout` after 81 attempts, none good; the same carrier received
+  at the same spot on the bench (Nano Every, USB power). 2026-11-29 from 06:08 local, past dawn at
+  the transmitter: 2 attempts with the backlight at 200, then 4 with it off, none good. So the
+  backlight alone is not the cause; the supply and the RTC next to the rods are next.
 
 ### Touch and orientation
 

@@ -558,9 +558,11 @@ stable at full load)
   of the antenna rods and routed apart from the HV wiring and the module
   - Soldered (user, 2026-11-28); routing in the enclosure still to do. Colours: +3V3 red, GND
     black, WWVB_SDA green, WWVB_SCL white, WWVB_EN blue, WWVB_IRQ yellow
-- [ ] ES100 antennas: orthogonal to each other and parallel to the floor (AN-005), as far as the
+- [x] ES100 antennas: orthogonal to each other and parallel to the floor (AN-005), as far as the
   enclosure allows from the Nixie HV module and the dekatron board's L102 (reception runs only
   with both converters off, at night; [hardware.md](../../docs/hardware.md#time-sources))
+  - Positioned (user, 2026-11-29): orthogonal, parallel to the floor, as far from the wiring as
+    the enclosure allows
 - [ ] Flux cleaned at the harness landings
 
 **Gate 5 — bring-up step 7**

@@ -30,6 +30,7 @@ constexpr uint32_t WINDOW_RX_LIMIT_MS = 10 * 60 * 1000UL; // SYNC, menu, boot: ~
 constexpr uint32_t WINDOW_NIX_POLL_MS = 2000; // slow polling while receiving
 constexpr uint32_t WINDOW_DEK_POLL_MS = 5000;
 constexpr uint32_t BOOT_SYNC_DELAY_MS = 30000; // time unknown at boot: one window after this
+constexpr uint32_t NIGHTLY_RETRY_MS = 60000;   // a nightly window that failed to run: start again after
 constexpr uint32_t STREAM_MIN_MS = 50;        // streamed dekatron effects: at most 20 updates/s
 constexpr uint32_t ONESHOT_RETRY_MS = 1000;   // a one-shot effect (swing) re-sent at most this often
 constexpr uint8_t SLEEP_BACKLIGHT = 30;       // proposal: dim, still readable at night
@@ -102,8 +103,11 @@ int g_lightTries = 0;
 
 WwvbInfo g_w = {W_IDLE, 0, 0, INT32_MIN, nix::WS_IDLE, 0};
 uint32_t g_wPhaseMs = 0;
-int32_t g_wwvbDay = -1;     // the night (local day of the window's start) of the last nightly window
+int32_t g_wwvbDay = -1;     // the night (local day of the window's start) that is done: received,
+                            // cancelled, or run to the end time
 bool g_wNightly = false;    // this window runs to the nightly end time, not the 10 min limit
+int32_t g_wNight = -1;      // the night the running nightly window belongs to
+uint32_t g_nightlyNextMs = 0; // no nightly start before this (retry after a failed window)
 int32_t g_exerciseDay = -1;
 bool g_bootSyncDone = false;
 
@@ -114,6 +118,14 @@ bool nixStatus(nix::Status &s) { return nixc::lastStatus(&s) && nixc::client().f
 bool dekStatus(dek::Status &s) { return dekc::lastStatus(&s) && dekc::client().fresh(STATUS_FRESH_MS); }
 
 bool windowActive() { return g_w.phase != W_IDLE; }
+
+// TFT backlight for the current state. Off, not dimmed, while the ES100 receives: the 12 kHz PWM
+// has its 5th harmonic at 60 kHz, strongest at the night level (30/255). Duty 0 holds IO21 low and
+// the AO3402 off (CYD schematic): no switching.
+void applyBacklight()
+{
+    ui::backlight(g_w.phase == W_RECEIVING ? 0 : g_asleep ? SLEEP_BACKLIGHT : AWAKE_BACKLIGHT);
+}
 
 void report(const char *who, int r)
 {
@@ -627,13 +639,17 @@ void schedule()
     }
     int32_t day = localDay(utc);
     int minute = localMinute(utc);
-    // Opened once a night, at the start time or on the first pass inside the window (a display
-    // switched on at 02:00 still syncs). A window over midnight belongs to the night it starts.
+    // Opened at the start time or on the first pass inside the window (a display switched on at
+    // 02:00 still syncs). A window over midnight belongs to the night it starts. A window that
+    // could not start or ended early (failed, bus error) is started again after NIGHTLY_RETRY_MS
+    // until the end time; endWindow marks the night done.
     int32_t night = (int32_t)((tk::local(utc) - st.wwvbMin * 60) / 86400);
-    if (receiver && st.wwvbNightly && inNightlyWindow(minute) && g_wwvbDay != night) {
-        g_wwvbDay = night;
+    if (receiver && st.wwvbNightly && inNightlyWindow(minute) && g_wwvbDay != night && !windowActive() &&
+        (int32_t)(millis() - g_nightlyNextMs) >= 0) {
+        g_nightlyNextMs = millis() + NIGHTLY_RETRY_MS;
         if (wwvbSync()) {
             g_wNightly = true;
+            g_wNight = night;
         }
         return;
     }
@@ -687,7 +703,7 @@ void enterSleep()
     if (dekStatus(d) && d.power != dek::PWR_DARK && d.owner == dek::OWN_I2C) {
         report("dekatron", dekc::command(dek::OP_DARK));
     }
-    ui::backlight(SLEEP_BACKLIGHT);
+    applyBacklight();
     ui::clearArea();
     g_sleepDrawMs = millis() - 1000;
 }
@@ -754,8 +770,14 @@ void manageSleep()
 
 void endWindow(uint8_t result)
 {
+    // A nightly window is done for the night when it received, was cancelled, or ran to the end
+    // time (0xFF); after a failure or a bus error schedule() starts it again.
+    if (g_wNightly && (result == nix::WS_RECEIVED || result == nix::WS_CANCELLED || result == 0xFF)) {
+        g_wwvbDay = g_wNight;
+    }
     g_w.phase = W_IDLE;
     g_wNightly = false;
+    applyBacklight();
     g_w.lastResult = result;
     nixc::client().setPeriod(100);
     dekc::client().setPeriod(100);
@@ -840,6 +862,7 @@ void runWindow()
             }
             nixc::readStatus(&s); // never judge this window by the last one's result
             g_w.phase = W_RECEIVING;
+            applyBacklight();
             g_wPhaseMs = now;
             g_needDraw = true;
             nixc::client().setPeriod(WINDOW_NIX_POLL_MS);
@@ -1036,7 +1059,8 @@ void loop()
     readTouch();
     if (windowActive()) {
         runWindow();
-        if (!g_menuOpen) {
+        // Not once runWindow has ended it: endWindow's g_needDraw is the mode's full repaint.
+        if (windowActive() && !g_menuOpen) {
             drawWindow();
         }
     } else if (g_remote) {
@@ -1186,7 +1210,7 @@ void wake()
     }
     g_asleep = false;
     g_lastInputMs = millis();
-    ui::backlight(AWAKE_BACKLIGHT);
+    applyBacklight();
     g_hvTryMs = millis() - HV_ON_RETRY_MS;
     g_lightTries = 0;
     g_lightTryMs = millis() - LIGHT_RETRY_MS;
