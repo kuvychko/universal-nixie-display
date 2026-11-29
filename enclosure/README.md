@@ -36,14 +36,14 @@ cover can be lifted and the Nixie board turned over
 
 | Part | Files | Qty | Status |
 |---|---|---|---|
-| Base plate | `base-plate` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-22) |
-| Board mount | `board-mount` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-22) |
-| Front panel | `front-panel` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-28) |
-| Back panel | `back-panel` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-28) |
-| Top panel | `top-panel` (`.SLDPRT`, `.3MF`) | 1 | In design (2026-11-28) |
+| Base plate | `base-plate` (`.SLDPRT`, `.STEP`, `.3MF`) | 1 | In design (2026-11-22) |
+| Board mount | `board-mount` (`.SLDPRT`, `.STEP`, `.3MF`) | 1 | In design (2026-11-22) |
+| Front panel | `front-panel` (`.SLDPRT`, `.STEP`, `.3MF`) | 1 | In design (2026-11-28) |
+| Back panel | `back-panel` (`.SLDPRT`, `.STEP`, `.3MF`) | 1 | In design (2026-11-28) |
+| Top panel | `top-panel` (`.SLDPRT`, `.STEP`, `.3MF`) | 1 | In design (2026-11-28) |
 
-These parts do not follow the naming yet (`-v<N>`, a `.STEP` export, a folder of their own); that
-can wait until the design settles.
+All five have `.STEP` exports (2026-11-28). They do not follow the rest of the naming yet
+(`-v<N>`, a folder of their own); that can wait until the design settles.
 
 ## `dekatron-bench-test/`: A101 bench test fixture
 
