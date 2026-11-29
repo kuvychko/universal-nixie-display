@@ -4,9 +4,12 @@ ESP32 firmware for the ESP32-2432S028R display board ("CYD"), the instrument's s
 decides what is displayed; the controllers own timing and hardware state
 ([architecture](../../docs/architecture.md#ownership)).
 
-**Version 0.4 (in progress, 2026-11-29): two optimization modes, Simplex and Annealing. Both
-build and run in the [TFT renderer](../../tools/tft_render/README.md) on the PC; not yet run on the
-display.**
+**Version 0.4 (2026-11-29): running in the assembled display. Simplex, Annealing and Pendulum
+ran over SCPI with no I2C errors (with the digits of pi between them, which need the heap the new
+modes free); the modes checked by the user on the display.** New since 0.3:
+* two optimization modes: Simplex method and Annealing (knob regimes quench, good, slow, too hot);
+* the pendulum swings 25° either way, where the small-angle period holds to 1.2 %; the dekatron
+  still sweeps 90° either way.
 
 **Version 0.3 (2026-11-28): running in the assembled display. All eleven modes ran over SCPI with no
 I2C errors; sleep and wake checked over SCPI; touch and the modes checked by the user on the
@@ -95,8 +98,8 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
     or 60 min.
   * **Speed:** a long push (held 0.6 s), or Speed in the menu, opens the speed screen; turn (or
     `-`/`+`) changes it, a push or tap closes it. Collatz, Kaprekar, Bases, Logistic, the two
-    pendulums, Simplex and Annealing run at x1/4, x1/2, x1, x2, x4 or x8 (the pendulums in slow motion or fast); Digits,
-    pi and Primes set the same rate their knob does. Kept for each mode in NVS; the clock has none
+    pendulums, Simplex and Annealing run at x1/4, x1/2, x1, x2, x4 or x8 (the pendulums in slow
+    motion or fast); Digits, pi and Primes set the same rate their knob does. Kept for each mode in NVS; the clock has none
     (a long push there opens the menu). Nixie frames stay at most 25/s however fast a mode runs.
   * With the menu closed, turning goes to the mode.
   * One count per detent, clockwise up (Nixie firmware, measured on board 1).
@@ -127,7 +130,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 | Monte Carlo π | The estimate as `3.14159` (right point of tube 1) | Eye at the bottom of the ring, half-width = error × 50 cathodes (0.1-5): it closes as the estimate converges | Points in the unit square, quarter circle; points, estimate, error | Turn: 10-5000 points/s; touch the plot: restart |
 | Logistic map | r on tubes 1-3 (`3.57`), x on tubes 4-6 (`.834`) | Gauge of x, 10 iterations/s | Two views, swapped by a touch: the cobweb (the parabola and y = x, the iteration as a staircase between them, newest steps bright, and x against time beside it), or the bifurcation diagram for r 2.50-4.00 with the current r marked and x followed on a strip. Period or "chaotic" in the header | Turn: r in steps of 0.01; touch: the other view |
 | Digits of π, of e | The newest six digits, scrolling in from the right; the point after the leading 3 or 2 while it is in view | Moves the shortest way to the newest digit's cathode, at most 10 moves/s | How often each digit has come up, a white mark on each bar at the even-split count, and χ² against an even split (about 9 expected); the digits so far, then the first 9, "...", and the newest 27. A touch swaps the histogram for a page on how the digits are computed | Turn: 1-100 digits/s. After 10,000 digits it holds for 10 s, then starts over |
-| Pendulum | L in m on tubes 1-3, T in s on tubes 4-6 (`1.00 2.01`) | A narrow wedge streamed at the bob's angle, 90° either way of the true bottom (3 o'clock to 9 o'clock), period T = 2π√(L/g). A whole-cathode SWING cannot centre on the bottom, which falls between cathodes 4 and 5 | The pendulum and its phase portrait, from the same clock as the tube | Turn: L, 0.10-10.0 m |
+| Pendulum | L in m on tubes 1-3, T in s on tubes 4-6 (`1.00 2.01`) | A narrow wedge streamed at the bob's angle magnified 3.6 times: 90° either way of the true bottom (3 o'clock to 9 o'clock), period T = 2π√(L/g). A whole-cathode SWING cannot centre on the bottom, which falls between cathodes 4 and 5 | The pendulum at its true angle, 25° either way (where the small-angle period is 1.2 % short of the true one: 2K(sin 12.5°)/π = 1.0120), with the ends of the swing marked, and its phase portrait, from the same clock as the tube | Turn: L, 0.10-10.0 m |
 | Double pendulum | The two arm angles in degrees, 0-359 | Narrow wedge (0.8 cathode) pointing where the lower arm points, streamed | Both arms and the lower bob's trail, a ghost started 0.0006° away, time, energy drift (`E drift`: the integrator's error, since energy is conserved), a bar of kinetic against potential energy, "diverged: t s" | Turn: start angle 30-179° (steps of 1); touch the picture: restart |
 | Bases | Stars: the newest digits of 1/n. Pascal: row and count of nonzero entries (`85.086`) | Stars: moves to each digit's cathode (base b uses cathodes 0 to b−1). Pascal: gauge of the share of nonzero entries in the row being drawn | Stars: the digits of 1/n in base b joined in order on a circle of b points, the part before the repeat dim, the cycle orange and replayed in white; the expansion (`0.(142857)`) and why it ends or repeats; n runs 2-19. Pascal: Pascal's triangle mod b ending on a row with no zero mod b, so the pattern is complete (128 rows for 2, 4, 6, 8, 10; 125 for 5; 98 for 7; 81 for 3 and 9), scaled to the same height, 0 black and each remainder its own colour; prime, prime power or composite | Turn: base 2-10. Stars: touch the circle for the next n, the panel for Pascal. Pascal: touch for stars |
 | Simplex method | Tubes 1-2 the pivot, tubes 3-6 the objective z, with the point placed for the problem's scale (`05 64.15`, `07 0125`) | Gauge of z against the optimum; one spin at the optimum, four when unbounded | Six problems, maximise c·x with A x ≤ b, x ≥ 0, b ≥ 0 (so the walk starts at the origin): plain (2 pivots), a long walk up a chain of uneven edges (5), degenerate (three lines meet at a corner on the way: the third of 4 pivots changes the basis, not the point), the Klee-Minty cube (all 8 corners, 7 pivots), a 3-variable polytope (3), unbounded (after 2). Two variables: the feasible polygon, every constraint's line faint, c, the level line c·x = z through the point, the path. Three: a parallel projection with height = z and each axis scaled to its range; before each pivot the view turns about the vertical so the next edge lies across the picture. The panel: pivot, entering and leaving variables, z, x, optimal / degenerate / unbounded | Turn: the problem. Touch: pause; while paused, a touch steps one pivot, a touch on the header resumes |

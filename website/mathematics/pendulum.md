@@ -11,10 +11,10 @@ image_alt: "The pendulum demonstration's touchscreen: a pendulum and its phase p
 <figure class="tft">
 <picture>
 <source media="(prefers-reduced-motion: reduce)" srcset="../../assets/demos/pendulum.png">
-<img src="../../assets/demos/pendulum.gif" alt="The pendulum demonstration's touchscreen, animated: a bob swings 90 degrees either way below its pivot, and beside it a dot runs round a circle, its phase portrait, angle across and speed up; underneath, L = 1.00 m and T = 2 pi sqrt(L/g) = 2.01 s" width="320" height="240">
+<img src="../../assets/demos/pendulum.gif" alt="The pendulum demonstration's touchscreen, animated: a bob on a long arm swings 25 degrees either way below its pivot, between two faint lines marking the ends of the swing, and beside it a dot runs round a circle, its phase portrait, angle across and speed up; underneath, L = 1.00 m and T = 2 pi sqrt(L/g) = 2.01 s" width="320" height="240">
 </picture>
 <figcaption>A 1 m pendulum, period 2.01 s. The Nixies show <code>1.002.01</code>, and the dekatron's glow
-swings in step with the bob. The touchscreen, rendered on a PC from display firmware v0.3's own
+swings in step with the bob. The touchscreen, rendered on a PC from display firmware v0.4's own
 drawing code; not a recording.</figcaption>
 </figure>
 
@@ -28,11 +28,12 @@ drawing code; not a recording.</figcaption>
 
 - **Nixies:** the length L in metres on tubes 1-3, and the period T in seconds on tubes 4-6, as
   in `1.00 2.01`.
-- **Dekatron:** a narrow wedge of glow at the bob's angle, swinging from 3 o'clock to 9 o'clock
-  round the bottom of the ring. The motion is computed on the ESP32 and streamed to the tube: the
-  glow *is* the pendulum.
-- **Touchscreen:** the pendulum, and its **phase portrait** (angle across, angular speed up),
-  both driven by the same clock as the tube.
+- **Dekatron:** a narrow wedge of glow at the bob's angle, magnified 3.6 times so that it swings
+  from 3 o'clock to 9 o'clock round the bottom of the ring. The motion is computed on the ESP32
+  and streamed to the tube: the glow moves in step with the pendulum.
+- **Touchscreen:** the pendulum at its true angle, 25° either way, with the ends of the swing
+  marked, and its **phase portrait** (angle across, angular speed up), both driven by the same
+  clock as the tube.
 
 ## The mathematics
 
@@ -48,13 +49,13 @@ quarter of a period apart: when the bob is at the end of its swing it stops, and
 the bottom. Scaled to their peaks, they trace a circle once a period. Energy moves back and forth
 between height and speed, and the closed curve is the record of that exchange.
 
-!!! note "A small-angle pendulum, swinging wide"
-    The display uses the small-swing formula, and moves the bob as an exact sine wave, but it
-    swings it 90° either way so the glow covers half the ring. A real pendulum that swings that
-    far is slower: the period grows with the amplitude, and at 90° it is about **18 % longer**
-    (1.18 × 2.01 = 2.37 s for 1 m). Its phase portrait is no longer an ellipse, either. So the
-    display shows the textbook model, not the true large-swing motion. The
-    [double pendulum](double-pendulum.md) is integrated in full.
+!!! note "How small is small?"
+    The display uses the small-swing formula and moves the bob as an exact sine wave, so it
+    swings it only 25° either way. A real pendulum's period grows with the size of its swing.
+    At 25° the true period is 2K(sin 12.5°)/π = 1.012 times the formula's, about **1.2 %
+    longer** (2.03 s instead of 2.01 s for 1 m). At 90° it would be 18 % longer. The dekatron
+    magnifies the angle so the glow still covers half the ring; the touchscreen shows the true
+    angle. The [double pendulum](double-pendulum.md) is integrated in full, at any angle.
 
 ## Things to explore
 

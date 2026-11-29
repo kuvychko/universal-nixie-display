@@ -20,10 +20,6 @@ uneven edges. Five pivots from the origin to the optimum. At the end the Nixies 
 code; not a recording.</figcaption>
 </figure>
 
-!!! warning "Not yet on the display"
-    This demonstration is new in display firmware v0.4. It builds, and it runs in the PC renderer
-    that drew these pictures, but it has not yet been run on the assembled display.
-
 ## Try it on the display
 
 - Choose **Simplex method** in the menu. It starts with problem 1 and replays its walk, holding

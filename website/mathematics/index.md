@@ -15,7 +15,7 @@ idea. Each of its twelve built-in demonstrations uses all three displays at once
 The knob changes what is being explored, and a touch switches some demonstrations to a second view.
 
 The pictures below are the touchscreen, **rendered on a PC from the display firmware's own
-drawing code** (v0.3; v0.4 for optimization), not recordings of the instrument
+drawing code** (v0.3, and v0.4 for the pendulum and optimization), not recordings of the instrument
 ([how](https://github.com/kuvychko/universal-nixie-display/tree/main/tools/tft_render)). Each
 page also says what the tubes show at that moment. Films of the instrument itself will follow.
 
@@ -86,7 +86,7 @@ page also says what the tubes show at that moment. Films of the instrument itsel
 
 ## Optimization
 
-Two demonstrations of finding the best answer, new in display firmware v0.4: one exact method
+Two demonstrations of finding the best answer, added in display firmware v0.4: one exact method
 that climbs from corner to corner, and one random search that is allowed to go the wrong way.
 Gradient descent and the travelling salesman are planned next.
 
@@ -117,9 +117,8 @@ buttons on the touchscreen step through the modes, too. In a demonstration:
 All the controls are on [The clock & display](../display.md#controls).
 
 !!! info "What has been shown"
-    The first ten demonstrations run on the assembled display under
+    All twelve demonstrations run on the assembled display under
     [display firmware](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/README.md)
-    v0.3 (2026-11-28). The two optimization demonstrations are new in v0.4: they run in the PC
-    renderer, but have not yet been run on the display. Each page gives the facts the firmware's documentation and sources
+    v0.4 (2026-11-29). Each page gives the facts the firmware's documentation and sources
     support. The mathematical statements are labelled where they go beyond what a finite run can
     show.

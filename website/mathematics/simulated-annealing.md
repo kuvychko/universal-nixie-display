@@ -20,10 +20,6 @@ starts outside the deepest well's basin, climbs out and settles in it. At the en
 v0.4's own drawing code; not a recording.</figcaption>
 </figure>
 
-!!! warning "Not yet on the display"
-    This demonstration is new in display firmware v0.4. It builds, and it runs in the PC renderer
-    that drew these pictures, but this version has not yet been run on the assembled display.
-
 ## Try it on the display
 
 - Choose **Annealing** in the menu. It draws a random landscape and starts the walker somewhere

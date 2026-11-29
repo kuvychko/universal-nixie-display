@@ -1,5 +1,5 @@
 ---
-description: A Nixie clock with a dekatron seconds hand, ten mathematical demonstrations, knob and touch control, and a USB port for a computer.
+description: A Nixie clock with a dekatron seconds hand, twelve mathematical demonstrations, knob and touch control, and a USB port for a computer.
 image: assets/og-display.jpg
 image_alt: "The finished display: six lit IN-14 Nixies and the A101 dekatron on top of a black printed enclosure, with a touchscreen and a knob on the front"
 ---
@@ -67,10 +67,9 @@ The display remembers its mode and settings through a power cut.
 
 Beyond the clock, twelve mathematical demonstrations are built in. Each uses all three displays:
 the digits on the Nixies, a moving glow on the dekatron, and the picture and the explanation on
-the touchscreen. The first ten run on the assembled display, under
+the touchscreen. All of them run on the assembled display, under
 [display firmware](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/README.md)
-v0.3 (2026-11-28); the two optimization demonstrations are new in v0.4 and not yet run on the
-display.
+v0.4 (2026-11-29).
 
 - **[Collatz hailstones](mathematics/collatz.md):** halve if even, triple and add one if odd.
 - **[Primes](mathematics/primes.md):** counting up, the primes lit on an Ulam spiral.

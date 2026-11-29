@@ -250,7 +250,9 @@ gained "Assembling the display", with the Nixie board and enclosure photographs.
 Phase 2: the IN-14 numeral-stack figure checked against a tube.
 
 Also on 2026-11-28 the site changed its emphasis: it now leads with the clock and **Mathematics
-in motion**, a gallery of the ten built-in demonstrations with a page each. The plan for that, and
+in motion**, a gallery of the ten built-in demonstrations with a page each (twelve since
+2026-11-29, when display firmware v0.4 added the simplex method and simulated annealing under a
+new "Optimization" heading). The plan for that, and
 what was done, is in [rebranding.md](rebranding.md); this document still holds for the tube
 explainers. The demonstrations are illustrated by the touchscreen rendered on a PC from the
 display firmware's own code ([tools/tft_render](../tools/tft_render/README.md)), labelled as

@@ -1,10 +1,12 @@
 // Simple pendulum: the knob (or - / +) sets the length L; the period T = 2 pi sqrt(L / g) for small
-// swings. The display computes the swing, 90 degrees either way of straight down, and streams it
-// to the dekatron as a narrow wedge at the bob's angle: 3 o'clock to 9 o'clock on the ring as
-// mounted, centred on its true bottom (cathode 4.58, between two cathodes, which a whole-cathode
-// SWING cannot centre on). Tubes 1-3 show L in metres and tubes 4-6 T in seconds (1.00 2.01); the
-// TFT draws the pendulum and its phase portrait (angle against angular velocity) from the same
-// clock as the tube.
+// swings. The pendulum swings 25 degrees either way of straight down, where that formula is 1.2%
+// short of the true period (2 K(sin 12.5 deg) / pi = 1.0120). The display computes the swing and
+// streams it to the dekatron as a narrow wedge at the bob's angle magnified 3.6 times, so the glow
+// still sweeps 90 degrees either way: 3 o'clock to 9 o'clock on the ring as mounted, centred on its
+// true bottom (cathode 4.58, between two cathodes, which a whole-cathode SWING cannot centre on).
+// Tubes 1-3 show L in metres and tubes 4-6 T in seconds (1.00 2.01); the TFT draws the pendulum at
+// its true angle and its phase portrait (angle against angular velocity) from the same clock as the
+// tube.
 // SPDX-License-Identifier: MIT
 #include <math.h>
 
@@ -19,14 +21,25 @@ constexpr float G = 9.80665f; // standard gravity, m/s^2
 constexpr uint16_t LENGTHS[] = {10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500,
                                 600, 750, 1000};
 constexpr int NLEN = sizeof(LENGTHS) / sizeof(LENGTHS[0]);
-constexpr float AMP_RAD = (float)M_PI / 2;  // 90 degrees: 2.5 cathodes either way
+constexpr float AMP_RAD = 25 * (float)M_PI / 180; // the swing: 25 degrees either way
+constexpr float DEK_AMP_RAD = (float)M_PI / 2;     // on the ring, magnified: 90 degrees, 2.5 cathodes
 constexpr float GLOW_HALF = 0.3f;            // the wedge, in cathodes either side of the bob
 // Extra reach on the 9 o'clock side, in cathodes: by eye on the mounted tube, where the swing looked
 // short on that side (user, 2026-11-28). The TFT keeps the true angle.
 constexpr float LEFT_TRIM = 0.73f;
 constexpr uint32_t FRAME_MS = 33;
 
-constexpr int PIVX = 96, PIVY = ui::AREA_Y + 30, ARM = 80, BOB = 7; // 90 degrees: x 16-176
+constexpr int PIVX = 96, PIVY = ui::AREA_Y + 12, ARM = 150, BOB = 7; // 25 degrees: x 33-159
+// The ends of the swing, 25 degrees each way: faint lines from the pivot.
+void limits(lgfx::LovyanGFX &g)
+{
+    for (int side = -1; side <= 1; side += 2) {
+        float a = side * AMP_RAD;
+        int ex = PIVX + (int)lroundf((ARM + BOB + 6) * sinf(a)), ey = PIVY + (int)lroundf((ARM + BOB + 6) * cosf(a));
+        g.drawLine(PIVX, PIVY, ex, ey, ui::C_GRID);
+    }
+}
+
 constexpr int CX = 250, CY = ui::AREA_Y + 100, RX = 56, RY = 56; // phase portrait
 
 class PendulumMode : public Mode {
@@ -45,6 +58,9 @@ public:
     {
         auto &g = ui::gfx();
         g.fillRect(PIVX - 30, PIVY - 4, 60, 3, ui::C_DIM);
+        limits(g);
+        ui::text("25", PIVX + (int)lroundf((ARM + 14) * sinf(AMP_RAD)) + 4, PIVY + (int)lroundf((ARM + 14) * cosf(AMP_RAD)),
+                 ui::C_DIM, ui::C_BG, &fonts::Font0, middle_left);
         g.drawFastHLine(CX - RX - 8, CY, 2 * RX + 16, ui::C_GRID);
         g.drawFastVLine(CX, CY - RY - 8, 2 * RY + 16, ui::C_GRID);
         g.drawEllipse(CX, CY, RX, RY, ui::C_DIM);
@@ -65,9 +81,10 @@ public:
         float ph = 2 * (float)M_PI * simMs_ / periodMs();
         float theta = AMP_RAD * sinf(ph); // positive to the right, towards 3 o'clock on the ring
         float omega = cosf(ph);           // in units of the peak angular velocity
-        float p = app::ringPos(theta);
-        if (theta < 0) {
-            p += LEFT_TRIM * (theta / -AMP_RAD); // left of the bottom is clockwise: higher positions
+        float dek = theta * (DEK_AMP_RAD / AMP_RAD); // the glow's angle, magnified
+        float p = app::ringPos(dek);
+        if (dek < 0) {
+            p += LEFT_TRIM * (dek / -DEK_AMP_RAD); // left of the bottom is clockwise: higher positions
         }
         app::dekWedge(fmodf(p - GLOW_HALF + 10, 10), fmodf(p + GLOW_HALF, 10)); // streamed, 20/s at most
         if (now - frameMs_ < FRAME_MS) {
@@ -80,6 +97,7 @@ public:
             g.drawLine(PIVX, PIVY, lastBx_, lastBy_, ui::C_BG);
             g.fillCircle(lastBx_, lastBy_, BOB, ui::C_BG);
         }
+        limits(g); // mend the lines the arm crossed
         g.drawLine(PIVX, PIVY, bx, by, ui::C_DIM);
         g.fillCircle(bx, by, BOB, ui::C_NIXIE);
         lastBx_ = bx, lastBy_ = by;

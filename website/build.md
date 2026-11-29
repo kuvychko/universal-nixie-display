@@ -71,7 +71,7 @@ opened to show the perf board.*
 
 !!! info "Status"
     The display is assembled and running (2026-11-28): both controller boards, the six IN-14s, the
-    A101 and the ESP32 touchscreen, in the printed enclosure, under display firmware v0.3. Still
+    A101 and the ESP32 touchscreen, in the printed enclosure, under display firmware v0.4. Still
     open: a first WWVB reception, the rest of the enclosure wiring checks, and a build guide,
     which will follow a fully tested instrument. The dekatron board's bring-up is below; the
     [assembly](#assembling-the-display) comes after it.
@@ -80,7 +80,7 @@ opened to show the perf board.*
     |---|---|---|
     | Dekatron controller/PSU | Brought up section by section; step-rate limits measured; an hour at 2,000 steps/s without a count error; driven by the display over I2C | The remaining bring-up tests (step 5) |
     | Nixie controller/mount | All six tubes light every digit and both points; full load with no fault; starts dark | Glue the HV module's trimmer |
-    | Display (ESP32) | Clock and ten demonstrations; knob, touch and USB control; sleep and night hours | First WWVB reception |
+    | Display (ESP32) | Clock and twelve demonstrations; knob, touch and USB control; sleep and night hours | First WWVB reception |
     | Enclosure | Printed, assembled and running | Harness continuity, and the HV and receiver checks with the final wiring |
 
     It is a working instrument, not yet a qualified, reproducible design: that is the Rev A release,
