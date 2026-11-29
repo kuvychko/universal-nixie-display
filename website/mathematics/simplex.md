@@ -23,7 +23,7 @@ code; not a recording.</figcaption>
 ## Try it on the display
 
 - Choose **Simplex method** in the menu. It starts with problem 1 and replays its walk, holding
-  three seconds at the end.
+  eight seconds at the end.
 - Turn the knob to step through the six problems.
 - Touch the screen to pause. While paused, each touch makes one pivot; a touch on the header
   line resumes.

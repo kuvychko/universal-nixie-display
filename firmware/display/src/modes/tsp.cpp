@@ -60,7 +60,6 @@ constexpr float TINY = 1e-5f; // smaller gains are rounding
 constexpr float WORK_PER_CITY_MS = 0.016f; // each side, at x1: 0.8 units a ms for 50 cities
 constexpr uint32_t FRAME_MS = 40;
 constexpr uint32_t FLASH_MS = 400; // a move's edges are marked this long
-constexpr uint32_t HOLD_MS = 6000; // both done, then new cities
 constexpr uint32_t BAR_MIN = 200;  // a search costing more than this gets a progress bar
 constexpr int MAXTRACE = 2048;     // the events of one LK search kept for the replay (PC: at most 900)
 
@@ -481,7 +480,7 @@ public:
             doneMs_ = now ? now : 1;
             app::dekSpin(100, 1500, 3000, 1);
             dirty_[0] = dirty_[1] = true;
-        } else if (both && now - doneMs_ >= HOLD_MS) {
+        } else if (both && now - doneMs_ >= RESULT_HOLD_MS) {
             newCities();
             ui::clearArea();
             draw();

@@ -66,7 +66,7 @@ std::vector<Scenario> scenarios()
     {
         // Every-number view, base 5, then back to the steps view: a base-5 journey into its cycle.
         std::vector<Action> a = {touch(0, 160, MID), enc(50, -5), touch(100, 160, MID)};
-        s.push_back({"kaprekar-base5", kaprekarMode, 3, a, 200, 15000, 66, 14000});
+        s.push_back({"kaprekar-base5", kaprekarMode, 3, a, 200, 18000, 66, 17000});
     }
     // 1000 points/s.
     s.push_back({"monte-carlo-pi", piMode, 3, {}, 0, 10000, 100, 9900});
@@ -87,7 +87,7 @@ std::vector<Scenario> scenarios()
     s.push_back({"pendulum", pendulumMode, -1, {}, 0, 6000, 66, 5000});
     // Start angle 170 degrees (default 120).
     s.push_back({"double-pendulum", doublePendulumMode, -1, {enc(0, 50)}, 0, 10000, 66, 9000});
-    s.push_back({"bases-stars", basesMode, -1, {}, 0, 12000, 100, 11000});
+    s.push_back({"bases-stars", basesMode, -1, {}, 0, 20000, 100, 19500});
     // Pascal's triangle mod 5: the panel on the right switches to it.
     s.push_back({"bases-pascal", basesMode, -1, {enc(0, -5), touch(10, 250, MID)}, 0, 5000, 100, 4900});
     // The long walk up a chain of uneven edges (problem 2): five pivots, at x1.

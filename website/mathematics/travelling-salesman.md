@@ -27,7 +27,7 @@ not a recording.</figcaption>
   random order. That tangled tour is where both methods start.
 - Turn the knob to set the **number of cities**: 10, 20, 30, 50, 75, 100, 150 or 200. The cities
   stay the same and are added to or taken away, and both methods start again.
-- Touch the screen for new cities. New ones also follow six seconds after both methods are done.
+- Touch the screen for new cities. New ones also follow eight seconds after both methods are done.
 - A long push sets the speed, from a quarter to eight times normal. Both methods always get the
   same work.
 

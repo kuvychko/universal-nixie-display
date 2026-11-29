@@ -61,6 +61,9 @@ bottom edge (`-` `<` `Menu` `>` `+`) and a tap on a menu row selects it.
 - **`<` and `>`** on the touchscreen: the previous or next mode.
 - **A touch on the picture:** in some modes, switches to a second view or starts again.
 
+When a demonstration reaches its result, it holds it for eight seconds, at any speed, before it
+starts over, so there is time to read it.
+
 The display remembers its mode and settings through a power cut.
 
 ## Built in { #built-in }

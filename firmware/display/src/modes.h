@@ -30,6 +30,10 @@ public:
         snprintf(b, n, "%s", i >= 0 && i < SPEED_MULTS ? L[i] : "?");
     }
 
+    // A mode that reaches an end (a result, a converged search, a finished sequence) holds it this
+    // long before it starts over, in real time and at any speed, so the viewer can take it in.
+    static constexpr uint32_t RESULT_HOLD_MS = 8000;
+
 protected:
     uint32_t scaled(uint32_t ms) const { return (uint32_t)(ms / speedX()); } // a duration at this speed
     float speedX() const

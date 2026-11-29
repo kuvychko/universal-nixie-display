@@ -46,7 +46,6 @@ constexpr int POLISH = 200;           // downhill-only steps at the end
 constexpr float POLISH_STEP = 0.006f;
 constexpr float FOUND = 0.01f;        // the end point within this of the global minimum (E 0-1)
 constexpr uint32_t FRAME_MS = 40;
-constexpr uint32_t HOLD_MS = 6000;    // the result, then the next landscape
 constexpr uint32_t JUMP_MS = 500;     // a return to the best point is drawn this long
 constexpr int TRAIL = 48;
 constexpr int ACC_WIN = 100;          // acceptance over the last this many proposals
@@ -124,7 +123,7 @@ public:
         lastMs_ = now;
         if (phase_ != DONE) {
             run(dt * speedX());
-        } else if (now - doneMs_ >= HOLD_MS) {
+        } else if (now - doneMs_ >= RESULT_HOLD_MS) {
             newLandscape();
             ui::clearArea();
             draw();

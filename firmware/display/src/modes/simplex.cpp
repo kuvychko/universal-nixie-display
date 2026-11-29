@@ -60,7 +60,7 @@ constexpr int M = 10;                                                          /
 constexpr float TOL = 1e-5f;
 
 // Animation, in ms at x1.
-constexpr uint32_t T_START = 800, T_TURN = 700, T_MOVE = 1100, T_REST = 500, T_RAY = 1800, T_HOLD = 3000;
+constexpr uint32_t T_START = 800, T_TURN = 700, T_MOVE = 1100, T_REST = 500, T_RAY = 1800;
 constexpr uint32_t FRAME_MS = 50;
 
 constexpr uint16_t C_REGION = ui::rgb(36, 36, 85); // RGB332 in the sprite: navy
@@ -576,7 +576,7 @@ private:
         case PH_MOVE: return T_MOVE;
         case PH_REST: return T_REST;
         case PH_RAY: return T_RAY;
-        default: return T_HOLD;
+        default: return (uint32_t)(RESULT_HOLD_MS * speedX()); // phase time runs at the speed
         }
     }
 

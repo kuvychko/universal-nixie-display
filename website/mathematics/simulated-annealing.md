@@ -34,7 +34,7 @@ v0.4's own drawing code; not a recording.</figcaption>
   | slow | 0.3 → 0.001 | 30 s | finds the deepest well |
   | too hot | 0.3 → 0.2 | 10 s | never settles |
 
-- Touch the screen for a new landscape. A new one also follows six seconds after each run ends.
+- Touch the screen for a new landscape. A new one also follows eight seconds after each run ends.
 - A long push sets the speed, from a quarter to eight times the normal 500 steps a second.
 
 ## What you are seeing

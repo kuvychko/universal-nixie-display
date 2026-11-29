@@ -23,7 +23,7 @@ and the dekatron spins two turns.</figcaption>
 
 - Choose **Collatz** in the menu. It starts at 27.
 - Turn the knob to choose another start; the run begins again at once. After each run reaches 1,
-  the display holds it for three seconds and moves on to the next start.
+  the display holds it for eight seconds and moves on to the next start.
 - A long push sets the speed, from a quarter to eight times the normal step of 0.2 s.
 
 ## What you are seeing

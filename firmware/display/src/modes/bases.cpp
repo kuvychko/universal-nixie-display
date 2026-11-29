@@ -23,7 +23,7 @@ namespace {
 constexpr int B_MIN = 2, B_MAX = 10;
 constexpr int N_MIN = 2, N_MAX = 19;
 constexpr int MAXD = 40;                   // pre-period + period digits: at most n - 1 + a few
-constexpr uint32_t STEP_MS = 450, HOLD_MS = 3000;
+constexpr uint32_t STEP_MS = 450;
 constexpr int SPLIT_X = 182;               // stars: circle left, panel right
 
 constexpr int CX = 90, CY = ui::AREA_Y + 92, R = 70; // the circle
@@ -126,7 +126,7 @@ public:
                 chord(pre_ + period_, ui::C_NIXIE);
             }
             holdMs_ = now;
-        } else if (now - holdMs_ >= HOLD_MS) {
+        } else if (now - holdMs_ >= RESULT_HOLD_MS) {
             n_ = n_ >= N_MAX ? N_MIN : n_ + 1;
             restart();
             ui::clearArea();

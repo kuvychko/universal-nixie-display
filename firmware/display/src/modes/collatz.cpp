@@ -15,7 +15,6 @@
 namespace {
 
 constexpr uint32_t STEP_MS = 200;
-constexpr uint32_t HOLD_MS = 3000;
 constexpr uint32_t LIMIT = 999999;
 constexpr int PX = 34, PY = ui::AREA_Y + 36, PW = ui::W - PX - 6, PH = ui::AREA_H - 36 - 14;
 
@@ -61,7 +60,7 @@ public:
         }
         nextMs_ = now + scaled(STEP_MS);
         if (done_ || overflow_) {
-            if (now - endMs_ >= HOLD_MS) {
+            if (now - endMs_ >= RESULT_HOLD_MS) {
                 n0_ = n0_ >= LIMIT ? 1 : n0_ + 1;
                 start(n0_);
                 ui::clearArea();

@@ -31,7 +31,7 @@ constexpr int MAXJ = 14;     // journey length: the most is 10 (base 6 and 8, fo
 constexpr int MAX_HIST = 16; // steps to the end: at most 7
 constexpr int MAX_CYC = 4, MAX_CLEN = 8; // the most found: 2 ends, cycles of up to 6
 constexpr uint32_t SHOW_MS = 500, SORT_MS = 700, COPY_MS = 700, SUB_MS = 600, HOLD_MS = 900;
-constexpr uint32_t END_HOLD_MS = 5000, LAP_MS = 900;
+constexpr uint32_t LAP_MS = 900;
 constexpr uint32_t FRAME_MS = 33;
 
 // The animation panel (a sprite) to the right of the journey column.
@@ -150,7 +150,7 @@ public:
                 app::dekGauge((lapIdx_ ? lapIdx_ : loopLen_) * 10.0f / loopLen_);
             }
             uint32_t lap = 2 * loopLen_ * scaled(LAP_MS);
-            uint32_t hold = lapping && lap > END_HOLD_MS ? lap : END_HOLD_MS;
+            uint32_t hold = lapping && lap > RESULT_HOLD_MS ? lap : RESULT_HOLD_MS;
             if (in >= hold) {
                 start(nextStart(n0_, 1));
                 ui::clearArea();
