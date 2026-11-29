@@ -74,3 +74,6 @@ hardware/*/simulation/*.txt
 # --- Printable checklists (pandoc output from the .md) ---
 hardware/*/assembly.pdf
 hardware/*/assembly.docx
+
+# --- Original photographs (optimized copies go in website/assets/) ---
+/photos/

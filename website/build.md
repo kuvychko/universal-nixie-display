@@ -67,11 +67,11 @@ opened to show the perf board.*
     or probing anything.
 
 !!! info "Status"
-    Phase 1 (dekatron controller and power supply) is in bring-up: the first board is assembled
-    and drives the A101 from its own HV supply, stepping the glow at up to 200 steps/s with exact
-    index counts. Its HV supply first sagged below the setpoint with the tube lit; since 2026-10-26,
-    after small reworks, it holds the setpoint.
-    A full build guide will follow a working, tested instrument.
+    The display is assembled and running (2026-11-28): both controller boards, the six IN-14s, the
+    A101 and the ESP32 touchscreen, in the printed enclosure, under display firmware v0.3. Still
+    open: a first WWVB reception, the rest of the enclosure wiring checks, and a build guide,
+    which will follow a fully tested instrument. The dekatron board's bring-up is below; the
+    [assembly](#assembling-the-display) comes after it.
 
 [![Still from the video: the assembled controller/PSU board on a blue mat with scope probes attached, wired to the A101 in its socket housing, the glow lit; two bare boards lie alongside](assets/dekatron-board-video-still.jpg){ width="480" }](https://youtu.be/51U_WKXrzoA)
 
@@ -89,3 +89,46 @@ converter's current-sense pin, which stopped noise from ending its switching cyc
 
 *The dekatron controller/PSU boards as received from PCBWay, 2026-10-15: 100 × 85 mm, two layers,
 not yet assembled.*
+
+## Assembling the display
+
+The Nixie board was assembled by hand like the dekatron board, with the six tubes soldered last
+([assembly log](https://github.com/kuvychko/universal-nixie-display/blob/main/characterization/nixie/2026-11-19_assembly_log.md)).
+Then everything went into the printed enclosure: the dekatron board, the real-time clock, the
+WWVB receiver and the Nixie HV module on the base plate; the touchscreen and the knob on the front
+panel; the Nixie board and the dekatron's housing on the top panel. The photos are all from
+2026-11-28, the day it came together.
+
+![The Nixie board on the bench, its component side up: three HV5622 driver chips, the RP2040-Zero at the right with its USB cable, and temporary red and black leads; the six tubes, soldered to the other side, show as dark shapes behind the board](assets/nixie-board-side-a.jpg)
+
+*The Nixie board, component side: three HV5622 high-voltage shift registers, which drive every
+digit and decimal point directly, and the RP2040 that runs them. The tubes are on the other side, so they stand on top of the enclosure while the
+board hangs underneath.*
+
+![The Nixie board standing on the bench with the six IN-14 tubes lit, showing 1 2 3 4 5 6](assets/nixie-board-tubes-lit.jpg)
+
+*All six tubes lit, still on the bench and on temporary leads. Every digit and both decimal
+points were checked on each tube as it was fitted.*
+
+![The whole system spread out on the bench: the Nixie board with its tubes on a blue mat, the dekatron controller board beside the base plate, the base plate in its frame with the HV module, the clock module and the WWVB receiver with its antennas, the touchscreen on the front panel, and the top panel with the A101 in its housing at one end, all joined by colour-coded wires](assets/display-system-on-bench.jpg)
+
+*The whole system spread out on the bench: every supply wire runs with its own ground wire, and
+the I2C pair is green (data) and white (clock) throughout.*
+
+![The base plate inside the enclosure frame: the Nixie HV module with its trimmer, the clock module with its coin cell, and the WWVB receiver board with its two antenna rods at right angles; the touchscreen board edge-on along the front panel and the knob's encoder at the right; the dekatron board waits on the bench at the left](assets/display-base-plate.jpg)
+
+*The base plate: the Nixie HV module, the clock with its coin cell, and the WWVB receiver with
+its two antennas at right angles. The touchscreen and the knob sit in the front panel.*
+
+![The enclosure open from above: on the left, the dekatron board on its mount on the base plate behind the front panel with the knob; on the right, the top panel turned over, the Nixie board screwed underneath it, the tubes through its holes and the A101 at the end, the harness tied in bundles](assets/display-open-top.jpg)
+
+*Open for service: the top panel lifts off and turns over, with enough slack in the harness to
+reach the Nixie board, which is held by screws in brass inserts.*
+
+![The display open, from the front: the touchscreen and knob in the front panel, the dekatron board on the base plate, and the top panel stood on its edge at the back with the Nixie board on its underside, the harness tied in bundles between them](assets/display-open-front.jpg)
+
+*From the front, with the top panel stood up behind.*
+
+![The display closed and running in its clock mode, the six Nixies showing the time, the A101 lit at the end of the row, the clock on the touchscreen](assets/display-finished.jpg)
+
+*Closed up and running, the same evening. What it does: [The display](display.md).*

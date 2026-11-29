@@ -4,7 +4,7 @@ ESP32 firmware for the ESP32-2432S028R display board ("CYD"), the instrument's s
 decides what is displayed; the controllers own timing and hardware state
 ([architecture](../../docs/architecture.md#ownership)).
 
-**Version 0.3 (2026-11-28): running in the assembled display. All ten modes ran over SCPI with no
+**Version 0.3 (2026-11-28): running in the assembled display. All eleven modes ran over SCPI with no
 I2C errors; sleep and wake checked over SCPI; touch and the modes checked by the user on the
 display. WWVB reception not yet.** New since 0.2:
 * full touch control: a bottom bar (`-` `<` `Menu` `>` `+`) and tappable menu rows;

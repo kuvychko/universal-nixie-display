@@ -210,7 +210,7 @@ The repository goes public and the site goes live together, when the bench-test 
 | Commits carry the author's e-mail address; it becomes public with the history | Accepted by the author (2026-10-11) |
 | Safety warning and at-your-own-risk disclaimer: README, bring-up bench test, site (home, dekatron page, build page, Safety page) | Done |
 | Licences present (`LICENSE`, `LICENSE-CERN-OHL-P-2.0`, `LICENSE-MIT`), and `LICENSE` maps every directory including `website/` (content CERN-OHL-P, `website/javascripts/` MIT) | Done (`website/` added 2026-10-18) |
-| Photographs carry no EXIF or GPS data; on the PCBWay label only the QR code is blurred. The job number on the labels and the board silkscreen is released | Done; accepted by the author (2026-10-18) |
+| Photographs carry no EXIF or GPS data; on the PCBWay label only the QR code is blurred. The job number on the labels and the board silkscreen is released | Done; accepted by the author (2026-10-18). The 2026-11-28 build photographs: no EXIF; the clock screen's UTC offset and date published as they are (author, 2026-11-28); the originals stay outside the repository (`photos/` is ignored) |
 | README repository layout marks the directories that are still empty as planned | Done (2026-10-18) |
 | README acknowledgement of PCBWay's sponsorship, without claims about board quality until boards arrive | Done; updated 2026-10-18 after the boards arrived (2026-10-15): packaging and edge finish noted with photos, electrical results left to bring-up |
 | Bench-test video on YouTube, linked from the site (below) | Done (2026-10-19): [https://youtube.com/shorts/yVVf5zhSL-M](https://youtube.com/shorts/yVVf5zhSL-M), linked from the home page, the dekatron page and the README, with a still frame (`website/assets/dekatron-video-still.jpg`) as the link; recorded 2026-10-19 at a 400 V supply |
@@ -242,6 +242,12 @@ The site follows the build, one phase at a time, and only ever describes what ha
 | 3: ESP32 interface and host commands | "The display" page fills in: modes that work, the touchscreen, the encoder, and the USB command set (linked, not duplicated) |
 | 4: Enclosure | Photographs of the finished object; the home page hero becomes the instrument |
 | 5: Rev A release | Build and investigate becomes a real reproduction guide, pointing at the released files |
+
+Done 2026-11-28, with the display assembled and running: the home page hero and the default
+link preview became the instrument (`website/assets/display-finished.jpg`, `og-display.jpg`); "The
+display" moved from plan to the modes as they run (display firmware v0.3); Build and investigate
+gained "Assembling the display", with the Nixie board and enclosure photographs. Still to come for
+Phase 2: the IN-14 numeral-stack figure checked against a tube.
 
 Rules for every update:
 

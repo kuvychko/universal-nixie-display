@@ -4,7 +4,7 @@ Revision 0.3 · 2026-10-05 · Planning baseline, not a released electrical desig
 
 ## 1. Purpose and scope
 
-Build a programmable desktop display with six IN-14 Nixies, one A101 dekatron, a 2.8-inch ESP32 touchscreen module, and a front-panel rotary encoder. It should be enjoyable as a standalone object and useful as an output device for a computer, Raspberry Pi, or experiment. The enclosure is matte PLA, fabricated as replaceable printed parts, with a separate tilt base.
+Build a programmable desktop display with six IN-14 Nixies, one A101 dekatron, a 2.8-inch ESP32 touchscreen module, and a front-panel rotary encoder. It should be enjoyable as a standalone object and useful as an output device for a computer, Raspberry Pi, or experiment. The enclosure is matte PLA, fabricated as replaceable printed parts (a separate tilt base was planned and dropped: user, 2026-11-28).
 
 Use the existing nanovolt-divider project as the structural and software reference. Prioritize independently working modules and quick physical iteration. The first deliverable is one complete, independently testable dekatron controller/PSU board. Develop it in three stages: (1) design for 12 VDC input, (2) create and simulate the complete schematics, and (3) create the PCB. Power conversion, tube drive, index sensing and RP2040 interfaces belong to this same board. Bring up its sections sequentially on the finished PCB; no separate converter prototype PCB is planned.
 
@@ -144,7 +144,7 @@ The inspected nanovolt-divider repository separates docs/, hardware/, firmware/,
 | firmware/dekatron/ | RP2040 controller and standalone diagnostics |
 | firmware/nixie/ | Nixie controller firmware, if local MCU retained |
 | firmware/common/ | Shared protocol definitions only where useful |
-| enclosure/ | SOLIDWORKS source, STEP, 3MF, tilt base and tube mounts |
+| enclosure/ | SOLIDWORKS source, STEP, 3MF and tube mounts |
 | tools/ | Serial client, bring-up scripts, schematic/PCB tooling if used |
 | characterization/ | Dated supply, homing, thermal, and reliability measurements |
 | tests/ | Host protocol/formatting tests and useful hardware test scripts |
@@ -165,7 +165,7 @@ Pin firmware dependencies and record the actual board revisions. Preserve hand-e
 | 1D — Assemble and bring up | Same PCB tested section by section, then standalone controller firmware | Works from 12 V; supply, guide drive and index sensing verified; homes, steps both ways, holds positions and reports faults |
 | 2 — Nixie subsystem | Purchased PSU qualification and six-tube controller/mount | All digits and selected decimal points work; blanking/startup correct; stable full-load operation |
 | 3 — Display integration | ESP32 UI, encoder, I2C master, USB host commands | Either module can be absent without hanging UI; presets and remote mode work; errors/stale data visible |
-| 4 — Enclosure | Printed tube deck, shell, cradle, service access, tilt base | Comfortable view/control access; protected HV and tube leads; strain relief; acceptable thermal behavior |
+| 4 — Enclosure | Printed tube deck, shell, cradle, service access (tilt base dropped, user 2026-11-28) | Comfortable view/control access; protected HV and tube leads; strain relief; acceptable thermal behavior |
 | 5 — Rev A release | Build docs, BOMs, manufacturing exports, firmware, host examples | Reproducible build and documented known limitations |
 
 During schematic work, budget converter output current for the tube, bias network and bleeder together. Simulate no-load/full-load behavior, startup, load changes and component stresses, plus guide-driver and index-interface behavior. A simplified tube model can assist circuit analysis but cannot establish reliable glow transfer, ignition or homing. Define electrical acceptance limits before PCB release; approximately 450 V is a nominal target rather than a precision-metrology requirement.

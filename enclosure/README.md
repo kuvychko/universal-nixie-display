@@ -3,8 +3,8 @@
 ## Organisation
 
 * **One folder per assembly.** `dekatron-bench-test/` is the bench fixture below. The Phase 4
-  display enclosure ([project plan](../docs/project_plan.md): tube deck, shell, cradle, tilt
-  base) will get its own folders.
+  display enclosure ([project plan](../docs/project_plan.md): tube deck, shell, cradle; the tilt
+  base was dropped, user 2026-11-28) will get its own folders.
 * **Each part comes in three files with one base name:** `.SLDPRT` (SOLIDWORKS source), `.STEP`
   (for other CAD) and `.3MF` (print-ready). This follows nanovolt-divider.
 * **Names are `<part>-v<N>`.** Bump N when a part changes in a way that matters for fit or

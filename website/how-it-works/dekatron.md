@@ -1,6 +1,7 @@
 ---
 description: How a glow in a gas-filled tube counts, steps both ways and remembers a digit, with an interactive A101 dekatron you can step yourself.
 image: assets/og-dekatron.jpg
+image_alt: The A101 dekatron glowing orange in its printed socket housing, in front of a high-voltage bench supply
 ---
 
 # How a dekatron counts
