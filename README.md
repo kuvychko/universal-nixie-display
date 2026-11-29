@@ -2,8 +2,9 @@
 
 A programmable desktop display: six IN-14 Nixie tubes in a row, one A101 dekatron, a 2.8" ESP32
 touchscreen and a rotary encoder, in a matte PLA enclosure. It is meant to be an
-enjoyable object on its own (clock, timer, demo) and a numeric output device for a computer,
-Raspberry Pi or experiment, driven over USB serial with a small SCPI-style command set.
+enjoyable object on its own (a clock and mathematical demonstrations) and a numeric output
+device for a computer, Raspberry Pi or experiment, driven over USB serial with a small
+SCPI-style command set.
 
 **Companion site:** [kuvychko.github.io/universal-nixie-display](https://kuvychko.github.io/universal-nixie-display/)
 · **Interactive explainer:** [How a dekatron counts](https://kuvychko.github.io/universal-nixie-display/how-it-works/dekatron/)
@@ -30,40 +31,60 @@ reception is wired but not yet demonstrated.
 went together, step by step, with more photos:
 [Build and investigate](https://kuvychko.github.io/universal-nixie-display/build/#assembling-the-display).*
 
-## The dekatron on the bench
+## Architecture
 
-The first tube to run is the A101, on a bench fixture: a printed housing for its socket, a shroud
-over the tube, and a white clamshell around a perf board with a resistor divider and two step
-buttons ([bench test](docs/bringup.md#optional-a101-bench-test)). It strikes, holds its glow and
-steps reliably in both directions; the video shows it stepping from a 400 V supply.
+```mermaid
+flowchart LR
+    host(["Computer, Raspberry Pi<br/>or experiment (optional)"])
+    adapter(["12 V DC adapter"])
+    subgraph front["Front panel"]
+        cyd["<b>ESP32 touchscreen</b> (CYD)<br/>modes, UI, time, host commands<br/>the only I2C master"]
+        enc["Rotary encoder"]
+    end
+    subgraph base["Base plate"]
+        dek["<b>Dekatron controller/PSU</b><br/>RP2040-Zero, ≈450 V converter,<br/>guide drivers, index sense, 5 V buck"]
+        hv["Nixie HV module<br/>(purchased, ≈170-180 V)"]
+        rtc["DS3231 RTC<br/>(ZS-042, backup cell)"]
+        es["ES100 WWVB<br/>receiver"]
+    end
+    subgraph top["Top panel"]
+        nix["<b>Nixie controller/mount</b><br/>RP2040-Zero, 3 × HV5622,<br/>12 V switch, HV monitor"]
+        tubes["6 × IN-14 Nixie"]
+        a101["A101 dekatron"]
+    end
+    host <-->|USB serial, SCPI| cyd
+    adapter -->|12 V| dek
+    dek -->|5 V| cyd
+    dek -->|"5 V, 12 V"| nix
+    nix -->|switched 12 V| hv
+    hv -->|HV| nix
+    nix --> tubes
+    dek -->|anode, guides, index| a101
+    cyd -.-|main I2C| dek
+    dek -.-|main I2C| nix
+    nix -.-|main I2C| rtc
+    nix -.-|private I2C| es
+    enc --> nix
+```
 
-<img src="website/assets/dekatron-bench-lit-closeup.jpg" alt="The lit A101 from above: the orange glow near the edge of the ring, the tube in its black socket housing, and the colour-coded wires running to the white clamshell" height="300"> <a href="https://youtube.com/shorts/yVVf5zhSL-M"><img src="website/assets/dekatron-video-still.jpg" alt="Still from the video: the A101 in its shroud, lit, the orange glow on one cathode at the left of the ring" height="300"></a>
+*Solid lines: power and drive. Dotted: I2C. The main bus runs from the ESP32 through the dekatron
+board's harness to the Nixie board and the RTC; the ES100 has a bus of its own, run by the Nixie
+RP2040. HV never shares a connector with I2C.*
 
-*The bench fixture running from a 400 V supply (2026-10-20), and a still from the
-[video](https://youtube.com/shorts/yVVf5zhSL-M) of the tube stepping (2026-10-19).*
+The ESP32 owns *what* is displayed; the RP2040 controllers own time-sensitive sequences and
+hardware state, and never decide content. By design the HV is off and the tubes dark while any
+MCU is in reset or being flashed. See [docs/architecture.md](docs/architecture.md).
 
-The socket housing and shroud are not just for the bench: they go into the finished display as
-they are, with the dekatron held horizontally, its end facing the viewer. The M3 inserts in the
-housing's side faces are its mounting points in the enclosure. Print files and hardware are in
-[enclosure/](enclosure/README.md#dekatron-bench-test-a101-bench-test-fixture).
-
-## The dekatron on its own board
-
-On 2026-10-25 the A101 ran from the first assembled controller/PSU board: the board's own HV
-converter, bias supplies and guide drivers, with the RP2040 stepping the glow and counting its
-passes over the index cathode. The video shows a demo loop: glow held still, slow rotation both
-ways, speeding up to 200 steps/s, and a back-and-forth swing
-([`tools/dekatron_demo.py`](tools/dekatron_demo.py), on the
-[bring-up firmware](firmware/dekatron-bringup/README.md)). Stepping runs of up to 200 steps/s
-in both directions counted every index pass exactly. With the tube lit the converter first held
-only about 415 V of its 451 V setpoint; noise at the current-sense pin was ending its cycles
-early. Since 2026-10-26, after three small reworks with kit parts, it regulates at the setpoint
-with the tube lit ([assembly log](characterization/dekatron/2026-10-24_assembly_log.md)).
-
-<a href="https://youtu.be/51U_WKXrzoA"><img src="website/assets/dekatron-board-video-still.jpg" alt="Still from the video: the assembled controller/PSU board on a blue mat with scope probes attached, wired to the A101 in its socket housing, the glow lit; two bare boards lie alongside" height="300"></a>
-
-*The first controller/PSU board driving the A101
-([video](https://youtu.be/51U_WKXrzoA), 2026-10-25).*
+| Component | Role | Source |
+|---|---|---|
+| ESP32-2432S028R ("CYD"), 2.8" ILI9341 touchscreen | Runs the display: modes, menus, touch, time keeping, USB host commands; I2C master | Purchased |
+| Dekatron controller/PSU | Generates the A101's ≈450 V and bias supplies, drives its guides, senses the index cathode; 5 V for the whole display | Custom PCB ([hardware/dekatron/](hardware/dekatron/)), fabricated by PCBWay |
+| Nixie controller/mount | Holds the six tubes; three HV5622 shift registers drive every digit and decimal point; switches the HV module's 12 V and monitors its output; reads the encoder; runs the ES100 | Custom PCB ([hardware/nixie/](hardware/nixie/)), fabricated by PCBWay |
+| Nixie HV module | ≈170-180 V for the IN-14 anodes | Purchased ([bench log](characterization/nixie/2026-11-01_hv_module.md)) |
+| 6 × IN-14, 1 × A101 | The tubes; the A101 in a printed socket housing and shroud | Purchased; the A101's PL30-2p socket was already on hand (it is rare) |
+| DS3231 RTC (ZS-042) and ES100 WWVB receiver | Time across power-off; time signal reception at night, with both HV supplies off | Purchased modules |
+| PEC11R rotary encoder | Turn and push, read by the Nixie board | Purchased |
+| Enclosure | Base plate, board mount, front, back and top panels | Printed matte PLA ([enclosure/](enclosure/README.md)) |
 
 ## Status
 
@@ -95,12 +116,15 @@ module's trimmer, to be glued. The planning baseline is
 | 4 | Enclosure | **Assembled** (2026-11-28): base plate, board mount, front, back and top panels printed and fitted, the parts still in design; the tilt base dropped (user, 2026-11-28) |
 | 5 | Rev A release | Not started |
 
+## The boards
+
 ### Dekatron controller/PSU at a glance
 
 Readable without KiCad. Board as fabricated (commit f4fd414, ordered 2026-10-09); the schematic
-title block still reads "Rev A draft". **Not yet fully validated:** bring-up is in progress
-(Phase 1D); on board 1 the HV supply and tube drive run, the HV at its setpoint under load after
-reworks to the current sense and switching frequency ([docs/bringup.md](docs/bringup.md)).
+title block still reads "Rev A draft". Board 1 runs the A101 in the assembled display, its HV at
+the setpoint under load after reworks to the current sense and switching frequency. Bring-up is
+not complete: homing characterization and some firmware checks are open (Phase 1D,
+[docs/bringup.md](docs/bringup.md)).
 
 | What | File |
 |---|---|
@@ -118,8 +142,11 @@ bring-up rework: 470 pF at the converter's current-sense pin.*
 
 ### Nixie controller/mount at a glance
 
-Six IN-14s, three HV5622 drivers and an RP2040 on one 164 x 53 mm board. Fabrication outputs
-ordered from PCBWay 2026-11-11 (parts 2026-11-10); **not yet built**.
+Six IN-14s, three HV5622 drivers and an RP2040 on one 164 x 53 mm board, fabricated by PCBWay
+(ordered 2026-11-11). Board 1 was assembled from 2026-11-19 and runs in the display: every digit
+and decimal point lights on all six tubes, it held full load with no fault, and it starts dark.
+The enclosure wiring checks (Gate 5) are partly done
+([assembly log](characterization/nixie/2026-11-19_assembly_log.md)).
 
 | What | File |
 |---|---|
@@ -128,25 +155,55 @@ ordered from PCBWay 2026-11-11 (parts 2026-11-10); **not yet built**.
 | Bill of materials | [hardware/nixie/bom.csv](hardware/nixie/bom.csv) |
 | Assembly checklist | [hardware/nixie/assembly.md](hardware/nixie/assembly.md) |
 | Gerbers and drill files | [hardware/nixie/fab/](hardware/nixie/fab/README.md) |
+| Assembly log, board 1 | [characterization/nixie/2026-11-19_assembly_log.md](characterization/nixie/2026-11-19_assembly_log.md) |
 
 <img src="hardware/nixie/docs/nixie-pcb-top.png" alt="3D render of the Nixie controller/mount board, top side: six IN-14 sockets in a row along the top edge, three HV5622 drivers between them, the RP2040 module footprint at the right and the harness and I2C connectors along the bottom edge" width="600">
 
-## Architecture
+<img src="website/assets/nixie-board-side-a.jpg" alt="Board 1 as built, component side, on the bench: the three HV5622 drivers, the RP2040-Zero at the right with its USB cable, temporary red and black leads, and the six tubes soldered to the other side showing as dark shapes behind the board" width="600">
 
-```
- 12 VDC adapter ──┬──────────────► purchased Nixie HV module (~170-180 V) ──► Nixie controller/mount
-                  │                                                           (6× IN-14, 3× HV5622, RP2040-Zero)
-                  └──► dekatron controller/PSU ──► A101 (HV, bias, guide drive, index sense, RP2040-Zero)
-                         │ 5 V buck out
-                         ▼
-                   ESP32 2.8" display board ◄── USB-C to host (SCPI-style serial)
-                   (UI, encoder, presets, I2C master)
-                         │ I2C, 3.3 V
-                         └──► dekatron controller, Nixie controller
-```
+*Render and board 1 as built (2026-11-28), component side. The tubes are soldered to the other
+side, so they stand on top of the enclosure while the board hangs underneath the top panel.*
 
-The ESP32 owns *what* is displayed; the RP2040 controllers own time-sensitive sequences and
-hardware state. See [docs/architecture.md](docs/architecture.md).
+## How it got here
+
+The dekatron came first, on a bench fixture and then on its own board; the Nixie board and the
+enclosure followed ([Build and investigate](https://kuvychko.github.io/universal-nixie-display/build/) on the
+companion site has the whole story in photographs).
+
+### The dekatron on the bench
+
+The first tube to run is the A101, on a bench fixture: a printed housing for its socket, a shroud
+over the tube, and a white clamshell around a perf board with a resistor divider and two step
+buttons ([bench test](docs/bringup.md#optional-a101-bench-test)). It strikes, holds its glow and
+steps reliably in both directions; the video shows it stepping from a 400 V supply.
+
+<img src="website/assets/dekatron-bench-lit-closeup.jpg" alt="The lit A101 from above: the orange glow near the edge of the ring, the tube in its black socket housing, and the colour-coded wires running to the white clamshell" height="300"> <a href="https://youtube.com/shorts/yVVf5zhSL-M"><img src="website/assets/dekatron-video-still.jpg" alt="Still from the video: the A101 in its shroud, lit, the orange glow on one cathode at the left of the ring" height="300"></a>
+
+*The bench fixture running from a 400 V supply (2026-10-20), and a still from the
+[video](https://youtube.com/shorts/yVVf5zhSL-M) of the tube stepping (2026-10-19).*
+
+The socket housing and shroud are not just for the bench: they go into the finished display as
+they are, with the dekatron held horizontally, its end facing the viewer. The M3 inserts in the
+housing's side faces are its mounting points in the enclosure. Print files and hardware are in
+[enclosure/](enclosure/README.md#dekatron-bench-test-a101-bench-test-fixture).
+
+### The dekatron on its own board
+
+On 2026-10-25 the A101 ran from the first assembled controller/PSU board: the board's own HV
+converter, bias supplies and guide drivers, with the RP2040 stepping the glow and counting its
+passes over the index cathode. The video shows a demo loop: glow held still, slow rotation both
+ways, speeding up to 200 steps/s, and a back-and-forth swing
+([`tools/dekatron_demo.py`](tools/dekatron_demo.py), on the
+[bring-up firmware](firmware/dekatron-bringup/README.md)). Stepping runs of up to 200 steps/s
+in both directions counted every index pass exactly. With the tube lit the converter first held
+only about 415 V of its 451 V setpoint; noise at the current-sense pin was ending its cycles
+early. Since 2026-10-26, after three small reworks with kit parts, it regulates at the setpoint
+with the tube lit ([assembly log](characterization/dekatron/2026-10-24_assembly_log.md)).
+
+<a href="https://youtu.be/51U_WKXrzoA"><img src="website/assets/dekatron-board-video-still.jpg" alt="Still from the video: the assembled controller/PSU board on a blue mat with scope probes attached, wired to the A101 in its socket housing, the glow lit; two bare boards lie alongside" height="300"></a>
+
+*The first controller/PSU board driving the A101
+([video](https://youtu.be/51U_WKXrzoA), 2026-10-25).*
 
 ## Documentation
 
@@ -167,17 +224,18 @@ hardware state. See [docs/architecture.md](docs/architecture.md).
 | Path | Contents |
 |---|---|
 | `hardware/dekatron/` | Dekatron controller/PSU KiCad project; `simulation/` holds supply and drive/sense models |
-| `hardware/nixie/` | Nixie controller/mount KiCad project (boards ordered 2026-11-11) |
+| `hardware/nixie/` | Nixie controller/mount KiCad project; board 1 built (2026-11-28) |
 | `hardware/power/` | Purchased Nixie PSU specification and system power harness (planned, Phase 2) |
 | `hardware/lib/` | Shared symbols and footprints (planned; the dekatron board's own library is in `hardware/dekatron/lib/`) |
-| `firmware/display/` | ESP32 main application, PlatformIO (planned, Phase 3) |
-| `firmware/dekatron/` | RP2040 dekatron controller and standalone diagnostics: [spec and build](firmware/dekatron/README.md), v0.1 (Phase 1D) |
+| `firmware/display/` | ESP32 main application, PlatformIO: [modes, controls and commands](firmware/display/README.md), v0.3 (Phase 3) |
+| `firmware/dekatron/` | RP2040 dekatron controller and standalone diagnostics: [spec and build](firmware/dekatron/README.md), v0.2 (Phase 1D) |
 | `firmware/dekatron-bringup/` | Dekatron board bring-up firmware: HV enable, guide drive, status over USB serial |
-| `firmware/nixie/` | RP2040 Nixie controller (planned, Phase 2) |
-| `firmware/common/` | Shared protocol definitions: [`dekatron_protocol.h`](firmware/common/dekatron_protocol.h) |
+| `firmware/nixie/` | RP2040 Nixie controller: [spec and build](firmware/nixie/README.md), v0.1 (Phase 2) |
+| `firmware/nixie-bringup/` | Nixie board bring-up firmware |
+| `firmware/common/` | Shared protocol definitions: [`dekatron_protocol.h`](firmware/common/dekatron_protocol.h), [`nixie_protocol.h`](firmware/common/nixie_protocol.h) |
 | `enclosure/` | Printed parts, one folder per assembly (SOLIDWORKS source, STEP, 3MF); index and print settings in its README |
-| `tools/` | KiCad generators (schematic, placement, routing, silkscreen) and the site checker; dekatron bring-up and demo scripts (`hv_bringup.py`, `dekatron_demo.py`), scope photo tool |
-| `characterization/` | Dated measurements: dekatron board 1 assembly log, Nixie HV module bench log |
+| `tools/` | KiCad generators (schematic, placement, routing, silkscreen) and the site checker; dekatron bring-up, demo and test scripts (`hv_bringup.py`, `dekatron_demo.py`, `dekatron_soak.py`, `display_i2c_test.py`), scope photo tool |
+| `characterization/` | Dated measurements: dekatron board 1 assembly log, step-rate sweeps and soak; Nixie HV module bench log, tube bench test, RTC and ES100 checks, Nixie board 1 assembly log |
 | `tests/` | Host protocol/formatting tests, hardware test scripts (planned) |
 | `website/` | Companion site source (MkDocs Material; `mkdocs.yml` at the root) |
 
@@ -212,21 +270,24 @@ high-voltage insulation.
 
 ## Acknowledgements
 
-The dekatron controller/PSU boards were made by [PCBWay](https://www.pcbway.com/), who
-sponsored their fabrication. Ordering was easy and smooth: upload the Gerber zip from
+Both custom boards in the display, the dekatron controller/PSU and the Nixie controller/mount,
+were made by [PCBWay](https://www.pcbway.com/), who sponsored their fabrication, and both now run
+in the finished display. Ordering was easy and smooth: upload the Gerber zip from
 [`hardware/dekatron/fab/`](hardware/dekatron/fab/), pick the options and go. What stands out is
 how much information their website gives, from exactly what you are ordering to where your order
 is in production. There is even a full walk-through of how a board is made, step by step:
 [PCB manufacturing process](https://www.pcbway.com/pcb-service.html). Beyond bare boards they
 also make SMD stencils and offer assembly, CNC machining and 3D printing.
 
-The Gerbers went up on the evening of 2026-10-08 and the five boards were on the bench on
-2026-10-15. They came sealed in bubble wrap with a silica-gel desiccant pack, and the label lists
-the order, the uploaded file, size, layer count, thickness and quantity. The edges are milled
-clean: no break-away tab remnants to file, so the boards were ready to use straight out of the bag.
+The dekatron boards' Gerbers went up on the evening of 2026-10-08 and the five boards were on the
+bench on 2026-10-15. They came sealed in bubble wrap with a silica-gel desiccant pack, and the
+label lists the order, the uploaded file, size, layer count, thickness and quantity. The edges are
+milled clean: no break-away tab remnants to file, so the boards were ready to use straight out of
+the bag.
 
-PCBWay is sponsoring the Nixie controller/mount boards too: ordered on 2026-11-11 from
-[`hardware/nixie/fab/`](hardware/nixie/fab/), in fabrication as of 2026-11-14.
+The Nixie controller/mount boards followed the same way: ordered on 2026-11-11 from
+[`hardware/nixie/fab/`](hardware/nixie/fab/), and on the bench for assembly by 2026-11-19. Board 1
+carries the six IN-14s on top of the finished display.
 
 Thank you, PCBWay, for supporting an open-source hardware project!
 

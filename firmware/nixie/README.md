@@ -4,7 +4,11 @@ RP2040-Zero firmware for the Nixie controller board in the finished display. It 
 timing and hardware state: the HV module's 12 V switch and the HV monitor, the HV5622 driver chain
 and dimming, the encoder, and the ES100 WWVB receiver on its private bus. The ESP32 decides what is
 shown and sends frames over I2C ([architecture](../../docs/architecture.md#ownership)).
-**Version 0.1: running on board 1 (USB console checks, 2026-11-28; I2C from the ESP32 not yet).** The board bring-up tool is separate:
+**Version 0.1: running on board 1** (USB console checks, 2026-11-28). Since the same day the ESP32
+drives it over I2C at 0x21 in the assembled display ([display firmware](../display/README.md) v0.2,
+then v0.3): frames, HV, dimming, the encoder and fault clearing, with no bus errors
+([Gate 5 notes](../../characterization/nixie/2026-11-19_assembly_log.md#stage-3--into-the-enclosure-harnesses-encoder-rtc-and-wwvb)).
+WWVB reception through it is not yet demonstrated. The board bring-up tool is separate:
 [`firmware/nixie-bringup/`](../nixie-bringup/README.md).
 
 Toolchain: arduino-pico on PlatformIO, pinned to the same platform commit as the other RP2040

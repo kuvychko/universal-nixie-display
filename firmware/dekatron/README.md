@@ -4,7 +4,13 @@ RP2040-Zero firmware for the dekatron controller/PSU in the finished display. It
 timing and hardware state: HV, stepping, homing, position tracking and tube care. The ESP32 decides
 what is shown and sends commands over I2C ([architecture](../../docs/architecture.md#ownership)).
 **Version 0.1: motion tested with HV over the USB console** (2026-11-13, bring-up step 4). The
-I2C path, hold limit and fault paths are not tested yet (Phase 1D, bring-up steps 4-5).
+I2C path is in use since 2026-11-28: in the assembled display the ESP32
+([display firmware](../display/README.md) v0.2, then v0.3) lights and homes the tube over I2C and
+drives every mode's moves and effects, with no bus errors; a `vin` fault latched on a 12 V
+dropout was cleared from the display's menu
+([Gate 5 notes](../../characterization/nixie/2026-11-19_assembly_log.md#stage-3--into-the-enclosure-harnesses-encoder-rtc-and-wwvb)).
+Not yet run: the I2C bench test (`tools/display_i2c_test.py`), the hold limit and the other fault
+paths (Phase 1D, bring-up steps 4-5).
 **Version 0.2 adds the periodic index check and skip recovery, bench-tested with HV on 2026-11-14**
 ([log](../../characterization/dekatron/2026-11-14_index_check.md)): no unintended mismatch, an
 injected lost step caught inside the 60 s limit and recovered in 100 ms, nothing latched. A

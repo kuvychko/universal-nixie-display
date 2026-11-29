@@ -109,7 +109,7 @@ Reuse the divider's serial parser and UI patterns after reviewing their assumpti
 Rev A needs a small useful set, not an application platform:
 
 1. Clock, once the time source is available; show an unset-time state before synchronization.
-2. Timer/stopwatch controlled by touch and encoder.
+2. Timer/stopwatch: dropped (user, 2026-11-28).
 3. Demonstration/self-test: digits, decimal points, rotation, pendulum, and homing.
 4. Universal remote numeric display with label, units, and optional small history plot.
 5. Built-in mathematical demonstrations, starting value or rate set by the encoder (added 2026-10-20):

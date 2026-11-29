@@ -68,10 +68,10 @@ dekatron's glow. Some of the uses in mind, not yet shown:
   it, the touchscreen its name and units.
 - **A computer-controlled counter.** Events counted on a computer (a Geiger counter's clicks, say)
   step the dekatron one place each, while the Nixies keep the running total.
-- **Progress you can watch.** A long computation or a timer drives the dekatron's glow round the
-  ring as it advances, with the time left on the Nixies.
+- **Progress you can watch.** A long computation drives the dekatron's glow round the ring as it
+  advances, with the time left on the Nixies.
 
-These will appear here with photographs as they work, and so will a timer and stopwatch.
+These will appear here with photographs as they work.
 
 ![The display on the bench among the tools that built it: the six Nixies showing the time, the dekatron lit, the clock on the touchscreen](assets/display-finished-bench.jpg)
 

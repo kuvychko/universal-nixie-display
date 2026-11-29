@@ -7,8 +7,8 @@ image_alt: "The finished display: six lit IN-14 Nixies and the A101 dekatron on 
 # Universal Nixie Display
 
 Six IN-14 Nixie tubes in a row, one A101 dekatron and a small touchscreen, in a desktop
-enclosure. It is a clock, a timer and a toy on its own, and a numeric display for a computer or an
-experiment over USB.
+enclosure. On its own it is a clock and a set of mathematical demonstrations; over USB it is a
+numeric display for a computer or an experiment.
 
 ![The assembled display in its clock mode: six IN-14 Nixies on top of the black printed enclosure showing 19 10 09, the A101 dekatron end-on in its housing at the right of the row, and on the front the touchscreen showing the time, the date and the status of each part, with the knob to its right](assets/display-finished.jpg)
 
