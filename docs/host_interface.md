@@ -18,7 +18,7 @@ The boot counter and uptime are queryable so a host can detect reboots and resto
 | `*IDN?` | Instrument identity and firmware version |
 | `SYST:ERR?` | Retrieve queued error |
 | `DISP:MODE PRESET` / `DISP:MODE REMOTE` | Explicit ownership of the display. In PRESET the display runs its own modes, and `NIX:`/`DEK:` output commands are refused (-221). Saved across power-off (display v0.2) |
-| `DISP:PRES CLOCK\|COLLATZ\|PRIMES\|KAPREKAR\|PI\|LOGISTIC\|DIGPI\|DIGE\|PENDULUM\|DPENDULUM` | Run a built-in mode; also selects PRESET (display v0.2; the last five v0.3) |
+| `DISP:PRES CLOCK\|COLLATZ\|PRIMES\|KAPREKAR\|PI\|LOGISTIC\|DIGPI\|DIGE\|PENDULUM\|DPENDULUM\|BASES` | Run a built-in mode; also selects PRESET (display v0.2; the last six v0.3) |
 | `DISP:SLEep` / `DISP:WAKE` / `SYST:SLEep 0\|5\|15\|30\|60` | Tubes dark now, wake, or after that many idle minutes (display v0.3) |
 | `SYST:NIGHt h,m,h,m\|ON\|OFF` | Night hours: tubes dark from the first local time to the second (display v0.3) |
 | `DISP:VALUE 12.3456` | Format a numeric value into available digits |

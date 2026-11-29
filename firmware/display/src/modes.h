@@ -27,3 +27,4 @@ Mode &digitsPiMode();
 Mode &digitsEMode();
 Mode &pendulumMode();
 Mode &doublePendulumMode();
+Mode &basesMode();

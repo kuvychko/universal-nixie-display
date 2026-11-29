@@ -10,7 +10,7 @@ display. WWVB reception not yet.** New since 0.2:
 * full touch control: a bottom bar (`-` `<` `Menu` `>` `+`) and tappable menu rows;
 * sleep after 5-60 min without knob or touch input;
 * the four demos use the dekatron's effects: gauge, eye and spin;
-* five new modes: logistic map, digits of pi and of e, pendulum, double pendulum.
+* six new modes: logistic map, digits of pi and of e, pendulum, double pendulum, bases.
 
 New in 0.2, since 0.1:
 * the TFT and touch;
@@ -82,7 +82,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 * **Encoder** (on the Nixie board, read from its status):
   * Push opens the menu: Mode, Brightness, Sleep after, Night dark, Sync WWVB now, Clear faults,
     Close. **Mode**
-    opens the list of the ten modes, with Back at the end. While the menu is open the mode keeps
+    opens the list of the eleven modes, with Back at the end. While the menu is open the mode keeps
     running on the tubes, but its drawing is held; it repaints on close.
   * Turn moves through it; push picks. On the screen, a tap on a row picks it.
   * On Brightness or Sleep after, push (or tap) and then turn (or `-`/`+`) adjusts the value, and
@@ -119,6 +119,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 | Digits of π, of e | The newest six digits, scrolling in from the right; the point after the leading 3 or 2 while it is in view | Moves the shortest way to the newest digit's cathode, at most 10 moves/s | How often each digit has come up, a white mark on each bar at the even-split count, and χ² against an even split (about 9 expected); the digits so far, then the first 9, "...", and the newest 27. A touch swaps the histogram for a page on how the digits are computed | Turn: 1-100 digits/s. After 10,000 digits it holds for 10 s, then starts over |
 | Pendulum | L in m on tubes 1-3, T in s on tubes 4-6 (`1.00 2.01`) | A narrow wedge streamed at the bob's angle, 90° either way of the true bottom (3 o'clock to 9 o'clock), period T = 2π√(L/g). A whole-cathode SWING cannot centre on the bottom, which falls between cathodes 4 and 5 | The pendulum and its phase portrait, from the same clock as the tube | Turn: L, 0.10-10.0 m |
 | Double pendulum | The two arm angles in degrees, 0-359 | Narrow wedge (0.8 cathode) pointing where the lower arm points, streamed | Both arms and the lower bob's trail, a ghost started 0.0006° away, time, energy drift (`E drift`: the integrator's error, since energy is conserved), a bar of kinetic against potential energy, "diverged: t s" | Turn: start angle 30-179° (steps of 1); touch the picture: restart |
+| Bases | Stars: the newest digits of 1/n. Pascal: row and count of nonzero entries (`85.086`) | Stars: moves to each digit's cathode (base b uses cathodes 0 to b−1). Pascal: gauge of the share of nonzero entries in the row being drawn | Stars: the digits of 1/n in base b joined in order on a circle of b points, the part before the repeat dim, the cycle orange and replayed in white; the expansion (`0.(142857)`) and why it ends or repeats; n runs 2-19. Pascal: Pascal's triangle mod b ending on a row with no zero mod b, so the pattern is complete (128 rows for 2, 4, 6, 8, 10; 125 for 5; 98 for 7; 81 for 3 and 9), scaled to the same height, 0 black and each remainder its own colour; prime, prime power or composite | Turn: base 2-10. Stars: touch the circle for the next n, the panel for Pascal. Pascal: touch for stars |
 
 * **Dekatron effects in the modes.** GAUGE, EYE and WEDGE are streamed: they are sent only when the
   value changes, at most 20 times a second. SPIN is one-shot, and is skipped while a spin is still
@@ -213,7 +214,7 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `*IDN?` | `UND,Universal Nixie Display,<MAC>,<version>` |
 | `SYST:ERR?` | Next queued error. Controller results come back as `-200,"Execution error;dekatron <error>"` (or `nixie`); a bus failure as `-240,"Hardware error;dekatron I2C"` or `...;dekatron no confirmation"` |
 | `DISP:MODE PRES\|REM`, `DISP:MODE?` | Ownership of the tubes; saved |
-| `DISP:PRES CLOC\|COLL\|PRIM\|KAPR\|PI\|LOG\|DIGP\|DIGE\|PEND\|DPEN`, `DISP:PRES?` | Run a mode; also selects PRESET; saved |
+| `DISP:PRES CLOC\|COLL\|PRIM\|KAPR\|PI\|LOG\|DIGP\|DIGE\|PEND\|DPEN\|BAS`, `DISP:PRES?` | Run a mode; also selects PRESET; saved |
 | `DISP:SLEep`, `DISP:WAKE`, `DISP:SLEep?` | Sleep now (PRESET only, else -221); wake; `1` while asleep |
 | `SYST:SLEep 0\|5\|15\|30\|60`, `SYST:SLEep?` | Minutes without knob or touch input before sleep; 0 never; saved |
 | `SYST:NIGHt h,m,h,m` / `SYST:NIGHt ON\|OFF`, `SYST:NIGHt?` | Night hours, local time (setting them turns them on); `?` gives `ON\|OFF,h,m,h,m`; saved |

@@ -271,9 +271,14 @@ void menu(const char *const *items, int n, int selected, const char *valueOfSele
         int ry = y + 4 + i * rowH;
         uint16_t bg = i == selected ? C_ACCENT : C_BAR;
         lcd.fillRect(x + 4, ry, w - 8, rowH - 2, bg);
-        chromeText(items[i], x + 12, ry + rowH / 2, C_TEXT, bg, &fonts::Font2, middle_left);
+        // Text without a background box: Font2's box is 16 px, taller than a row in a long list.
+        lcd.setFont(&fonts::Font2);
+        lcd.setTextColor(C_TEXT);
+        lcd.setTextDatum(middle_left);
+        lcd.drawString(items[i], x + 12, ry + rowH / 2);
         if (i == selected && valueOfSelected) {
-            chromeText(valueOfSelected, x + w - 12, ry + rowH / 2, C_TEXT, bg, &fonts::Font2, middle_right);
+            lcd.setTextDatum(middle_right);
+            lcd.drawString(valueOfSelected, x + w - 12, ry + rowH / 2);
         }
     }
 }

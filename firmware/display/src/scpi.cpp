@@ -657,7 +657,7 @@ void dispMode(Ctx &c)
 }
 void dispModeQ(Ctx &c) { c.resp = app::remote() ? "REMOTE" : "PRESET"; }
 
-// DISP:PRESet CLOCk|COLLatz|PRIMes|KAPRekar|PI|LOGistic|DIGPi|DIGE|PENDulum|DPENdulum (also takes
+// DISP:PRESet CLOCk|COLLatz|PRIMes|KAPRekar|PI|LOGistic|DIGPi|DIGE|PENDulum|DPENdulum|BASes (also takes
 // the display to PRESET)
 void dispPreset(Ctx &c)
 {
