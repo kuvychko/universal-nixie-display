@@ -18,8 +18,8 @@
 // was, the search's trial chains are replayed in step with the payment (the city it starts from
 // ringed, the edges it tries drawn faintly), a bar under the map fills, and only then does the
 // move appear. One LK search can cost thousands of units, so this is where LK spends its time.
-// Each side gets 0.016 N units a ms at x1, so a run takes about as long for any N: 2-opt is done
-// in 1-5 s and LK in 6-32 s.
+// Each side gets 0.016 N units a ms at x1, so a run takes about as long for any N up to 200: 2-opt
+// is done in 1-5 s and LK in 6-32 s. More cities take longer: at 500, 2-opt 9 s and LK 50 s.
 // A model of this mode on the PC (2026-11-29, 30 random sets of cities for each N, the reference
 // the best of a chained LK run with N to 4N double-bridge kicks) found, on average:
 //   N                       10     20     50    100    200
@@ -31,14 +31,17 @@
 // So 2-opt finishes first with a good tour, and LK, behind at that moment, goes on to a better
 // one. In the model LK found the optimum (Held-Karp) for 59 of 60 sets of 10 and 12 cities, 2-opt
 // for 43. This file's own code, run on the PC from 20 random tours each: on a 6 x 6 grid LK found
-// the optimum 18 times and 2-opt twice; on 40 points on a circle both found it every time.
+// the optimum 18 times and 2-opt twice; on 40 points on a circle both found it every time. From 30
+// random sets each, the 2-opt tour ended above LK's by 6.8% at N = 200, 8.2% at 300, 9.7% at 400
+// and 10.0% at 500 (work 74k against 399k at 500; the longest LK search there, 39k units).
 // Tubes 1-3 show the 2-opt tour's length, tubes 4-6 LK's (in widths of the map: 7.41). The
 // dekatron is a gauge of how much longer the 2-opt tour is, 1% per cathode, and spins once when
-// both are done. The knob sets the number of cities (the same seed: more cities are added to the
-// same ones); a touch makes new cities, and new ones follow 6 s after both are done.
+// both are done. The knob sets the number of cities, 10 to 500 (the same seed: more cities are
+// added to the same ones); a touch makes new cities, and new ones follow 8 s after both are done.
 // SPDX-License-Identifier: MIT
 #include <esp_random.h>
 #include <math.h>
+#include <new>
 #include <stdlib.h>
 #include <string.h>
 
@@ -49,8 +52,8 @@
 
 namespace {
 
-constexpr int NMAX = 200;
-constexpr int SIZES[] = {10, 20, 30, 50, 75, 100, 150, 200};
+constexpr int NMAX = 500;
+constexpr int SIZES[] = {10, 20, 30, 50, 75, 100, 150, 200, 300, 400, 500};
 constexpr int NSIZES = sizeof(SIZES) / sizeof(SIZES[0]);
 constexpr int SIZE_DEFAULT = 3; // 50
 constexpr int K = 8;            // candidate neighbours
@@ -61,7 +64,7 @@ constexpr float WORK_PER_CITY_MS = 0.016f; // each side, at x1: 0.8 units a ms f
 constexpr uint32_t FRAME_MS = 40;
 constexpr uint32_t FLASH_MS = 400; // a move's edges are marked this long
 constexpr uint32_t BAR_MIN = 200;  // a search costing more than this gets a progress bar
-constexpr int MAXTRACE = 2048;     // the events of one LK search kept for the replay (PC: at most 900)
+constexpr int MAXTRACE = 2048;     // the events of one LK search kept for the replay (PC: at most 1322)
 
 constexpr int MS = 152;                          // each map, square
 constexpr int MY = ui::AREA_Y + 16;              // its top
@@ -77,20 +80,47 @@ constexpr uint16_t C_CITY = ui::rgb(235, 235, 235);
 constexpr uint16_t C_TRIAL = ui::rgb(200, 200, 120); // an edge a search is trying
 constexpr uint16_t C_START = ui::rgb(255, 230, 80);  // the city it searches from
 
-float X[NMAX], Y[NMAX];
-uint8_t NB[NMAX][K];
+using City = uint16_t;
+
+// The cities and each one's K nearest, on the heap while the mode runs (with the tours and the LK
+// search, about 50 kB at NMAX = 500: other modes need the room).
+struct Cities {
+    float x[NMAX], y[NMAX];
+    City nb[NMAX][K];
+};
+Cities *cities_ = nullptr;
+float *X = nullptr, *Y = nullptr;
+City (*NB)[K] = nullptr;
 int N = 50;
+
+bool citiesAlloc()
+{
+    if (!cities_) {
+        cities_ = new (std::nothrow) Cities;
+        if (cities_) {
+            X = cities_->x, Y = cities_->y, NB = cities_->nb;
+        }
+    }
+    return cities_ != nullptr;
+}
+
+void citiesFree()
+{
+    delete cities_;
+    cities_ = nullptr;
+    X = Y = nullptr, NB = nullptr;
+}
 
 // ------------------------------------------------ a tour, its queue and its count of work
 
 struct Edge {
-    uint8_t a, b;
+    City a, b;
 };
 constexpr int MAXEDGES = MAXDEPTH + 1;
 
 struct Tour {
-    uint8_t t[NMAX], p[NMAX]; // the cities in order, and each city's position
-    uint8_t q[NMAX];          // the queue: a ring
+    City t[NMAX], p[NMAX]; // the cities in order, and each city's position
+    City q[NMAX];          // the queue: a ring
     bool inq[NMAX];
     int qHead, qLen;
     uint32_t work, moves;
@@ -99,9 +129,9 @@ struct Tour {
     Edge rem[MAXEDGES], add[MAXEDGES];
     int nRem, nAdd;
 
-    void begin(const uint8_t *order)
+    void begin(const City *order)
     {
-        memcpy(t, order, N);
+        memcpy(t, order, sizeof(City) * N);
         for (int i = 0; i < N; i++) {
             p[t[i]] = i;
             q[i] = t[i];
@@ -146,7 +176,7 @@ struct Tour {
         int m = ((j - i + N) % N + 1) / 2;
         work += m;
         for (; m > 0; m--) {
-            uint8_t a = t[i], b = t[j];
+            City a = t[i], b = t[j];
             t[i] = b, t[j] = a;
             p[b] = i, p[a] = j;
             i = i + 1 < N ? i + 1 : 0;
@@ -191,8 +221,8 @@ bool twoOpt(Tour &T, int a)
                     T.move(b, a, dd, c);
                 }
                 T.len += delta;
-                T.rem[0] = {(uint8_t)a, (uint8_t)b}, T.rem[1] = {(uint8_t)c, (uint8_t)dd};
-                T.add[0] = {(uint8_t)a, (uint8_t)c}, T.add[1] = {(uint8_t)b, (uint8_t)dd};
+                T.rem[0] = {(City)a, (City)b}, T.rem[1] = {(City)c, (City)dd};
+                T.add[0] = {(City)a, (City)c}, T.add[1] = {(City)b, (City)dd};
                 T.nRem = T.nAdd = 2;
                 T.push(a), T.push(b), T.push(c), T.push(dd);
                 return true;
@@ -238,29 +268,28 @@ public:
 
     // The last search as events, for the replay: an edge added to the chain (a, b), or the chain's
     // last edge taken back (a = POP), each at the work spent so far in the search.
-    static constexpr uint8_t POP = 0xFF;
+    static constexpr City POP = 0xFFFF;
     struct Ev {
-        uint8_t a, b;
-        uint16_t w;
+        City a, b;
+        uint32_t w;
     };
     int events() const { return nEv_; }
     const Ev &event(int i) const { return ev_[i]; }
 
 private:
-    void note(uint8_t a, uint8_t b)
+    void note(City a, City b)
     {
         if (nEv_ < MAXTRACE) { // past this the replay stops early: the move still appears when paid
-            uint32_t w = T_->work - base_;
-            ev_[nEv_++] = {a, b, (uint16_t)(w > 65535 ? 65535 : w)};
+            ev_[nEv_++] = {a, b, T_->work - base_};
         }
     }
 
     struct Flip {
-        uint8_t t1, t2, t3, t4;
+        City t1, t2, t3, t4;
     };
     struct Cand {
         float score; // the gain so far after this step, before closing
-        uint8_t t3, t4;
+        City t3, t4;
     };
 
     int nxt(int a) const { return rev_ ? T_->pred(a) : T_->succ(a); }
@@ -274,7 +303,7 @@ private:
         } else {
             T_->move(t2, t1, t3, t4);
         }
-        f_[nf_++] = {(uint8_t)t1, (uint8_t)t2, (uint8_t)t3, (uint8_t)t4};
+        f_[nf_++] = {(City)t1, (City)t2, (City)t3, (City)t4};
         rev_ = T_->pred(t1) == t4; // t4 is now nxt(t1)
     }
     void unflip()
@@ -318,7 +347,7 @@ private:
             if (t4 == t2 || addedHas(t3, t4)) {
                 continue;
             }
-            Cand x = {g1 + T.d(t3, t4), (uint8_t)t3, (uint8_t)t4};
+            Cand x = {g1 + T.d(t3, t4), (City)t3, (City)t4};
             int i = n++;
             for (; i > 0 && c[i - 1].score < x.score; i--) {
                 c[i] = c[i - 1];
@@ -333,8 +362,8 @@ private:
     {
         int t2 = nxt(t1_);
         flip(t1_, t2, c.t3, c.t4);
-        added_[nAdded_++] = {(uint8_t)t2, c.t3};
-        note((uint8_t)t2, c.t3);
+        added_[nAdded_++] = {(City)t2, c.t3};
+        note((City)t2, c.t3);
         float closed = c.score - T_->d(c.t4, t1_);
         if (closed > best_) {
             best_ = closed;
@@ -410,7 +439,7 @@ private:
             }
         }
         if (ne < MAXEDGES) {
-            e[ne++] = {(uint8_t)a, (uint8_t)b};
+            e[ne++] = {(City)a, (City)b};
         }
     }
 
@@ -436,7 +465,12 @@ public:
     const char *title() const override { return "Salesman (TSP)"; } // the status bar fits 17 characters
     int speedCount() const override { return SPEED_MULTS; }
 
-    void enter() override { newCities(); }
+    void enter() override
+    {
+        if (alloc()) {
+            newCities();
+        }
+    }
 
     void leave() override
     {
@@ -444,6 +478,13 @@ public:
             map_.deleteSprite();
             ready_ = false;
         }
+        delete[] tour_; // and the cities, the tours and the search
+        tour_ = nullptr;
+        delete lk_;
+        lk_ = nullptr;
+        delete[] snap_;
+        snap_ = nullptr;
+        citiesFree();
     }
 
     void draw() override
@@ -451,7 +492,7 @@ public:
         header();
         for (int s = 0; s < 2; s++) {
             ui::gfx().drawRect(MX[s] - 1, MY - 1, MS + 2, MS + 2, ui::C_GRID);
-            if (!buffers()) {
+            if (!buffers() || !tour_) {
                 ui::text("no memory", MX[s] + MS / 2, MY + MS / 2, ui::C_BAD, ui::C_BG, &fonts::Font2,
                          middle_center);
             }
@@ -462,6 +503,9 @@ public:
 
     void tick() override
     {
+        if (!tour_) {
+            return;
+        }
         uint32_t now = millis();
         uint32_t dt = now - lastMs_;
         lastMs_ = now;
@@ -497,7 +541,7 @@ public:
     {
         int s = size_ + d;
         s = s < 0 ? 0 : s >= NSIZES ? NSIZES - 1 : s;
-        if (s == size_) {
+        if (s == size_ || !tour_) {
             return;
         }
         size_ = s;
@@ -509,7 +553,7 @@ public:
     void onTouch(int16_t x, int16_t y) override
     {
         (void)x;
-        if (y >= ui::AREA_Y && y < ui::AREA_Y + ui::AREA_H) {
+        if (tour_ && y >= ui::AREA_Y && y < ui::AREA_Y + ui::AREA_H) {
             newCities();
             ui::clearArea();
             draw();
@@ -517,6 +561,24 @@ public:
     }
 
 private:
+    bool alloc()
+    {
+        if (!tour_) {
+            tour_ = new (std::nothrow) Tour[2];
+        }
+        if (!lk_) {
+            lk_ = new (std::nothrow) Lk;
+        }
+        if (!snap_) {
+            snap_ = new (std::nothrow) City[2][NMAX];
+        }
+        if (citiesAlloc() && tour_ && lk_ && snap_) {
+            return true;
+        }
+        leave();
+        return false;
+    }
+
     void newCities()
     {
         seed_ = esp_random();
@@ -532,14 +594,14 @@ private:
             Y[i] = r.uniform();
         }
         neighbours();
-        uint8_t order[NMAX];
+        City *order = snap_[0]; // free until the first search
         for (int i = 0; i < N; i++) {
             order[i] = i;
         }
         Rng s(seed_ ^ 0x2545F491u ^ (uint32_t)N);
         for (int i = N - 1; i > 0; i--) { // a random tour, the same for both
             int j = s.next() % (i + 1);
-            uint8_t v = order[i];
+            City v = order[i];
             order[i] = order[j], order[j] = v;
         }
         for (int t = 0; t < 2; t++) {
@@ -568,7 +630,7 @@ private:
                 if (b == a) {
                     continue;
                 }
-                float dd = hypotf(X[a] - X[b], Y[a] - Y[b]);
+                float dx = X[a] - X[b], dy = Y[a] - Y[b], dd = dx * dx + dy * dy; // squared: the order is enough
                 if (n == K && dd >= dk[K - 1]) {
                     continue;
                 }
@@ -602,13 +664,13 @@ private:
             if (T.done()) {
                 break;
             }
-            memcpy(snap_[s], T.t, N); // the tour as shown until this search is paid for
+            memcpy(snap_[s], T.t, sizeof(City) * N); // the tour as shown until this search is paid for
             snapLen_[s] = T.len;
             uint32_t w = T.work;
             int a = T.pop();
-            moved_[s] = s == 0 ? twoOpt(T, a) : lk_.from(T, a);
+            moved_[s] = s == 0 ? twoOpt(T, a) : lk_->from(T, a);
             if (moved_[s] && s == 1) {
-                pendK_ = lk_.lastFlips() + 1;
+                pendK_ = lk_->lastFlips() + 1;
             }
             cost_[s] = pend_[s] = (float)(T.work - w);
             from_[s] = a;
@@ -642,7 +704,7 @@ private:
     bool sideDone(int s) const { return tour_[s].done() && pend_[s] <= 0; }
     bool paying(int s) const { return pend_[s] > 0; }
     bool replaying(int s) const { return paying(s) && cost_[s] > BAR_MIN; }
-    const uint8_t *shownTour(int s) const { return paying(s) ? snap_[s] : tour_[s].t; }
+    const City *shownTour(int s) const { return paying(s) ? snap_[s] : tour_[s].t; }
     float shownLen(int s) const { return paying(s) ? snapLen_[s] : tour_[s].len; }
     uint32_t shownWork(int s) const { return tour_[s].work - (uint32_t)pend_[s]; }
     float gap() const { return (shownLen(0) - shownLen(1)) / shownLen(1) * 100; }
@@ -664,6 +726,9 @@ private:
     void frame(uint32_t now)
     {
         frameMs_ = now;
+        if (!tour_) {
+            return;
+        }
         for (int s = 0; s < 2; s++) {
             if (flashMs_[s] && now - flashMs_[s] >= FLASH_MS) { // the marks are over: draw it plain
                 flashMs_[s] = 0;
@@ -680,10 +745,10 @@ private:
 
     void render(int s)
     {
-        if (!buffers()) {
+        if (!buffers() || !tour_) {
             return;
         }
-        const uint8_t *t = shownTour(s);
+        const City *t = shownTour(s);
         map_.fillSprite(ui::C_BG);
         bool marks = flashMs_[s] != 0;
         if (marks) {
@@ -721,8 +786,8 @@ private:
         float paid = cost_[1] - pend_[1];
         Edge chain[MAXDEPTH];
         int n = 0;
-        for (int i = 0; i < lk_.events(); i++) {
-            const Lk::Ev &e = lk_.event(i);
+        for (int i = 0; i < lk_->events(); i++) {
+            const Lk::Ev &e = lk_->event(i);
             if (e.w > paid) {
                 break;
             }
@@ -773,10 +838,10 @@ private:
         char b[40], w[12];
         if (s == 0 && both) {
             float g = gap();
-            snprintf(b, sizeof(b), "L %.3f %+.1f%%  %lu moves", L, g, moves);
+            snprintf(b, sizeof(b), "L %.*f %+.1f%%  %lu moves", L < 10 ? 3 : 2, L, g, moves); // 25 fit
             line(s, 0, b, g > 0.05f ? ui::C_WARN : ui::C_TEXT);
         } else {
-            snprintf(b, sizeof(b), "L %.3f  %lu moves", L, moves);
+            snprintf(b, sizeof(b), "L %.*f  %lu moves", L < 10 ? 3 : 2, L, moves);
             line(s, 0, b, ui::C_TEXT);
         }
         kilo(w, sizeof(w), shownWork(s));
@@ -826,15 +891,15 @@ private:
 
     uint32_t seed_ = 1;
     int size_ = SIZE_DEFAULT;
-    Tour tour_[2];
-    Lk lk_;
+    Tour *tour_ = nullptr; // the two sides, on the heap while the mode runs
+    Lk *lk_ = nullptr;
     float credit_[2] = {};
     // the search in hand on each side: its cost, what is still to pay, whether it moved, the city
     // it started from, and the tour and its length as they were before it
     float cost_[2] = {}, pend_[2] = {};
     bool moved_[2] = {};
     int from_[2] = {};
-    uint8_t snap_[2][NMAX];
+    City (*snap_)[NMAX] = nullptr;
     float snapLen_[2] = {};
     int pendK_ = 0, shownK_ = 0; // LK's move in hand and the last one shown, as the k of k-opt
     // the last move shown, flashed for FLASH_MS

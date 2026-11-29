@@ -104,6 +104,7 @@ std::vector<Scenario> scenarios()
     // 50 cities at x2: 2-opt done in about 1 s, LK in about 10 s; then 200 cities at x4.
     s.push_back({"tsp", tspMode, 3, {}, 0, 7500, 80, 7000});
     s.push_back({"tsp-200", tspMode, 4, {enc(0, 4)}, 0, 7500, 80, 7000});
+    s.push_back({"tsp-500", tspMode, 5, {enc(0, 7)}, 0, 16000, 100, 15500});
     return s;
 }
 

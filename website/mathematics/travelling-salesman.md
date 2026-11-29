@@ -25,7 +25,7 @@ not a recording.</figcaption>
 
 - Choose **Travelling salesman** in the menu. It scatters cities at random and joins them in a
   random order. That tangled tour is where both methods start.
-- Turn the knob to set the **number of cities**: 10, 20, 30, 50, 75, 100, 150 or 200. The cities
+- Turn the knob to set the **number of cities**: 10, 20, 30, 50, 75, 100, 150, 200, 300, 400 or 500. The cities
   stay the same and are added to or taken away, and both methods start again.
 - Touch the screen for new cities. New ones also follow eight seconds after both methods are done.
 - A long push sets the speed, from a quarter to eight times normal. Both methods always get the
@@ -114,15 +114,32 @@ still about a quarter above the best tour. Given five to nine times the work, Li
 to a tour within about 1 % of the best. Which method is better depends on whether you have the
 time.
 
+The more cities, the more Lin-Kernighan's extra work pays. With the firmware's own code on a PC,
+30 random sets of cities for each size, the 2-opt tour ended longer than Lin-Kernighan's by 5.5 %
+on average with 50 cities, 6.8 % with 200, 8.2 % with 300, 9.7 % with 400 and 10.0 % with 500.
+With 50 cities, 2-opt now and then ends with the shorter tour; with 200 or more it practically
+never does. A run with 500 cities takes Lin-Kernighan about 50 seconds at normal speed.
+
 <figure class="tft">
 <picture>
 <source media="(prefers-reduced-motion: reduce)" srcset="../../assets/demos/tsp-200.png">
-<img src="../../assets/demos/tsp-200.gif" alt="The travelling salesman demonstration's touchscreen, animated, with 200 cities: both maps start from the same dense random tangle. 2-opt on the left makes hundreds of small moves and is done at 11.583 after 435 moves; Lin-Kernighan on the right makes 61 larger moves and ends at 10.748; the left panel reads +7.8 %" width="320" height="240">
+<img src="../../assets/demos/tsp-200.gif" alt="The travelling salesman demonstration's touchscreen, animated, with 200 cities: both maps start from the same dense random tangle. 2-opt on the left makes hundreds of small moves and is done at 11.58 after 435 moves; Lin-Kernighan on the right makes 61 larger moves and ends at 10.75; the left panel reads +7.8 %" width="320" height="240">
 </picture>
-<figcaption>Two hundred cities, shown at four times the normal speed. 2-opt ends at 11.583 after
-435 moves and Lin-Kernighan at 10.748 after 61, so the 2-opt tour is 7.8 % longer. The Nixies end
+<figcaption>Two hundred cities, shown at four times the normal speed. 2-opt ends at 11.58 after
+435 moves and Lin-Kernighan at 10.75 after 61, so the 2-opt tour is 7.8 % longer. The Nixies end
 on <code>11.610.7</code>. Rendered on a PC from display firmware v0.5's own drawing code; not a
 recording.</figcaption>
+</figure>
+
+<figure class="tft">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="../../assets/demos/tsp-500.png">
+<img src="../../assets/demos/tsp-500.gif" alt="The travelling salesman demonstration's touchscreen, animated, with 500 cities packed into each map: both start from the same random tangle. 2-opt on the left untangles it in over a thousand small moves and is done at 18.07; Lin-Kernighan on the right replays its long searches, makes 178 larger moves and ends at 16.97 after about ten times the work; the left panel reads +6.4 %" width="320" height="240">
+</picture>
+<figcaption>Five hundred cities, shown at eight times the normal speed. 2-opt ends at 18.07 after
+1,061 moves and Lin-Kernighan at 16.97 after 178, with 699 k units of work against 71 k: the
+2-opt tour is 6.4 % longer. The Nixies end on <code>18.117.0</code>. Rendered on a PC from display
+firmware v0.5's own drawing code; not a recording.</figcaption>
 </figure>
 
 !!! note "One run is not a statistic"
@@ -133,7 +150,7 @@ recording.</figcaption>
 ## Things to explore
 
 - Start with 10 cities. The two tours are often identical, and the dekatron stays dark. Then turn
-  up to 200.
+  up to 500, and speed it up with a long push.
 - Watch the first moves on the right. Lin-Kernighan's first search on a tangled tour is long:
   the replay shows it trying chain after chain, and then one move exchanges dozens of edges at
   once.
@@ -155,8 +172,8 @@ tour is shorter.
 Lin-Kernighan follows the form described by David Johnson and Lyle McGeoch. The first two steps
 of a chain try up to 5 candidates each, and deeper steps only the most promising one, up to 50
 steps. An edge that the chain has added is never removed again. Each side gets 0.016 × (number
-of cities) units of work per millisecond at normal speed, so a run takes about as long for any
-number of cities. The firmware's own code was also compiled on a PC and checked: on a 6 × 6 grid
+of cities) units of work per millisecond at normal speed, so up to 200 cities a run takes about
+as long for any number of them; beyond that, the work per city grows and runs get longer. The firmware's own code was also compiled on a PC and checked: on a 6 × 6 grid
 of cities, from 20 random starting tours, Lin-Kernighan found the shortest tour 18 times and
 2-opt twice; on 40 cities round a circle, both always found it. Source:
 [`modes/tsp.cpp`](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/src/modes/tsp.cpp).
