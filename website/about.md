@@ -1,7 +1,10 @@
 # About
 
 A project by [Igor Kuvychko](https://igorkuvychko.com/) ([LinkedIn](https://www.linkedin.com/in/igor-kuvychko)): a desktop display that is enjoyable as an object and useful as an
-instrument, and an excuse to understand two kinds of cold-cathode tube properly.
+instrument, and an excuse to understand two kinds of cold-cathode tube properly. Once it worked,
+it turned out to be something more: a clock on an ordinary day, and on another a place to try out
+a mathematical idea and watch it move. The hardware has a natural end; the
+[mathematics](mathematics/index.md) does not.
 
 ## Sources
 
@@ -24,8 +27,8 @@ The dekatron controller and power-supply boards were made by
 smooth, and their website gives a lot of information along the way, including a step-by-step
 [walk-through of how a board is made](https://www.pcbway.com/pcb-service.html). The boards
 arrived a week after the order, sealed with a desiccant pack and clearly labelled, with
-clean milled edges (no break-away tab remnants to file). PCBWay is sponsoring the Nixie
-controller boards as well (ordered 2026-11-11, in fabrication as of 2026-11-14).
+clean milled edges (no break-away tab remnants to file). PCBWay sponsored the Nixie
+controller boards as well (ordered 2026-11-11); both boards now run in the assembled display.
 
 ![The dekatron boards as delivered: sealed in bubble wrap with a silica-gel desiccant pack and PCBWay's order labels](assets/dekatron-pcbs-packaged.jpg){ width="360" }
 

@@ -6,7 +6,7 @@
 # Preview locally before pushing:
 #   uv run --group docs mkdocs serve
 site_name: Universal Nixie Display
-site_description: Six IN-14 Nixies and an A101 dekatron. How a glow in a gas-filled tube displays a number, and how one remembers it.
+site_description: A Nixie clock and mathematics in motion. Six IN-14 Nixies, an A101 dekatron and a touchscreen show numbers, patterns and chaos.
 site_url: https://kuvychko.github.io/universal-nixie-display/
 repo_url: https://github.com/kuvychko/universal-nixie-display
 repo_name: kuvychko/universal-nixie-display
@@ -76,10 +76,21 @@ extra_javascript:
 
 nav:
   - Home: index.md
-  - The display: display.md
+  - The clock & display: display.md
+  - Mathematics in motion:
+      - mathematics/index.md
+      - Collatz hailstones: mathematics/collatz.md
+      - Primes and the Ulam spiral: mathematics/primes.md
+      - Kaprekar's routine: mathematics/kaprekar.md
+      - Monte Carlo π: mathematics/monte-carlo-pi.md
+      - The logistic map: mathematics/logistic-map.md
+      - Digits of π and e: mathematics/digits.md
+      - Pendulum: mathematics/pendulum.md
+      - Double pendulum: mathematics/double-pendulum.md
+      - Number bases: mathematics/number-bases.md
   - How the tubes work:
       - How a dekatron counts: how-it-works/dekatron.md
-      - How a nixie shows a digit: how-it-works/nixie.md
+      - How a Nixie shows a digit: how-it-works/nixie.md
   - Build and investigate: build.md
   - Safety: safety.md
   - About: about.md

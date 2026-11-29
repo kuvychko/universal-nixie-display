@@ -10,8 +10,11 @@ in the [project repository](https://github.com/kuvychko/universal-nixie-display)
 | [Hardware design](https://github.com/kuvychko/universal-nixie-display/blob/main/docs/hardware.md) | Electrical design, decisions and their sources |
 | [Bring-up and bench results](https://github.com/kuvychko/universal-nixie-display/blob/main/docs/bringup.md) | Test procedures and measurements, including the A101 bench test |
 | [Dekatron board](https://github.com/kuvychko/universal-nixie-display/tree/main/hardware/dekatron) | KiCad project, simulations and fabrication files |
-| [Dekatron schematic (PDF)](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/dekatron/docs/dekatron-schematic.pdf) and board renders ([top](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/dekatron/docs/dekatron-pcb-top.png), [bottom](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/dekatron/docs/dekatron-pcb-bottom.png)) | The board as fabricated, readable without KiCad. Fabrication-ready, not yet electrically validated: bring-up is in progress |
+| [Dekatron schematic (PDF)](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/dekatron/docs/dekatron-schematic.pdf) and board renders ([top](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/dekatron/docs/dekatron-pcb-top.png), [bottom](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/dekatron/docs/dekatron-pcb-bottom.png)) | The board as fabricated, readable without KiCad. Board 1 is brought up and soaked, and runs in the display; the last bring-up tests are open (below) |
 | [Bill of materials](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/dekatron/bom.csv) and [assembly checklist](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/dekatron/assembly.md) | Parts, and the order the board is built and tested in, section by section |
+| [Nixie board](https://github.com/kuvychko/universal-nixie-display/tree/main/hardware/nixie) | KiCad project, simulations and fabrication files |
+| [Nixie schematic (PDF)](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/nixie/docs/nixie-schematic.pdf) and board renders ([top](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/nixie/docs/nixie-pcb-top.png), [bottom](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/nixie/docs/nixie-pcb-bottom.png)) | The board as fabricated. Board 1 is built and passed its bench tests; it runs in the display |
+| [Bill of materials](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/nixie/bom.csv) and [assembly checklist](https://github.com/kuvychko/universal-nixie-display/blob/main/hardware/nixie/assembly.md) | Parts, and the order the Nixie board is built and tested in |
 | [Enclosure](https://github.com/kuvychko/universal-nixie-display/tree/main/enclosure) | Printed parts and print settings |
 
 !!! warning "The A101 socket is rare"
@@ -72,6 +75,16 @@ opened to show the perf board.*
     open: a first WWVB reception, the rest of the enclosure wiring checks, and a build guide,
     which will follow a fully tested instrument. The dekatron board's bring-up is below; the
     [assembly](#assembling-the-display) comes after it.
+
+    | Part | Shown so far | Still open |
+    |---|---|---|
+    | Dekatron controller/PSU | Brought up section by section; step-rate limits measured; an hour at 2,000 steps/s without a count error; driven by the display over I2C | The remaining bring-up tests (step 5) |
+    | Nixie controller/mount | All six tubes light every digit and both points; full load with no fault; starts dark | Glue the HV module's trimmer |
+    | Display (ESP32) | Clock and ten demonstrations; knob, touch and USB control; sleep and night hours | First WWVB reception |
+    | Enclosure | Printed, assembled and running | Harness continuity, and the HV and receiver checks with the final wiring |
+
+    It is a working instrument, not yet a qualified, reproducible design: that is the Rev A release,
+    not started. Details: the [README's status](https://github.com/kuvychko/universal-nixie-display/blob/main/README.md#status).
 
 [![Still from the video: the assembled controller/PSU board on a blue mat with scope probes attached, wired to the A101 in its socket housing, the glow lit; two bare boards lie alongside](assets/dekatron-board-video-still.jpg){ width="480" }](https://youtu.be/51U_WKXrzoA)
 

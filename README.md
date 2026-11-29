@@ -1,13 +1,16 @@
 # universal-nixie-display
 
-A programmable desktop display: six IN-14 Nixie tubes in a row, one A101 dekatron, a 2.8" ESP32
-touchscreen and a rotary encoder, in a matte PLA enclosure. It is meant to be an
-enjoyable object on its own (a clock and mathematical demonstrations) and a numeric output
-device for a computer, Raspberry Pi or experiment, driven over USB serial with a small
-SCPI-style command set.
+**Mathematics in motion, with Nixies and a dekatron.** Universal Nixie Display is an open-source
+desktop clock and interactive mathematical playground, built with six IN-14 Nixies, an A101
+dekatron, a 2.8" ESP32 touchscreen and a rotary encoder, in a matte PLA enclosure. Ten built-in
+mathematical demonstrations combine glowing digits, a moving discharge and graphical
+explanations, from prime numbers to deterministic chaos. The display can also be driven by a
+computer, Raspberry Pi or experiment over USB, with a small SCPI-style command set.
 
 **Companion site:** [kuvychko.github.io/universal-nixie-display](https://kuvychko.github.io/universal-nixie-display/)
-· **Interactive explainer:** [How a dekatron counts](https://kuvychko.github.io/universal-nixie-display/how-it-works/dekatron/)
+· [Mathematics in motion](https://kuvychko.github.io/universal-nixie-display/mathematics/)
+· [The clock & display](https://kuvychko.github.io/universal-nixie-display/display/)
+· [How a dekatron counts](https://kuvychko.github.io/universal-nixie-display/how-it-works/dekatron/) (interactive)
 
 ## The finished display
 
@@ -23,7 +26,8 @@ demonstrations (Collatz, primes, Kaprekar's routine in bases 2-10, Monte Carlo �
 map, the digits of π and e, a pendulum, a double pendulum and number bases), each using the
 Nixies, the dekatron and the screen together. Knob and touch control, a speed setting per mode,
 sleep when idle, dark night hours, and [SCPI commands](docs/host_interface.md) over USB. WWVB
-reception is wired but not yet demonstrated.
+reception is wired but not yet demonstrated. Each demonstration, with its mathematics and what
+to try: [Mathematics in motion](https://kuvychko.github.io/universal-nixie-display/mathematics/).
 
 <img src="website/assets/display-open-front.jpg" alt="The display open, from the front: the touchscreen and knob in the front panel, the dekatron controller board on the base plate behind them, and the top panel stood on its edge at the back with the Nixie board on its underside, the harness tied in bundles between them" height="300"> <img src="website/assets/nixie-board-tubes-lit.jpg" alt="The Nixie board on the bench before it went into the enclosure, the six IN-14s lit showing 1 2 3 4 5 6" height="300">
 
@@ -218,6 +222,7 @@ with the tube lit ([assembly log](characterization/dekatron/2026-10-24_assembly_
 | [docs/development.md](docs/development.md) | Toolchains, KiCad workflow, generated-file policy |
 | [docs/references.md](docs/references.md) | Datasheets, source designs, attribution and reuse terms |
 | [docs/companion_site.md](docs/companion_site.md) | Plan for the companion website (`website/`); the published site is [here](https://kuvychko.github.io/universal-nixie-display/) |
+| [docs/rebranding.md](docs/rebranding.md) | The site's repositioning as a clock and mathematics in motion (2026-11-28) |
 
 ## Repository layout
 
@@ -225,7 +230,7 @@ with the tube lit ([assembly log](characterization/dekatron/2026-10-24_assembly_
 |---|---|
 | `hardware/dekatron/` | Dekatron controller/PSU KiCad project; `simulation/` holds supply and drive/sense models |
 | `hardware/nixie/` | Nixie controller/mount KiCad project; board 1 built (2026-11-28) |
-| `hardware/power/` | Purchased Nixie PSU specification and system power harness (planned, Phase 2) |
+| `hardware/power/` | Placeholder (empty): the purchased Nixie HV module's bench results are in `characterization/nixie/`, the power harness in [docs/hardware.md](docs/hardware.md) |
 | `hardware/lib/` | Shared symbols and footprints (planned; the dekatron board's own library is in `hardware/dekatron/lib/`) |
 | `firmware/display/` | ESP32 main application, PlatformIO: [modes, controls and commands](firmware/display/README.md), v0.3 (Phase 3) |
 | `firmware/dekatron/` | RP2040 dekatron controller and standalone diagnostics: [spec and build](firmware/dekatron/README.md), v0.2 (Phase 1D) |
@@ -234,7 +239,7 @@ with the tube lit ([assembly log](characterization/dekatron/2026-10-24_assembly_
 | `firmware/nixie-bringup/` | Nixie board bring-up firmware |
 | `firmware/common/` | Shared protocol definitions: [`dekatron_protocol.h`](firmware/common/dekatron_protocol.h), [`nixie_protocol.h`](firmware/common/nixie_protocol.h) |
 | `enclosure/` | Printed parts, one folder per assembly (SOLIDWORKS source, STEP, 3MF); index and print settings in its README |
-| `tools/` | KiCad generators (schematic, placement, routing, silkscreen) and the site checker; dekatron bring-up, demo and test scripts (`hv_bringup.py`, `dekatron_demo.py`, `dekatron_soak.py`, `display_i2c_test.py`), scope photo tool |
+| `tools/` | KiCad generators (schematic, placement, routing, silkscreen), the site checker, and the [TFT renderer](tools/tft_render/README.md) that draws the site's demo animations from the display firmware's own code; dekatron bring-up, demo and test scripts (`hv_bringup.py`, `dekatron_demo.py`, `dekatron_soak.py`, `display_i2c_test.py`), scope photo tool |
 | `characterization/` | Dated measurements: dekatron board 1 assembly log, step-rate sweeps and soak; Nixie HV module bench log, tube bench test, RTC and ES100 checks, Nixie board 1 assembly log |
 | `tests/` | Host protocol/formatting tests, hardware test scripts (planned) |
 | `website/` | Companion site source (MkDocs Material; `mkdocs.yml` at the root) |

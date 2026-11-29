@@ -249,6 +249,13 @@ display" moved from plan to the modes as they run (display firmware v0.3); Build
 gained "Assembling the display", with the Nixie board and enclosure photographs. Still to come for
 Phase 2: the IN-14 numeral-stack figure checked against a tube.
 
+Also on 2026-11-28 the site changed its emphasis: it now leads with the clock and **Mathematics
+in motion**, a gallery of the ten built-in demonstrations with a page each. The plan for that, and
+what was done, is in [rebranding.md](rebranding.md); this document still holds for the tube
+explainers. The demonstrations are illustrated by the touchscreen rendered on a PC from the
+display firmware's own code ([tools/tft_render](../tools/tft_render/README.md)), labelled as
+renders wherever they appear, until films of the instrument replace or join them.
+
 Rules for every update:
 
 - **One status, three places.** A phase change updates the README Status table, the home page status box, and a dated entry on a short **Progress** page (newest first; to be added with the first update after go-live), so a visitor can see what changed and when.

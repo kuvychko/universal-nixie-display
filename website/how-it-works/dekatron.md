@@ -210,8 +210,11 @@ cathodes stay put.
 
 Slowly, by dekatron standards. The A101 is rated at 1,000 steps per second, at the slow end of
 what dekatrons could do. On this project's controller board it counted cleanly at up to 4,000
-steps per second, four times its rating, and lost count at 5,000. The display runs it at up to
-2,000, with margin: an hour at that rate, about seven million steps, ended without a single count
+steps per second, four times its rating, and lost count at 5,000. An exploratory change to the
+drive, two-phase steps without the guides' overlap, ran clean at 5,000 in six short test runs
+([log](https://github.com/kuvychko/universal-nixie-display/blob/main/characterization/dekatron/2026-11-15_overlap_soak.md#guide-overlap));
+the controller keeps the tested three-phase step. The display runs it at up to 2,000, with
+margin: an hour at that rate, about seven million steps, ended without a single count
 error ([speed sweep](https://github.com/kuvychko/universal-nixie-display/blob/main/characterization/dekatron/2026-11-12_speed_sweep.md),
 [follow-up](https://github.com/kuvychko/universal-nixie-display/blob/main/characterization/dekatron/2026-11-15_speed_sweep.md),
 [soak](https://github.com/kuvychko/universal-nixie-display/blob/main/characterization/dekatron/2026-11-15_overlap_soak.md);

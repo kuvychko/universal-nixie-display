@@ -4,7 +4,8 @@ Run:  uv run --group docs mkdocs build --strict && uv run python tools/check_sit
 
 1. **Subpath safety:** no root-relative ``href`` or ``src`` (``"/..."``). The site is served
    under ``/universal-nixie-display/``, where those would break.
-2. **Images:** every ``<img>`` has non-empty alt text, and every local image exists.
+2. **Images:** every ``<img>`` has non-empty alt text, and every local image exists, including
+   the stills a ``<picture>`` offers in its ``<source srcset>`` (the reduced-motion posters).
 3. **Page weight:** the largest pages by total image size are listed, so heavy pages are visible.
 4. **External links:** listed for a manual check. GitHub links to the repository return 404
    until the repository is public.
@@ -24,7 +25,7 @@ SITE = Path(__file__).resolve().parents[1] / "site"
 class Collector(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.links, self.images = [], []
+        self.links, self.images, self.sources = [], [], []
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -32,6 +33,9 @@ class Collector(HTMLParser):
             self.links.append(a["href"])
         if tag == "img":
             self.images.append((a.get("src", ""), a.get("alt")))
+        if tag == "source" and a.get("srcset"):
+            # One URL per candidate, each optionally followed by a width or density descriptor.
+            self.sources += [c.strip().split()[0] for c in a["srcset"].split(",") if c.strip()]
         if tag in ("link", "script") and (a.get("href") or a.get("src")):
             self.links.append(a.get("href") or a.get("src"))
 
@@ -52,7 +56,7 @@ def main() -> None:
             elif urlparse(url).scheme in ("http", "https"):
                 external[url] += 1
         total = 0
-        for src, alt in c.images:
+        for src, alt in c.images + [(s, "(source)") for s in c.sources]:
             if src.startswith("/") and not src.startswith("//"):
                 problems.append(f"{rel}: root-relative image {src}")
             if not alt or not alt.strip():

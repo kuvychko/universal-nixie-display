@@ -19,7 +19,7 @@ driver chip, and lasts only as long as that driver keeps selecting it.
 | Role | Displays an externally selected digit | Holds a powered count and moves it up or down |
 | Stores a value | No: the driver holds the digit | Yes, while powered: the glow position is the value |
 
-!!! info "Coming in Phase 2"
-    An interactive numeral stack (pick a digit and see its layer light, front and side views)
-    arrives with the Nixie hardware, once the IN-14's real stack order has been checked against a
-    tube.
+!!! info "Still to come"
+    An interactive numeral stack: pick a digit and see its layer light, from the front and the
+    side. It waits on one check: the order of the IN-14's numerals, front to back, has to be
+    confirmed on a real tube before the drawing can claim to be accurate.

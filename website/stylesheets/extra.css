@@ -402,3 +402,51 @@
     transition: none;
   }
 }
+
+/* Mathematics in motion: the touchscreen renders (tools/tft_render). They are 320 x 240, shown at
+   up to twice that with square pixels, as on the screen itself. */
+
+.md-typeset figure.tft {
+  margin: 1.2rem auto 1.6rem;
+  max-width: 640px;
+}
+
+.md-typeset figure.tft img,
+.md-typeset img.tft {
+  aspect-ratio: 4 / 3;
+  border-radius: 0.3rem;
+  display: block;
+  height: auto;
+  image-rendering: pixelated;
+  width: 100%;
+}
+
+.md-typeset figure.tft figcaption {
+  font-size: 0.7rem;
+  max-width: none;
+}
+
+.md-typeset .grid.cards img.tft {
+  margin: 0 0 0.6rem;
+}
+
+/* Two renders side by side on a wide screen (the two views of one mode). */
+.md-typeset .tft-pair {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media screen and (min-width: 48em) {
+  .md-typeset .tft-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .md-typeset .tft-pair figure.tft {
+    margin: 0;
+  }
+}
+
+.md-typeset .lead {
+  font-size: 1.15em;
+}

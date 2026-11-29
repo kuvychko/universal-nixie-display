@@ -1,4 +1,10 @@
-# The display
+---
+description: A Nixie clock with a dekatron seconds hand, ten mathematical demonstrations, knob and touch control, and a USB port for a computer.
+image: assets/og-display.jpg
+image_alt: "The finished display: six lit IN-14 Nixies and the A101 dekatron on top of a black printed enclosure, with a touchscreen and a knob on the front"
+---
+
+# The clock & display
 
 Six IN-14 Nixies showing digits, one A101 dekatron showing a moving glow, a 2.8" touchscreen and
 a rotary encoder for local control, and a USB serial port for a computer to send numbers to it.
@@ -12,57 +18,85 @@ one for the Nixies, decide **how**: they generate the pulses and switching the t
 the timing never depends on the user interface. See the
 [architecture](https://github.com/kuvychko/universal-nixie-display/blob/main/docs/architecture.md) for the full picture.
 
+## The clock
+
+<figure class="tft">
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="../assets/demos/clock.png">
+<img src="../assets/demos/clock.gif" alt="The clock's touchscreen, animated: the time 19:10:00 to 19:10:09 in large orange digits, the date Saturday 2026-11-28, the UTC offset, the last WWVB sync (never), the RTC's temperature and the nightly sync window" width="320" height="240">
+</picture>
+<figcaption>The clock's touchscreen. Rendered on a PC from display firmware v0.3's own drawing
+code, not a recording; the time zone is the firmware's default, UTC.</figcaption>
+</figure>
+
+- **Time on the Nixies:** local hours, minutes and seconds, `HH MM SS`. The decimal points
+  between the pairs blink, lit for the first half of each second.
+- **A dekatron seconds hand:** the glow steps one cathode a second, to the units of the seconds,
+  so it goes round once every ten seconds.
+- **The date and more on the touchscreen:** the date, the offset from UTC and whether daylight
+  saving time is in force, the last time signal sync, and the clock chip's temperature.
+- **Accurate between syncs:** a DS3231 real-time clock, temperature-compensated, keeps the time
+  (in UTC) with its own backup cell.
+- **Local time:** a fixed offset from UTC plus, if chosen, the US daylight saving rule.
+- **Kind to the tubes:** they can go dark after a chosen time without use (5 to 60 minutes) and
+  through the night hours (22:00-05:00 by default). A push or a touch wakes them; the dekatron
+  takes 5-10 s to strike again.
+
+**Radio time signal: built, not yet demonstrated.** The display carries an ES100 WWVB receiver
+and opens a reception window every night (01:00-04:00 by default) to set the clock from the US
+time signal. No reception has succeeded yet, so for now the clock is set over USB, and it keeps
+time on the real-time clock.
+
+## Controls { #controls }
+
+The **knob** turns and pushes. The touchscreen has the same controls as buttons along its
+bottom edge (`-` `<` `Menu` `>` `+`) and a tap on a menu row selects it.
+
+- **Push:** opens the menu: Mode, Speed, Brightness, Sleep after, Night dark, Sync WWVB now,
+  Clear faults, Close. Turn to move through it and push to choose.
+- **Turn,** with the menu closed: changes the current mode's main setting, such as a start value,
+  a rate, a length or a base.
+- **Long push** (held about 0.6 s): sets the current mode's speed, from a quarter to eight times
+  normal, or its rate. Each mode remembers its own speed.
+- **`<` and `>`** on the touchscreen: the previous or next mode.
+- **A touch on the picture:** in some modes, switches to a second view or starts again.
+
+The display remembers its mode and settings through a power cut.
+
+## Built in { #built-in }
+
+Beyond the clock, ten mathematical demonstrations are built in. Each uses all three displays:
+the digits on the Nixies, a moving glow on the dekatron, and the picture and the explanation on
+the touchscreen. All of them run on the assembled display, under
+[display firmware](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/README.md)
+v0.3 (2026-11-28).
+
+- **[Collatz hailstones](mathematics/collatz.md):** halve if even, triple and add one if odd.
+- **[Primes](mathematics/primes.md):** counting up, the primes lit on an Ulam spiral.
+- **[Kaprekar's routine](mathematics/kaprekar.md):** sort, subtract, repeat; 6174, and cycles in
+  other bases.
+- **[Monte Carlo π](mathematics/monte-carlo-pi.md):** π from random points.
+- **[The logistic map](mathematics/logistic-map.md):** from a steady state to chaos.
+- **[Digits of π and of e](mathematics/digits.md):** 10,000 of each, computed live.
+- **[A pendulum](mathematics/pendulum.md)** and **[a double pendulum](mathematics/double-pendulum.md):**
+  order, then chaos.
+- **[Number bases](mathematics/number-bases.md):** repeating digits as stars, and Pascal's
+  triangle by remainders.
+
+Pictures, explanations and things to try: **[Mathematics in motion](mathematics/index.md)**.
+
 ## What "universal" means
 
 The Nixies show a number; the dekatron shows motion or a count; the touchscreen carries what the
 tubes cannot, such as a label, a plot or the working behind a number. The display has modes of
 its own built in, and a computer can take the tubes over through the USB port.
 
-## Built in
-
-Each mode uses all three: the digits on the Nixies, a moving glow on the dekatron, and the
-picture and the explanation on the touchscreen. Everything below runs on the assembled display,
-under [display firmware](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/README.md)
-v0.3 (2026-11-28).
-
-- **Clock.** The local time on the Nixies, from a temperature-compensated real-time clock; the
-  dekatron steps one cathode a second, one turn every ten seconds. The touchscreen gives the
-  date and the state of each part. Setting the clock from the WWVB time signal is built and
-  scheduled nightly, but no reception has succeeded yet.
-- **Collatz hailstones.** Halve the number if even, triple it and add one if odd, and repeat. The
-  Nixies show each value, the dekatron fills like a gauge with the number's size, and the
-  touchscreen plots the trajectory and shows the arithmetic of each step (27 takes 111 steps and
-  peaks at 9232).
-- **Primes.** The Nixies hold the last prime found, the dekatron fills with the gap since it and
-  spins on a twin prime, and the touchscreen lights the primes on an Ulam spiral.
-- **Kaprekar's routine.** Sort a number's digits high-first and low-first and subtract; repeat.
-  Every four-digit number with at least two different digits reaches 6174 within seven steps.
-  The touchscreen animates each step with digit tiles and charts how many steps all 9,990 starts
-  take; the routine also runs in bases 2 to 10, where most bases end in cycles instead.
-- **Monte Carlo π.** Random points land in a square; the share inside the quarter circle gives
-  π. The Nixies show the estimate, and the dekatron's glow narrows like a magic eye as the error
-  shrinks.
-- **The logistic map.** x → r·x(1−x): steady, then oscillating, then chaotic as r rises. The
-  dekatron is a gauge of x, and the touchscreen draws either the cobweb diagram or the
-  bifurcation diagram.
-- **The digits of π and of e,** to 10,000 places, worked out live. The Nixies scroll the newest
-  digits, the dekatron moves to each digit's cathode, and the touchscreen counts how often each
-  digit comes up.
-- **A pendulum** with its period on the Nixies and its swing on the dekatron, and **a double
-  pendulum** whose two copies, started a hair apart, soon go their own ways: chaos.
-- **Number bases.** The repeating digits of 1/n drawn as star patterns on a ring, and Pascal's
-  triangle coloured by remainders, for any base from 2 to 10.
-
-**Controls:** the knob turns and pushes; a long push sets each mode's speed. The touchscreen has
-the same controls as buttons, and a tap switches some modes' views. The tubes go dark after a
-chosen idle time and through the night hours, to save their life.
-
 ## Driven by a computer
 
 Over USB, a computer, Raspberry Pi or experiment uses simple text commands
 ([command list](https://github.com/kuvychko/universal-nixie-display/blob/main/docs/host_interface.md)).
-It can already choose a mode, set the exact digits on the Nixies, and move, spin or fill the
-dekatron's glow. Some of the uses in mind, not yet shown:
+It can already choose a mode, set the time, set the exact digits on the Nixies, and move, spin or
+fill the dekatron's glow. Some of the uses in mind, not yet shown:
 
 - **An experiment's readout.** A script reads an instrument and sends the value; the Nixies show
   it, the touchscreen its name and units.
