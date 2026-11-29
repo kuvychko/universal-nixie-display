@@ -340,7 +340,7 @@ private:
         app::show(f);
     }
 
-    // Bars scaled to the commonest digit; the white line across them is the count of an even split.
+    // Bars scaled to the commonest digit; the white mark on each is the count of an even split.
     void bars()
     {
         auto &g = ui::gfx();
@@ -354,9 +354,11 @@ private:
             g.fillRect(x, HY, HW - 6, HH - h, ui::C_BG);
             g.fillRect(x, HY + HH - h, HW - 6, h, d == lastDigit_ ? ui::C_NIXIE : ui::C_ACCENT);
         }
-        if (n_ >= 10) {
+        if (n_ >= 10) { // on each bar only: the bars' redraw wipes it, the gaps would keep it
             int ey = HY + HH - (int)((long)n_ * HH / (10L * most));
-            g.drawFastHLine(HX, ey, 10 * HW, ui::C_TEXT);
+            for (int d = 0; d < 10; d++) {
+                g.drawFastHLine(HX + d * HW + 3, ey, HW - 6, ui::C_TEXT);
+            }
         }
     }
 
