@@ -822,6 +822,9 @@ void enterMode()
         dekStop(); // the last mode's wedge or swing does not outlive it
     }
     g_streamOp = 0;
+    if (g_mode) {
+        g_mode->leave();
+    }
     g_mode = MODES[g_preset];
     g_mode->enter();
     g_lightTries = 0;

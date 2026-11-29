@@ -42,6 +42,15 @@ public:
 
     void enter() override { setR(rc_); }
 
+    void leave() override
+    {
+        if (ready_) { // 41 kB back to the heap, e.g. for the digits modes
+            web_.deleteSprite();
+            ts_.deleteSprite();
+            ready_ = false;
+        }
+    }
+
     void draw() override
     {
         if (view_ == V_COBWEB) {

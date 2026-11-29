@@ -10,6 +10,7 @@ public:
     virtual ~Mode() {}
     virtual const char *title() const = 0; // status bar
     virtual void enter() = 0;              // restart the mode's state
+    virtual void leave() {}                // another mode takes over: free what enter() took
     virtual void draw() = 0;               // repaint the whole content area from the state
     virtual void tick() = 0;               // every loop pass while active
     virtual void onEncoder(int detents) { (void)detents; }
