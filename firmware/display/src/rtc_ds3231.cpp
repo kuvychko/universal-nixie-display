@@ -106,7 +106,26 @@ bool read(Reading &out)
     }
     out.second = s;
     out.tempC = ((int16_t)((r[17] << 8) | r[18]) >> 6) * 0.25f;
+    out.control = r[14];
+    out.status = r[15];
     return true;
+}
+
+static const uint8_t CTL_BBSQW = 1 << 6, CTL_INTCN = 1 << 2, ST_EN32KHZ = 1 << 3;
+
+bool isQuiet(const Reading &r)
+{
+    return !(r.status & ST_EN32KHZ) && (r.control & CTL_INTCN) && !(r.control & CTL_BBSQW);
+}
+
+bool quiet(const Reading &r)
+{
+    Wire.beginTransmission(ADDRESS);
+    Wire.write(0x0E);
+    Wire.write((r.control | CTL_INTCN) & ~CTL_BBSQW);
+    // Writing 1 to OSF, A2F or A1F leaves them as they are: only EN32kHz changes.
+    Wire.write(r.status & ~ST_EN32KHZ);
+    return Wire.endTransmission(true) == 0;
 }
 
 bool readSecond(uint8_t &sec)

@@ -15,11 +15,18 @@ struct Reading {
     uint8_t second;
     bool osf;     // oscillator stopped since the flag was last cleared: the time is not trusted
     float tempC;
+    uint8_t control; // 0x0E
+    uint8_t status;  // 0x0F
 };
 
 bool read(Reading &r);           // full read: time, OSF and temperature
 bool readSecond(uint8_t &sec);   // the seconds register only (edge detection)
 bool write(uint32_t utc);        // sets the time and clears OSF
+// Quiet next to the ES100 rods: EN32kHz (0x0F bit 3) cleared, so the open-drain 32K pin stops its
+// 32.768 kHz square wave (2nd harmonic 65.5 kHz); INTCN (0x0E bit 2) set and BBSQW (bit 6)
+// cleared, so SQW does not oscillate. Takes r's register values; OSF is left as it is.
+bool quiet(const Reading &r);
+bool isQuiet(const Reading &r);
 
 } // namespace rtc
 

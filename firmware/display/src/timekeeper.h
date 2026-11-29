@@ -24,6 +24,8 @@ bool unixMsAt(uint32_t ms, int64_t &unixMs);
 bool rtcPresent();
 bool rtcOsf();           // the RTC's time is not trusted
 float rtcTempC();
+uint8_t rtcControl();    // 0x0E and 0x0F as last read
+uint8_t rtcStatus();
 
 bool setUtc(uint32_t t); // now; writes the RTC when present. False if the RTC write failed
 // Set t at the moment millis() reaches atMs (WWVB: the next second boundary).

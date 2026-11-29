@@ -199,7 +199,9 @@ They are kept in NVS (namespace `und`) and survive power-off and reflashing.
   (2026-11-28/29, 01:00-04:00): `timeout` after 81 attempts, none good; the same carrier received
   at the same spot on the bench (Nano Every, USB power). 2026-11-29 from 06:08 local, past dawn at
   the transmitter: 2 attempts with the backlight at 200, then 4 with it off, none good. So the
-  backlight alone is not the cause; the supply and the RTC next to the rods are next.
+  backlight alone is not the cause. 06:46, with the DS3231's 32K and SQW outputs also off
+  (`RTC?` control 0x1C, status 0x00): 4 attempts, none good, in daylight on the path. Next: a
+  clean bench supply at night.
 
 ### Touch and orientation
 
@@ -235,7 +237,7 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `SYST:TIME h,m,s`, `SYST:TIME?` | UTC time of day, written to the RTC (the date is kept; 2000-01-01 if none is known) |
 | `SYST:DATE y,m,d`, `SYST:DATE?` | UTC date, 2000-2099 (the time of day is kept) |
 | `SYST:TZ min[,US\|NONE]`, `SYST:TZ?` | Standard offset from UTC in minutes (-720 to 840), and the DST rule |
-| `RTC?` | `<UTC ISO 8601 or ->,<osf 0/1>,<temp °C>,<present 0/1>` |
+| `RTC?` | `<UTC ISO 8601 or ->,<osf 0/1>,<temp °C>,<present 0/1>,<control 0x0E>,<status 0x0F>` (the app keeps the 32K and SQW outputs off: next to the ES100 rods) |
 | `WWVB:SYNC` | Open a reception window now (also in REMOTE: it switches both tubes off) |
 | `WWVB:ABOR` | Cancel the window |
 | `WWVB:STAT?` | `<phase>,<last result>,<last sync UTC>,<clock minus WWVB in ms, or ->,<failed attempts>` |

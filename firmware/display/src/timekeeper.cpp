@@ -21,6 +21,7 @@ uint32_t g_baseMs = 0;
 bool g_present = false;
 bool g_osf = true;
 float g_temp = NAN;
+uint8_t g_ctl = 0, g_stat = 0;
 bool g_paused = false;
 int g_fails = 0;
 uint8_t g_lastSec = 0xFF;
@@ -35,6 +36,11 @@ void adoptReading(const rtc::Reading &r)
     g_osf = r.osf;
     g_temp = r.tempC;
     g_lastSec = r.second;
+    g_ctl = r.control;
+    g_stat = r.status;
+    if (!rtc::isQuiet(r)) {
+        rtc::quiet(r); // checked on every full read: the next one shows the result
+    }
     if (!r.osf) {
         g_base = r.utc;
         g_baseMs = millis();
@@ -105,6 +111,8 @@ bool unixMsAt(uint32_t ms, int64_t &unixMs)
 bool rtcPresent() { return g_present; }
 bool rtcOsf() { return g_osf; }
 float rtcTempC() { return g_temp; }
+uint8_t rtcControl() { return g_ctl; }
+uint8_t rtcStatus() { return g_stat; }
 
 bool setUtc(uint32_t t)
 {

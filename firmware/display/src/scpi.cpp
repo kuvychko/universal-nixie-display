@@ -857,8 +857,9 @@ void rtcQ(Ctx &c)
 {
     char t[24];
     tk::formatUtc(t, tk::utc());
-    char b[64];
-    snprintf(b, sizeof(b), "%s,%d,%.2f,%d", t, tk::rtcOsf() ? 1 : 0, tk::rtcTempC(), tk::rtcPresent() ? 1 : 0);
+    char b[80];
+    snprintf(b, sizeof(b), "%s,%d,%.2f,%d,0x%02X,0x%02X", t, tk::rtcOsf() ? 1 : 0, tk::rtcTempC(),
+             tk::rtcPresent() ? 1 : 0, tk::rtcControl(), tk::rtcStatus());
     c.resp = b;
 }
 
