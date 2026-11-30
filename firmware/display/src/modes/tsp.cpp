@@ -20,20 +20,20 @@
 // move appear. One LK search can cost thousands of units, so this is where LK spends its time.
 // Each side gets 0.016 N units a ms at x1, so a run takes about as long for any N up to 200: 2-opt
 // is done in 1-5 s and LK in 6-32 s. More cities take longer: at 500, 2-opt 9 s and LK 50 s.
-// A model of this mode on the PC (2026-11-29, 30 random sets of cities for each N, the reference
-// the best of a chained LK run with N to 4N double-bridge kicks) found, on average:
-//   N                       10     20     50    100    200
-//   2-opt above the ref.  0.6%   2.2%   5.3%   6.7%   8.6%
-//   LK above the ref.     0.0%   0.2%   0.7%   1.0%   1.2%
-//   2-opt's work           170    460   1.8k   4.9k  14.8k
-//   LK's work              900   3.1k  15.5k  40.4k   103k
-//   LK when 2-opt is done  6.5%  15%    22%    24%    26%  (above the reference)
+// This file's own code on the PC (2026-11-30, 30 random sets of cities for each N), against the
+// optimum proven by an exact solver (tools/tsp_exact: HiGHS, subtour cuts), on average:
+//   N                       10     20     50    100    200    500
+//   2-opt above optimum   0.3%   2.3%   6.0%   7.1%   8.2%  11.5%
+//   LK above optimum      0.0%   0.0%   0.5%   1.0%   1.3%   1.5%
+//   2-opt's work           180    490   1.8k   4.9k  14.8k    74k
+//   LK's work             1.1k   3.1k  13.6k    40k    99k   399k
+//   LK when 2-opt is done  21%    31%    33%    26%    25%    27%  (above the optimum)
 // So 2-opt finishes first with a good tour, and LK, behind at that moment, goes on to a better
-// one. In the model LK found the optimum (Held-Karp) for 59 of 60 sets of 10 and 12 cities, 2-opt
-// for 43. This file's own code, run on the PC from 20 random tours each: on a 6 x 6 grid LK found
-// the optimum 18 times and 2-opt twice; on 40 points on a circle both found it every time. From 30
-// random sets each, the 2-opt tour ended above LK's by 6.8% at N = 200, 8.2% at 300, 9.7% at 400
-// and 10.0% at 500 (work 74k against 399k at 500; the longest LK search there, 39k units).
+// one. LK ended on the optimum for 30 of 30 sets of 10 cities, 29 of 20, 18 of 50; 2-opt for 25, 8
+// and 0. From 20 random tours each: on a 6 x 6 grid LK found the optimum 18 times and 2-opt twice;
+// on 40 points on a circle both found it every time. The 2-opt tour ended above LK's by 5.5% at
+// N = 50, 6.8% at 200, 8.2% at 300, 9.7% at 400 and 10.0% at 500 (the longest LK search at 500,
+// 39k units).
 // Tubes 1-3 show the 2-opt tour's length, tubes 4-6 LK's (in widths of the map: 7.41). The
 // dekatron is a gauge of how much longer the 2-opt tour is, 1% per cathode, and spins once when
 // both are done. The knob sets the number of cities, 10 to 500 (the same seed: more cities are

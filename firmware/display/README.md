@@ -172,23 +172,23 @@ be read; Digits holds 10 s after 10,000 digits.
   without the returns to the best point, 22. Judged by the best point seen instead, too hot
   succeeded 30 times out of 30 (a hot random walk that remembers is a random search), which is
   why the end point is judged.
-* **Travelling salesman:** a Python model of the mode (2026-11-29; 30 random sets of cities for
-  each N, the reference the best of a chained LK run with N to 4N double-bridge kicks) found, on
-  average:
+* **Travelling salesman:** the firmware's own code, compiled on the PC (2026-11-30; 30 random sets
+  of cities for each N), against the shortest tour proven by an exact solver
+  ([`tools/tsp_exact`](../../tools/tsp_exact/README.md): HiGHS, subtour constraints added as
+  needed; 329 of the 330 sets proven, one set of 400 not within 4 h), on average:
 
-  | N | 10 | 20 | 50 | 100 | 200 |
-  |---|---|---|---|---|---|
-  | 2-opt above the reference | 0.6 % | 2.2 % | 5.3 % | 6.7 % | 8.6 % |
-  | LK above the reference | 0.0 % | 0.2 % | 0.7 % | 1.0 % | 1.2 % |
-  | 2-opt's work (units) | 170 | 460 | 1.8 k | 4.9 k | 14.8 k |
-  | LK's work (units) | 900 | 3.1 k | 15.5 k | 40 k | 103 k |
-  | LK when 2-opt is done | 6.5 % | 15 % | 22 % | 24 % | 26 % |
+  | N | 10 | 20 | 50 | 100 | 200 | 500 |
+  |---|---|---|---|---|---|---|
+  | 2-opt above the optimum | 0.3 % | 2.3 % | 6.0 % | 7.1 % | 8.2 % | 11.5 % |
+  | LK above the optimum | 0.0 % | 0.0 % | 0.5 % | 1.0 % | 1.3 % | 1.5 % |
+  | sets ending on the optimum, 2-opt / LK | 25 / 30 | 8 / 29 | 0 / 18 | 0 / 2 | 0 / 0 | 0 / 0 |
+  | 2-opt's work (units) | 180 | 490 | 1.8 k | 4.9 k | 14.8 k | 74 k |
+  | LK's work (units) | 1.1 k | 3.1 k | 13.6 k | 40 k | 99 k | 399 k |
+  | LK when 2-opt is done | 21 % | 31 % | 33 % | 26 % | 25 % | 27 % |
 
-  So 2-opt finishes first, and LK is behind at that moment; it spends 5-9 times the work and ends
-  shorter. In the model LK found the optimum (Held-Karp) for 59 of 60 sets of 10 and 12 cities,
-  2-opt for 43. The firmware's own code, compiled on the PC: on a 6 × 6 grid from 20 random tours
-  LK found the optimum 18 times and 2-opt twice; on 40 points on a circle both found it every
-  time; over 30 sets for each N the 2-opt tour ended longer than LK's by 5.5 % at N = 50, 6.8 %
+  So 2-opt finishes first, and LK is behind at that moment; it spends 5-8 times the work and ends
+  shorter. On a 6 × 6 grid from 20 random tours LK found the optimum 18 times and 2-opt twice; on
+  40 points on a circle both found it every time; over the same 30 sets for each N the 2-opt tour ended longer than LK's by 5.5 % at N = 50, 6.8 %
   at 200, 8.2 % at 300, 9.7 % at 400 and 10.0 % at 500 (work 74 k against 399 k at 500, so about
   9 s for 2-opt and 50 s for LK at x1); every tour stayed a valid permutation, and the running
   length agreed with a recount to 2×10⁻⁵. One LK search from one city can cost up to about

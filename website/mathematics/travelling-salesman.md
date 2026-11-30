@@ -99,26 +99,36 @@ for it out of that side's budget, and shows the move only when the bill is paid.
 one city can cost thousands of units, which at normal speed takes seconds to pay. That is the
 pause you see on the right, and the replay shows what the search was doing.
 
-In a model of this demonstration run on a PC, with 30 random sets of cities for each size, the
-tours ended this far above the best tour found by a much longer search:
+How good are the tours? The firmware's own code was compiled on a PC and run on 30 random sets of
+cities for each size. Each set was then solved exactly (see
+[the exact answer](#the-exact-answer) below), so every tour can be measured against the true
+shortest one. On average the tours ended this far above it:
 
-| Cities | 10 | 20 | 50 | 100 | 200 |
-|---|---|---|---|---|---|
-| 2-opt | 0.6 % | 2.2 % | 5.3 % | 6.7 % | 8.6 % |
-| Lin-Kernighan | 0.0 % | 0.2 % | 0.7 % | 1.0 % | 1.2 % |
-| Lin-Kernighan's work, as a multiple of 2-opt's | 5 | 7 | 9 | 8 | 7 |
-| Lin-Kernighan at the moment 2-opt is done | 6.5 % | 15 % | 22 % | 24 % | 26 % |
+| Cities | 10 | 20 | 50 | 100 | 200 | 500 |
+|---|---|---|---|---|---|---|
+| 2-opt | 0.3 % | 2.3 % | 6.0 % | 7.1 % | 8.2 % | 11.5 % |
+| Lin-Kernighan | 0.0 % | 0.0 % | 0.5 % | 1.0 % | 1.3 % | 1.5 % |
+| Sets where 2-opt found the shortest tour | 25 of 30 | 8 | 0 | 0 | 0 | 0 |
+| Sets where Lin-Kernighan found it | 30 of 30 | 29 | 18 | 2 | 0 | 0 |
+| Lin-Kernighan's work, as a multiple of 2-opt's | 6 | 6 | 8 | 8 | 7 | 5 |
+| Lin-Kernighan at the moment 2-opt is done | 21 % | 31 % | 33 % | 26 % | 25 % | 27 % |
 
 So with an equal budget 2-opt finishes first, and at that moment it is ahead: Lin-Kernighan is
-still about a quarter above the best tour. Given five to nine times the work, Lin-Kernighan goes on
-to a tour within about 1 % of the best. Which method is better depends on whether you have the
-time.
+still a quarter to a third above the shortest tour. Given five to eight times the work,
+Lin-Kernighan goes on to a tour within about 1.5 % of it. Which method is better depends on
+whether you have the time.
 
-The more cities, the more Lin-Kernighan's extra work pays. With the firmware's own code on a PC,
-30 random sets of cities for each size, the 2-opt tour ended longer than Lin-Kernighan's by 5.5 %
-on average with 50 cities, 6.8 % with 200, 8.2 % with 300, 9.7 % with 400 and 10.0 % with 500.
-With 50 cities, 2-opt now and then ends with the shorter tour; with 200 or more it practically
-never does. A run with 500 cities takes Lin-Kernighan about 50 seconds at normal speed.
+![Dot chart: for each number of cities from 10 to 500, one orange dot per set of cities for 2-opt and one blue dot for Lin-Kernighan, at how far its tour ended above the proven shortest tour. The 2-opt dots rise and spread with more cities, from near 0 % at 10 cities to between 7.5 % and 24 % at 500, with a mean of 11.5 %. The Lin-Kernighan dots stay low, all under 4.1 % and above 50 cities under 2.8 %, with a mean of 1.5 % at 500 cities. Below the chart, the number of sets that ended exactly on the shortest tour: for 2-opt 25, 8 and 4 at 10, 20 and 30 cities and none beyond; for Lin-Kernighan 30, 29, 22, 18, 16, 2 and 1 up to 150 cities and none beyond.](../assets/tsp-optimum-gap.svg){ .figure-plate }
+
+*Every set of cities, not only the averages. 2-opt's result depends a great deal on the set: with
+100 cities one tour ended 0.5 % above the shortest and another 21 %. Lin-Kernighan's spread is much
+narrower. One set of 400 cities is missing: the exact solver did not finish it in four hours.*
+
+The more cities, the more Lin-Kernighan's extra work pays. Measured against each other, as the
+dekatron does, the 2-opt tour ended longer than Lin-Kernighan's by 5.5 % on average with 50
+cities, 6.8 % with 200, 8.2 % with 300, 9.7 % with 400 and 10.0 % with 500. In all 330 sets, 2-opt
+ended with the shorter tour only three times, once each with 20, 30 and 100 cities. A run with 500
+cities takes Lin-Kernighan about 50 seconds at normal speed.
 
 <figure class="tft">
 <picture>
@@ -144,8 +154,58 @@ firmware v0.5's own drawing code; not a recording.</figcaption>
 
 !!! note "One run is not a statistic"
     With 10 cities the two methods often find the same tour. Lin-Kernighan found the shortest
-    possible tour for 59 of 60 sets of 10 and 12 cities in the model, and 2-opt for 43. With more
-    cities the gap grows, but each set of cities is different, so try several.
+    possible tour for all 30 sets of 10 cities, and 2-opt for 25. With more cities the gap grows,
+    but each set of cities is different, so try several.
+
+### The exact answer
+
+To know how far a tour is from the shortest, the shortest tour has to be found, and proven to be
+the shortest. Trying every tour is hopeless beyond about 15 cities. What works is **integer
+programming**: write the problem as a sum to make as small as possible, subject to linear
+constraints, with variables that can only be 0 or 1, and hand it to a solver. The solver here is
+[HiGHS](https://highs.dev), which is open source.
+
+Writing the travelling salesman this way is less simple than it looks. Give each pair of cities a
+variable x: 1 if the tour uses the road between them, 0 if not. The length of the tour is the
+sum of each road's length times its x. Every city must have exactly two roads, so at each city the
+x of its roads add up to 2. But that is not enough. Two or three separate loops also give every
+city two roads, and they are usually shorter than a single round trip, so that is what the solver
+returns. The hard part is to forbid these **subtours** with linear constraints. There are two
+classic ways.
+
+- **Dantzig, Fulkerson and Johnson (1954)** say it directly. A group of k cities may use at most
+  k − 1 roads among themselves, because k roads inside the group would close a loop. Every group
+  needs its own constraint, and n cities have 2ⁿ groups: for 50 cities, about 10¹⁵. That is far
+  too many to write down, so the solver starts without them. It solves, looks at the answer, adds
+  the constraint for each loop it finds, and solves again. Only a few hundred are ever needed: for
+  500 cities, between 130 and 262.
+- **Miller, Tucker and Zemlin (1960)** give the tour a direction and number its stops. The tour starts from
+  city 1, and every other city gets an order number u, its place in the tour. If the tour goes from
+  city i to city j, then u<sub>j</sub> must be at least u<sub>i</sub> + 1. Round a loop that
+  misses city 1, the order numbers would have to rise all the way round and arrive back where they
+  started, which is impossible. This needs only about n² constraints, written once.
+
+Both describe exactly the same tours, and on every set of cities tried they gave the same answer.
+What differs is how hard the solver must work to prove it. A solver leans on the
+**relaxation**: the same problem with each x allowed to be any fraction from 0 to 1, which is quick
+to solve. Its answer is a lower bound, since no tour can be shorter. The closer that bound is to
+the shortest tour, the less the solver must search. With fractions allowed, Miller–Tucker–Zemlin's
+order numbers hardly constrain anything: its bound is worse even than that of "two roads per city"
+alone. On the same sets of cities, HiGHS on one core of a PC:
+
+| Cities | 10 | 20 | 30 | 50 |
+|---|---|---|---|---|
+| Relaxation, below the shortest tour: two roads per city alone | 3.6 % | 5.2 % | 7.8 % | 7.7 % |
+| Relaxation: Miller–Tucker–Zemlin | 17.5 % | 19.8 % | 21.2 % | 20.5 % |
+| Relaxation: Dantzig–Fulkerson–Johnson, all its constraints | 0.0 % | 0.3 % | 0.6 % | 0.7 % |
+| Time to prove the shortest tour, median: Miller–Tucker–Zemlin | 0.4 s | 7 s | 36 s | 6 min |
+| Time to prove it: Dantzig–Fulkerson–Johnson | 0.1 s | 0.1 s | 0.2 s | 0.7 s |
+
+With 50 cities, Miller–Tucker–Zemlin did not finish 9 of the 30 sets within 15 minutes.
+Dantzig–Fulkerson–Johnson proved the shortest tour for every set up to 300 cities, and for all but
+one of the 60 sets of 400 and 500; a set of 500 cities took 40 minutes (median). The record exact
+solvers, such as Concorde, build on the same idea, with many more kinds of constraint added as they
+are needed, and have proven the shortest tour through tens of thousands of cities.
 
 ## Things to explore
 
@@ -177,3 +237,5 @@ as long for any number of them; beyond that, the work per city grows and runs ge
 of cities, from 20 random starting tours, Lin-Kernighan found the shortest tour 18 times and
 2-opt twice; on 40 cities round a circle, both always found it. Source:
 [`modes/tsp.cpp`](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/src/modes/tsp.cpp).
+The comparison with the exact answer, both formulations and all the results:
+[`tools/tsp_exact`](https://github.com/kuvychko/universal-nixie-display/tree/main/tools/tsp_exact).
