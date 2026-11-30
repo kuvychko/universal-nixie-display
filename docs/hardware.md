@@ -1101,10 +1101,29 @@ tube lines through latched shift registers, so a whole frame applies at once.
 
 **Decision (user, 2026-11-06): 3 × HV5622 instead of 6 × K155ID1 + 5 × 74HCT595 + 12 decimal-point
 transistors.** The HV5622 is a 32-channel shift register with latches and 220 V open-drain
-outputs: it drives every digit cathode and decimal point directly. Reasons: the K155ID1's off
-outputs must stay ≤ 55 V (unmeasured with this module, and fixing it means a resistor or zener
-network on every cathode); the user's K155ID1s are old and untested; fewer parts (BOM 129 → 85
-parts) and a smaller logic area. Cost: three chips at about $7-8.30 each (third-party snapshots
+outputs: it drives every digit cathode and decimal point directly. Reasons:
+
+* **Sourcing and reliability (user, 2026-11-30).** The user has K155ID1s on hand but chose not to
+  build on them. They are obsolete Soviet-era parts, no longer made, untested, and of unknown
+  reliability and provenance. Project policy is that the tubes (IN-14, A101) are the only
+  hard-to-source parts. Everything else is current production from a normal distributor, and the
+  HV5622PG-G is an active Microchip part that was in stock at Mouser.
+* **Decimal points.** A K155ID1 only decodes BCD to the ten digits, so the 12 decimal points would
+  need 12 separate HV switching transistors with their resistors. That works, but it adds parts
+  and board area. On the HV5622 the points are just more channels: 60 digit cathodes and 12 points
+  on 96 outputs.
+* **One shift-register chain.** Three chips replace 6 decoders, 5 × 74HCT595 and 12 transistors,
+  on one serial bus from the RP2040, and a latched frame applies all 96 outputs at once.
+* **Readback.** The last driver's `DATA OUT` returns to the RP2040 (see the
+  Readback bullet under [Nixie board electrical design](#nixie-board-electrical-design-phase-1a-draft-2026-10-26),
+  added 2026-11-11). Every frame is checked before it
+  is latched, and a mismatch blanks the tubes and switches HV off
+  ([firmware/nixie](../firmware/nixie/README.md)). The K155ID1 path has no equivalent self check.
+* **Off-state voltage.** The K155ID1's off outputs must stay ≤ 55 V (unmeasured with this module,
+  and fixing it means a resistor or zener network on every cathode).
+* **Size.** Fewer parts (BOM 129 → 85 parts) and a smaller logic area.
+
+Cost: three chips at about $7-8.30 each (third-party snapshots
 of Mouser listings, 2026-11-06; the user confirmed HV5622PG-G in stock at Mouser the same day), a 12 V logic supply and a
 level shifter. Package: PQFP-44 at 0.8 mm pitch (HV5622PG-G), chosen by the user over the PLCC
 (HV5622PJ-G). The HV5122 / HV5222 (same family, no latches, and an active-low "all on" strobe
@@ -1338,8 +1357,10 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
   (`docs/datasheets/k155id1/`): codes 10-15 not displayed; 5 V ± 5 %, ≤ 25 mA each; off-state
   output ≤ 60 V (abs max), and the application note asks for ≤ 55 V on the off outputs (external
   resistors / zeners or a diode matrix), since running the internal clamp zeners above 60 V cuts
-  the IC's life to 500 h. That limit, still unmeasured with the module, and the user's untested
-  old K155ID1s are why the board moved to HV5622s.
+  the IC's life to 500 h. That limit, still unmeasured with the module, is one reason the board
+  moved to HV5622s. The main one is sourcing: the user's K155ID1s are obsolete, old and untested,
+  and the tubes are meant to be the only hard-to-source parts (see the decision under
+  [Nixie controller/mount](#nixie-controllermount)).
 * **Dimming** (user, 2026-11-06): PWM on `DRV_BL` (GP8), after the reference design below
   (20 kHz, duty 40-255 of 255 there). No hardware change: U302's 300-600 ns propagation and the
   HV5622's t_ON ≤ 500 ns are small against a 50 µs period. The RP2040 runs the PWM; the ESP32 only

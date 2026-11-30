@@ -118,6 +118,15 @@ panel; the Nixie board and the dekatron's housing on the top panel. The photos a
 digit and decimal point directly, and the RP2040 that runs them. The tubes are on the other side, so they stand on top of the enclosure while the
 board hangs underneath.*
 
+Why not the classic K155ID1, the Soviet decoder made for Nixies? There are some in the drawer,
+but they are decades old, untested and no longer made, and this project keeps its scarce parts to
+the tubes themselves. The HV5622s are also the simpler design. A K155ID1 only decodes the ten
+digits, so the twelve decimal points would need twelve more high-voltage transistors. Three
+HV5622s in one chain drive every digit and every decimal point. The end of the chain loops back
+to the RP2040, so it checks each frame before the tubes show it, and if a frame comes back wrong
+it blanks the tubes and switches the high voltage off
+([the decision](https://github.com/kuvychko/universal-nixie-display/blob/main/docs/hardware.md#nixie-controllermount)).
+
 ![The Nixie board standing on the bench with the six IN-14 tubes lit, showing 1 2 3 4 5 6](assets/nixie-board-tubes-lit.jpg)
 
 *All six tubes lit, still on the bench and on temporary leads. Every digit and both decimal
