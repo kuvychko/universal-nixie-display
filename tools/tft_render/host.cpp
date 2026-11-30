@@ -14,6 +14,7 @@
 #include <esp_random.h>
 
 #include "app.h"
+#include "netsync.h"
 #include "nixie_client.h"
 #include "ui.h"
 
@@ -201,7 +202,11 @@ void bar(const char *title, const char *clock, const Indicator *ind, int n)
         chromeText(ind[i].label, x + w / 2, BAR_H / 2, C_BG, ind[i].color, &fonts::Font0, middle_center);
         x -= 3;
     }
-    chromeText(clock, 110, BAR_H / 2, C_DIM, C_BAR, &fonts::Font2, middle_left);
+    // The clock at x 110, or further left when the indicators reach it (all six shown, in REMOTE,
+    // whose title is short).
+    lcd.setFont(&fonts::Font2);
+    int cx = x - 4 - lcd.textWidth(clock);
+    chromeText(clock, cx < 110 ? cx : 110, BAR_H / 2, C_DIM, C_BAR, &fonts::Font2, middle_left);
 }
 
 void buttons(const char *const *labels, int n)
@@ -310,3 +315,42 @@ WwvbInfo wwvbInfo()
 }
 
 } // namespace app
+
+// ---------------------------------------------------------------- netsync: no network set
+
+// As on the display until SYST:WIFI: no network, nothing measured. RENDER_FAKE_NTP=1 makes up a
+// network and a drift history instead, to check the layout of the Clock mode's NTP lines and its
+// drift view. Those numbers are invented: never publish media rendered with it.
+namespace netsync {
+
+bool fake() { return getenv("RENDER_FAKE_NTP") != nullptr; }
+
+bool configured() { return fake(); }
+bool busy() { return false; }
+
+Info info()
+{
+    Info n = {N_IDLE, fake() ? NR_OK : NR_NONE, 0, INT32_MIN, INT8_MIN};
+    if (fake()) {
+        n.lastSyncUtc = 1795846500; // 2026-11-28 06:15 UTC
+        n.lastDeltaMs = 120;
+        n.rssi = -61;
+    }
+    return n;
+}
+
+int drift(Drift *out, int max)
+{
+    if (!fake()) {
+        return 0;
+    }
+    static const int32_t DELTA[] = {121, 140, 96, 133, 151, 118, 102, 160, 137, 125, 88, 143};
+    int n = (int)(sizeof(DELTA) / sizeof(DELTA[0]));
+    n = n < max ? n : max;
+    for (int i = 0; i < n; i++) {
+        out[i] = {1795846500u - 86400u * i, DELTA[i], 86400u, (int16_t)(2150 + 10 * (i % 4))};
+    }
+    return n;
+}
+
+} // namespace netsync

@@ -2,7 +2,8 @@
 //
 // PRESET: the app owns the tubes. It runs one Mode, keeps the Nixie HV on and the dekatron lit
 // (never clearing a latched fault by itself), sends the Mode's frame and dekatron commands, and
-// runs the nightly WWVB window and the dekatron EXERCISE when due. With a sleep timeout set, both
+// runs the nightly WWVB window and the dekatron EXERCISE when due. The daily network time sync runs
+// in either state. With a sleep timeout set, both
 // tubes go dark after that long without knob or touch input, and the next input wakes them.
 // REMOTE: the host owns the tubes over SCPI (NIX:*, DEK:*); the app only draws the TFT and keeps
 // polling, which feeds both controllers' master-loss timers. Choosing a mode on the panel takes
@@ -92,6 +93,10 @@ struct WwvbInfo {
 bool wwvbSync();           // start a window now; false if no receiver or one is running
 void wwvbCancel();
 WwvbInfo wwvbInfo();
+
+// Network time (netsync.h). The app schedules the daily sync and refuses one during a WWVB window.
+bool ntpSync();            // start a sync now; false if a WWVB window or a sync runs, no network
+                           // is set, or RAM is short (netsync::info().lastResult)
 
 // Clears a latched fault on either controller (menu "Clear faults", NIX:CLE / DEK:CLE in PRESET).
 // A deliberate operator action: the app never does it by itself.

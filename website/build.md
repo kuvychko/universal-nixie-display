@@ -71,7 +71,7 @@ opened to show the perf board.*
 
 !!! info "Status"
     The display is assembled and running (2026-11-28): both controller boards, the six IN-14s, the
-    A101 and the ESP32 touchscreen, in the printed enclosure, under display firmware v0.5. Still
+    A101 and the ESP32 touchscreen, in the printed enclosure, under display firmware v0.6. Still
     open: a first WWVB reception, the rest of the enclosure wiring checks, and a build guide,
     which will follow a fully tested instrument. The dekatron board's bring-up is below; the
     [assembly](#assembling-the-display) comes after it.

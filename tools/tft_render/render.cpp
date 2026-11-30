@@ -57,6 +57,9 @@ std::vector<Scenario> scenarios()
     const int MID = ui::AREA_Y + ui::AREA_H / 2;
     std::vector<Scenario> s;
     s.push_back({"clock", clockMode, -1, {}, 300, 10000, 100, 9500});
+    if (getenv("RENDER_FAKE_NTP")) { // layout check only (host.cpp, netsync): not for the site
+        s.push_back({"clock-drift", clockMode, -1, {touch(1000, ui::W / 2, MID)}, 300, 3000, 100, 2500});
+    }
     // x4: 50 ms a step, 27 reaches 1 in 111 steps (5.6 s).
     s.push_back({"collatz", collatzMode, 4, {}, 0, 8000, 80, 7000});
     // 20 counts/s, after 40 s.
@@ -114,15 +117,20 @@ void drawBar(Mode &m)
 {
     // As app.cpp drawBar() on the assembled display: both controllers lit and well, the RTC good, a
     // WWVB receiver present that has never synced (dim), not REMOTE.
-    ui::Indicator ind[5] = {
-        {"NIX", ui::C_OK}, {"DEK", ui::C_OK}, {"RTC", ui::C_OK}, {"WWVB", ui::C_DIM}, {"REM", 0}};
+    // NTP hidden: no network set (RENDER_FAKE_NTP: synced; RENDER_FAKE_REM: REMOTE too, the fullest bar).
+    ui::Indicator ind[6] = {{"NIX", ui::C_OK},
+                            {"DEK", ui::C_OK},
+                            {"RTC", ui::C_OK},
+                            {"WWVB", ui::C_DIM},
+                            {"NTP", getenv("RENDER_FAKE_NTP") ? ui::C_OK : (uint16_t)0},
+                            {"REM", getenv("RENDER_FAKE_REM") ? ui::C_ACCENT : (uint16_t)0}};
     char clock[24] = "--:--:--";
     uint32_t u = tk::utc();
     if (u) {
         civil::Time c = civil::fromUnix(tk::local(u));
         snprintf(clock, sizeof(clock), "%02u:%02u:%02u", c.hour, c.minute, c.second);
     }
-    ui::bar(m.title(), clock, ind, 5);
+    ui::bar(getenv("RENDER_FAKE_REM") ? "Remote" : m.title(), clock, ind, 6);
 }
 
 void jsonString(FILE *f, const char *s)

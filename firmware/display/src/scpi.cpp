@@ -2,11 +2,13 @@
 #include "scpi.h"
 
 #include <Arduino.h>
+#include <esp_heap_caps.h>
 #include <math.h>
 #include <string.h>
 
 #include "app.h"
 #include "dekatron_client.h"
+#include "netsync.h"
 #include "nixie_client.h"
 #include "settings.h"
 #include "timekeeper.h"
@@ -949,6 +951,165 @@ void wwvbWindowQ(Ctx &c)
     c.resp = b;
 }
 
+// ---------------------------------------------------------------- network time
+
+// SYST:WIFI "ssid"[,"password"] | OFF. Saved; the password is never reported back. Quotes are
+// stripped and cannot be part of either (README, "Network time").
+void systWifi(Ctx &c)
+{
+    settings::Settings &st = settings::get();
+    if (c.nparams == 1 && paramIs(c.params[0], "OFF")) {
+        netsync::abort();
+        st.wifiSsid[0] = 0;
+        st.wifiPass[0] = 0;
+    } else {
+        if (!needParams(c, 1, 2)) {
+            return;
+        }
+        const char *pass = c.nparams == 2 ? c.params[1] : "";
+        size_t ns = strlen(c.params[0]), np = strlen(pass);
+        if (ns < 1 || ns >= sizeof(st.wifiSsid)) {
+            return fail(-224, "Illegal parameter value;SSID 1-32 characters");
+        }
+        if (np != 0 && (np < 8 || np >= sizeof(st.wifiPass))) {
+            return fail(-224, "Illegal parameter value;password none or 8-64 characters");
+        }
+        strlcpy(st.wifiSsid, c.params[0], sizeof(st.wifiSsid));
+        strlcpy(st.wifiPass, pass, sizeof(st.wifiPass));
+    }
+    if (!settings::save()) {
+        fail(-200, "Execution error;NVS write failed");
+    }
+}
+
+// SYST:WIFI? -> "ssid",<1 if a password is saved> | OFF
+void systWifiQ(Ctx &c)
+{
+    const settings::Settings &st = settings::get();
+    if (!st.wifiSsid[0]) {
+        c.resp = "OFF";
+        return;
+    }
+    char b[48];
+    snprintf(b, sizeof(b), "\"%s\",%d", st.wifiSsid, st.wifiPass[0] ? 1 : 0);
+    c.resp = b;
+}
+
+void ntpSync(Ctx &c)
+{
+    if (needParams(c, 0, 0) && !app::ntpSync()) {
+        fail(-200, "Execution error;NTP: no network set, low RAM, a sync or a WWVB window running");
+    }
+}
+
+void ntpAbort(Ctx &c)
+{
+    if (needParams(c, 0, 0)) {
+        netsync::abort();
+    }
+}
+
+// NTP:STAT? -> phase,last_result,last_sync_utc,delta_ms,rssi_dbm ("-" where none)
+void ntpStat(Ctx &c)
+{
+    netsync::Info n = netsync::info();
+    char t[24];
+    tk::formatUtc(t, n.lastSyncUtc);
+    char d[16] = "-", r[8] = "-";
+    if (n.lastDeltaMs != INT32_MIN) {
+        snprintf(d, sizeof(d), "%ld", (long)n.lastDeltaMs);
+    }
+    if (n.rssi != INT8_MIN) {
+        snprintf(r, sizeof(r), "%d", n.rssi);
+    }
+    char b[96];
+    snprintf(b, sizeof(b), "%s,%s,%s,%s,%s", netsync::phaseName(n.phase), netsync::resultName(n.lastResult), t, d, r);
+    c.resp = b;
+}
+
+// NTP:TIME h,m | OFF : the daily sync, local time
+void ntpTime(Ctx &c)
+{
+    settings::Settings &st = settings::get();
+    if (c.nparams == 1 && paramIs(c.params[0], "OFF")) {
+        st.ntpOn = false;
+    } else {
+        long h, m;
+        if (!needParams(c, 2, 2) || !num(c, 0, 1, 0, 23, h) || !num(c, 1, 1, 0, 59, m)) {
+            return;
+        }
+        st.ntpOn = true;
+        st.ntpMin = h * 60 + m;
+    }
+    if (!settings::save()) {
+        fail(-200, "Execution error;NVS write failed");
+    }
+}
+
+void ntpTimeQ(Ctx &c)
+{
+    const settings::Settings &st = settings::get();
+    char b[16];
+    if (st.ntpOn) {
+        snprintf(b, sizeof(b), "%u,%u", st.ntpMin / 60, st.ntpMin % 60);
+    } else {
+        snprintf(b, sizeof(b), "OFF");
+    }
+    c.resp = b;
+}
+
+void ntpServer(Ctx &c)
+{
+    if (!needParams(c, 1, 1)) {
+        return;
+    }
+    settings::Settings &st = settings::get();
+    size_t n = strlen(c.params[0]);
+    if (n < 1 || n >= sizeof(st.ntpServer)) {
+        return fail(-224, "Illegal parameter value;server 1-47 characters");
+    }
+    strlcpy(st.ntpServer, c.params[0], sizeof(st.ntpServer));
+    if (!settings::save()) {
+        fail(-200, "Execution error;NVS write failed");
+    }
+}
+
+void ntpServerQ(Ctx &c)
+{
+    c.resp = "\"";
+    c.resp += settings::get().ntpServer;
+    c.resp += "\"";
+}
+
+// NTP:DRIFt? -> count, then per measurement, newest first: utc,delta_ms,interval_s,ppm,temp_c
+void ntpDriftQ(Ctx &c)
+{
+    netsync::Drift d[netsync::DRIFT_N];
+    int n = netsync::drift(d, netsync::DRIFT_N);
+    c.resp = String(n);
+    for (int i = 0; i < n; i++) {
+        char t[24], temp[12] = "-";
+        tk::formatUtc(t, d[i].utc);
+        if (d[i].tempC100 != INT16_MIN) {
+            snprintf(temp, sizeof(temp), "%.2f", d[i].tempC100 / 100.0f);
+        }
+        char b[80];
+        snprintf(b, sizeof(b), ",%s,%ld,%lu,%.2f,%s", t, (long)d[i].deltaMs, (unsigned long)d[i].intervalS,
+                 netsync::ppm(d[i]), temp);
+        c.resp += b;
+    }
+}
+
+// DIAG:HEAP? -> free internal RAM, its largest free block, the least free since boot (bytes)
+void diagHeapQ(Ctx &c)
+{
+    char b[48];
+    snprintf(b, sizeof(b), "%u,%u,%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+    c.resp = b;
+}
+
 // ---------------------------------------------------------------- touch
 
 void diagTouchCal(Ctx &c)
@@ -1051,6 +1212,17 @@ const Command COMMANDS[] = {
     {"WWVB:STATus?", wwvbStat},
     {"WWVB:WINDow", wwvbWindow},
     {"WWVB:WINDow?", wwvbWindowQ},
+    {"SYSTem:WIFI", systWifi},
+    {"SYSTem:WIFI?", systWifiQ},
+    {"NTP:SYNC", ntpSync},
+    {"NTP:ABORt", ntpAbort},
+    {"NTP:STATus?", ntpStat},
+    {"NTP:TIME", ntpTime},
+    {"NTP:TIME?", ntpTimeQ},
+    {"NTP:SERVer", ntpServer},
+    {"NTP:SERVer?", ntpServerQ},
+    {"NTP:DRIFt?", ntpDriftQ},
+    {"DIAGnostic:HEAP?", diagHeapQ},
     {"DIAGnostic:TOUCh:CAL", diagTouchCal},
     {"DIAGnostic:TOUCh?", diagTouchQ},
     {"DIAGnostic:I2C?", diagI2c},

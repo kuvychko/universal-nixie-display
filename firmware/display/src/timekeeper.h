@@ -1,8 +1,9 @@
 // Wall-clock time, owned by the ESP32 (architecture.md, "Time"). The DS3231 holds UTC across
 // power-off; its seconds register is polled every 20 ms, and the change marks the second edge.
 // Between edges, and while the RTC is paused or absent, the time runs on millis(). Until something
-// sets it (RTC with OSF clear, SYST:TIME/DATE, or WWVB) the time is unknown: utc() returns 0,
-// never a guessed date.
+// sets it (RTC with OSF clear, SYST:TIME/DATE, WWVB or NTP) the time is unknown: utc() returns 0,
+// never a guessed date. Each set records when and by what (saved), so the next sync can measure how
+// far the RTC drifted since (netsync.h).
 // SPDX-License-Identifier: MIT
 #pragma once
 
@@ -27,9 +28,14 @@ float rtcTempC();
 uint8_t rtcControl();    // 0x0E and 0x0F as last read
 uint8_t rtcStatus();
 
-bool setUtc(uint32_t t); // now; writes the RTC when present. False if the RTC write failed
-// Set t at the moment millis() reaches atMs (WWVB: the next second boundary).
-void setUtcAt(uint32_t t, uint32_t atMs);
+// What set the clock last (settings timeSetSrc).
+enum Source : uint8_t { SRC_NONE = 0, SRC_MANUAL = 1, SRC_WWVB = 2, SRC_NTP = 3 };
+const char *sourceName(uint8_t src);
+
+// Now; writes the RTC when present. False if the RTC write failed.
+bool setUtc(uint32_t t, Source src = SRC_MANUAL);
+// Set t at the moment millis() reaches atMs (WWVB, NTP: the next second boundary).
+void setUtcAt(uint32_t t, uint32_t atMs, Source src);
 bool pendingSet();
 
 int32_t localOffsetS(uint32_t utc); // standard offset plus DST (settings)

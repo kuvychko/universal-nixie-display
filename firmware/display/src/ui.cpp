@@ -234,7 +234,11 @@ void bar(const char *title, const char *clock, const Indicator *ind, int n)
         chromeText(ind[i].label, x + w / 2, BAR_H / 2, C_BG, ind[i].color, &fonts::Font0, middle_center);
         x -= 3;
     }
-    chromeText(clock, 110, BAR_H / 2, C_DIM, C_BAR, &fonts::Font2, middle_left);
+    // The clock at x 110, or further left when the indicators reach it (all six shown, in REMOTE,
+    // whose title is short).
+    lcd.setFont(&fonts::Font2);
+    int cx = x - 4 - lcd.textWidth(clock);
+    chromeText(clock, cx < 110 ? cx : 110, BAR_H / 2, C_DIM, C_BAR, &fonts::Font2, middle_left);
 }
 
 void buttons(const char *const *labels, int n)

@@ -41,9 +41,11 @@ USB VBUS must never back-feed the 12 V-derived 5 V rail or vice versa (open item
 * **Time** (decided 2026-10-26): the ESP32 owns it. Sources: a DS3231 RTC (ZS-042 module) on the
   main bus, holding time across power-off, and an ES100 WWVB receiver that the Nixie RP2040 runs
   on its own private I2C bus and reports in status. Both are optional modules on harnesses from
-  the Nixie board. NTP optional. WWVB receptions run in
+  the Nixie board. WWVB receptions run in
   windows the ESP32 schedules with both HV converters off and the tubes dark
-  ([hardware.md](hardware.md#time-sources)).
+  ([hardware.md](hardware.md#time-sources)). NTP over the house Wi-Fi is a second source (user,
+  2026-11-30): a daily sync, with the radio on only while it runs and never during a WWVB window
+  ([display firmware](../firmware/display/README.md#clock-and-windows)).
 
 ## Signal boundaries
 

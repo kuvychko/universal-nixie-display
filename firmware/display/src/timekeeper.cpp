@@ -28,6 +28,7 @@ uint8_t g_lastSec = 0xFF;
 uint32_t g_nextPollMs = 0;
 bool g_pending = false;
 uint32_t g_pendingUtc = 0, g_pendingMs = 0;
+Source g_pendingSrc = SRC_NONE;
 
 void adoptReading(const rtc::Reading &r)
 {
@@ -70,7 +71,7 @@ void poll()
 {
     if (g_pending && (int32_t)(millis() - g_pendingMs) >= 0) {
         g_pending = false;
-        setUtc(g_pendingUtc);
+        setUtc(g_pendingUtc, g_pendingSrc);
     }
     if (g_paused || (int32_t)(millis() - g_nextPollMs) < 0) {
         return;
@@ -114,11 +115,21 @@ float rtcTempC() { return g_temp; }
 uint8_t rtcControl() { return g_ctl; }
 uint8_t rtcStatus() { return g_stat; }
 
-bool setUtc(uint32_t t)
+const char *sourceName(uint8_t src)
+{
+    static const char *const N[] = {"none", "manual", "wwvb", "ntp"};
+    return src < 4 ? N[src] : "?";
+}
+
+bool setUtc(uint32_t t, Source src)
 {
     g_base = t;
     g_baseMs = millis();
     g_valid = true;
+    settings::Settings &st = settings::get();
+    st.timeSetUtc = t;
+    st.timeSetSrc = src;
+    settings::save();
     if (!g_present) {
         return true; // RAM only until power-off
     }
@@ -130,10 +141,11 @@ bool setUtc(uint32_t t)
     return ok;
 }
 
-void setUtcAt(uint32_t t, uint32_t atMs)
+void setUtcAt(uint32_t t, uint32_t atMs, Source src)
 {
     g_pendingUtc = t;
     g_pendingMs = atMs;
+    g_pendingSrc = src;
     g_pending = true;
 }
 

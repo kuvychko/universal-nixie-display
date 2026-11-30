@@ -38,6 +38,10 @@ Name scenarios after the output folder to run only those, for example
   * `ui::` draws into the sprite. `text()`, `clearArea()`, `bar()` and `buttons()` are copies of
     `ui.cpp`. The status bar shows what the assembled display shows: NIX, DEK and RTC green, and
     WWVB dim (a receiver, never synced).
+  * `netsync::` reports no network set, as on the display until `SYST:WIFI`. For a layout check
+    only, `RENDER_FAKE_NTP=1` makes up a synced network and a drift history, shows `NTP` in the
+    bar and adds a `clock-drift` scenario (the drift view); `RENDER_FAKE_REM=1` adds `REM` too, the
+    fullest bar. Those numbers are invented: never publish media rendered with them.
   * `app::` records the Nixie frame and the last dekatron command instead of sending them.
   * A DS3231 answers on `Wire`, so the firmware's RTC driver and timekeeper run unchanged. Its
     time starts at 2026-11-28 19:10:00 UTC, and the time zone is the firmware default (UTC).

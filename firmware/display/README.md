@@ -4,6 +4,18 @@ ESP32 firmware for the ESP32-2432S028R display board ("CYD"), the instrument's s
 decides what is displayed; the controllers own timing and hardware state
 ([architecture](../../docs/architecture.md#ownership)).
 
+**Version 0.6 (2026-11-30): running in the assembled display. The first NTP sync succeeded on
+the house network (RSSI −35 dBm; the RTC, last set by hand, was 118 ms fast), with no I2C errors
+over the sync; the sync took about 50 kB of internal RAM at its peak (`DIAG:HEAP?` least free
+281 kB before, 231 kB after), and the free RAM stayed 17 kB lower after the radio went off,
+to be watched over the next syncs. Not yet seen: a drift measurement, a sync in the digits
+modes, a WWVB window aborting a sync.** New since 0.5:
+* network time: a daily NTP sync over the house Wi-Fi, beside WWVB, with the radio on only
+  for the sync ([Clock and windows](#clock-and-windows), Network time);
+* the RTC's drift, measured at each sync against NTP: on the Clock screen, and as a history of the
+  last 14 (touch the Clock screen);
+* an `NTP` indicator in the status bar, and **Sync network now** in the menu.
+
 **Version 0.5 (2026-11-29): running in the assembled display.** New since 0.4:
 * a third optimization mode, Travelling salesman: 2-opt and Lin-Kernighan on the same cities, side
   by side, with the same work budget (knob: 10-500 cities);
@@ -88,15 +100,17 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
 * **REMOTE:** the host owns the tubes over SCPI. The app only draws the TFT (the latched Nixie frame,
   the dekatron state) and keeps polling.
 * **Screen:** a status bar, the mode's area, and a bar of five buttons.
-  * Status bar indicators: `NIX`, `DEK`, `RTC`, `WWVB` and `REM`. Green is good, amber is off or
-    not trusted, red is a fault or no contact.
+  * Status bar indicators: `NIX`, `DEK`, `RTC`, `WWVB`, `NTP` and `REM`. Green is good, amber is
+    off or not trusted, red is a fault or no contact. `WWVB` and `NTP` are dim before their first
+    sync, green within 26 h of the last, amber after; `NTP` is blue while a sync runs and hidden
+    with no network set. With all six shown the clock moves left to make room.
   * The buttons, `-` `<` `Menu` `>` `+`, do everything the knob does. `-` and `+` are one detent
     down or up, `Menu` is a push (held 0.6 s, a long push), and `<` and `>` go to the previous or
     next mode. Changing mode
     also takes the display back to PRESET.
 * **Encoder** (on the Nixie board, read from its status):
   * Push opens the menu, on release: Mode, Speed, Nixie bright, Screen bright, Sleep after, Night dark, Sync WWVB
-    now, Clear faults, Close. **Mode**
+    now, Sync network now, Clear faults, Close. **Mode**
     opens the list of the thirteen modes, with Back at the end. While the menu is open the mode keeps
     running on the tubes, but its drawing is held; it repaints on close.
   * Turn moves through it; push picks. On the screen, a tap on a row picks it.
@@ -134,7 +148,7 @@ be read; Digits holds 10 s after 10,000 digits.
 
 | Mode | Nixies | Dekatron | TFT | Encoder / touch |
 |---|---|---|---|---|
-| Clock | Local `HHMMSS`; right points of tubes 2 and 4 lit for the first half of each second | Steps to the units of the seconds once a second (one turn per 10 s) | Time, date, UTC offset and DST, last WWVB sync, RTC temperature | — |
+| Clock | Local `HHMMSS`; right points of tubes 2 and 4 lit for the first half of each second | Steps to the units of the seconds once a second (one turn per 10 s) | Time, date, UTC offset and DST, last WWVB and NTP syncs, RTC temperature and its last measured drift, the WWVB window and NTP times. Drift view: one bar per measurement in ppm (up: the RTC runs fast), the newest orange; the last in s/day and ppm with its interval and the RTC temperature; the mean | Touch: the drift view and back |
 | Collatz | n, right-aligned | Gauge of log10 n (6 decades fill the ring); spins 2 turns on reaching 1 | The rule on top (even: n -> n/2, odd: n -> 3n+1), the branch just taken lit; under it the step's arithmetic (41 odd: 3x41+1 = 124); the trajectory, scaled to its length and peak | Turn: start value (restarts) |
 | Primes | The last prime, held until the next (the count runs at 5 per second by default) | Gauge of the gap since the last prime (½ cathode per count, full at 20); spins once on a twin prime | Ulam spiral, primes lit; count, primes (twins), last prime | Turn: rate 1-20 per second |
 | Kaprekar | Tubes 1-4 the number with leading zeroes (in base b), tube 6 the step | Gauge of the steps so far out of the most any start needs; spins once at a constant; steps round a cycle while the tubes show its members | Base 2-10, 3 or 4 digits, on the top line. Steps view: the number as digit tiles; copies slide into high-first order and then low-first, the difference appears under a line and becomes the next number; the journey so far in a column, its end (fixed point or cycle) lit when a number comes back. Every-number view (touch): the steps each start needs to its end, the current start's bar lit and labelled "your start", and where they end (a constant, or which cycle, with counts) | Steps view: turn for the start (repdigits skipped). Every-number view: turn for the base. Touch: the other view; touch the top line: 3/4 digits |
@@ -205,8 +219,8 @@ be read; Digits holds 10 s after 10,000 digits.
 
 * **Overflow is never wrapped (plan §6).** A Collatz value over 999999 blanks the tubes, flags it
   on the TFT, and moves on to the next start value. The prime count stops at 999999 and says so.
-* **Time not set** (no RTC with OSF clear, and no SYST:TIME/DATE or WWVB since boot): the clock
-  blinks `000000`, and the TFT says how to set it.
+* **Time not set** (no RTC with OSF clear, and no SYST:TIME/DATE, WWVB or NTP since boot): the
+  clock blinks `000000`, and the TFT says how to set it.
 
 ### Clock and windows
 
@@ -234,6 +248,34 @@ be read; Digits holds 10 s after 10,000 digits.
      the next night. A nightly window that could not start or ended early (`failed`,
      `bus_error`) starts again 60 s later, until its end time. While it runs, the tubes stay dark.
   6. Then PRESET brings the tubes back.
+* **Network time** (user, 2026-11-30): NTP over the house Wi-Fi, a second source beside WWVB.
+  Both set the same clock; the last sync wins.
+  1. **The network** is set once over USB, `SYST:WIFI "ssid","password"`, and saved in NVS (in the
+     clear; never reported back). Until then nothing here runs, and the radio stays off.
+  2. **When:** once a day at the NTP time (`NTP:TIME`, 04:15 local by default, after the WWVB
+     window), or at the first pass after it on a display switched on later. A sync day runs from
+     that time to the next, so reboots do not repeat it. With the time unknown it is tried 5 s
+     after boot, ahead of the WWVB boot window, which then opens only if the time is still unknown.
+     It runs whether or not WWVB synced that night, so `WWVB:STAT?`'s clock minus WWVB measures
+     WWVB against NTP. It runs in PRESET and REMOTE, asleep or not, and leaves the tubes lit.
+  3. **The radio is on only during a sync:** station mode, connect, ask the server (lwIP's SNTP),
+     then Wi-Fi off and its stack freed. Never during a WWVB window: opening one (the schedule, the
+     menu or `WWVB:SYNC`) aborts a running sync. A mode change aborts one too, so the mode gets
+     the RAM.
+  4. **Setting the clock:** as for WWVB, at the next second boundary after the answer, written to
+     the RTC there. lwIP's SNTP as built does not correct for the round trip, so the time is late
+     by the one-way network delay.
+  5. **Failures** (`NTP:STAT?`): `no_wifi` (not connected in 20 s), `no_reply` (no answer in
+     40 s: lwIP sends the first request 0-5 s after it starts and asks again after 15 s),
+     `low_heap` (not started: under 60 kB of internal RAM free, or no 16 kB block; the digits
+     modes hold 140 kB), `radio`, `aborted`. A failed sync is tried again after 10 min, up to 6 times
+     a day.
+  6. **RTC drift:** each sync first measures the clock against NTP. If the clock was last set by NTP
+     or WWVB (a hand-set time is good only to a second) 12 h or more before, with the RTC carrying
+     it, that difference over the interval is the RTC's drift. The last 14 are kept in NVS with the
+     RTC temperature (`NTP:DRIF?`). The timekeeper finds the RTC's second edge to within its 20 ms
+     poll, so a day's measurement resolves about 0.2 ppm. No spec band is drawn until the fitted
+     chip's marking (DS3231SN or DS3231M) is read: their datasheets differ.
 * **Dekatron EXERCISE:** the clock's 1 step/s counts as slow running, so the controller raises
   `exercise_due`. When it is due, the app sends `EXERCISE` (20 min at 200 steps/s) at the nightly
   exercise time. Mode moves are held while it runs.
@@ -242,17 +284,21 @@ be read; Digits holds 10 s after 10,000 digits.
 
 They are kept in NVS (namespace `und`) and survive power-off and reflashing.
 * **Saved:** the mode, PRESET/REMOTE, Nixie and screen brightness, sleep time, night hours, time zone and DST rule, the WWVB
-  window, the time of the last good sync, and the touch calibration.
+  window, the time of the last good sync (WWVB and NTP), the network, the NTP server and time,
+  when and by what the clock was last set, the drift history, and the touch calibration.
 * **Proposed defaults, not measurements:**
   * WWVB window 01:00-04:00 local (user, 2026-11-28). The RTC holds UTC, so a DST changeover in
     the window only moves its end: on the night clocks go back, 01:00-02:00 comes twice and the
     window runs four hours; on the night they go forward, it runs two;
   * EXERCISE at 04:30;
+  * NTP sync at 04:15, server `pool.ntp.org`;
   * Nixie brightness 255; screen brightness 255 (user, 2026-11-30);
   * sleep: never, until chosen;
   * UTC with no DST until `SYST:TZ`.
 * **The window limits are proposals too** (10 min, nightly retry after 60 s, polling every 2 s and 5 s). They are confirmed
-  by the first receptions in the enclosure.
+  by the first receptions in the enclosure. So are the network limits (20 s to connect, 40 s for
+  an answer, 60 kB and a 16 kB block of RAM, retry after 10 min, 6 a day, 5 s after boot):
+  `DIAG:HEAP?` measures the RAM on the display, with and without a sync running.
 * **Open:** what keeps the ES100 from receiving in the enclosure. First nightly window
   (2026-11-28/29, 01:00-04:00): `timeout` after 81 attempts, none good; the same carrier received
   at the same spot on the bench (Nano Every, USB power). 2026-11-29 from 06:08 local, past dawn at
@@ -301,6 +347,14 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `WWVB:ABOR` | Cancel the window |
 | `WWVB:STAT?` | `<phase>,<last result>,<last sync UTC>,<clock minus WWVB in ms, or ->,<failed attempts>` |
 | `WWVB:WIND h,m[,h,m]` / `WWVB:WIND OFF`, `WWVB:WIND?` | Nightly window start and end, local time (the end is kept if not given); `?` gives `h,m,h,m` or `OFF` |
+| `SYST:WIFI "ssid"[,"password"]` / `SYST:WIFI OFF`, `SYST:WIFI?` | The network for NTP, saved. No password: an open network; else 8-64 characters; neither may contain `"`. `?` gives `"ssid",<1 if a password is saved>` or `OFF`, never the password |
+| `NTP:SYNC` | Sync now (-200 during a WWVB window, with no network set, short of RAM, or while one runs) |
+| `NTP:ABOR` | Cancel a sync (one already setting the clock finishes) |
+| `NTP:STAT?` | `<phase>,<last result>,<last sync UTC>,<clock minus NTP in ms, or ->,<RSSI dBm at the last connect, or ->`; phases `idle`, `connecting`, `asking`, `setting` |
+| `NTP:TIME h,m` / `NTP:TIME OFF`, `NTP:TIME?` | The daily sync, local time; OFF stops it (a display that does not know the time still tries) |
+| `NTP:SERV "host"`, `NTP:SERV?` | NTP server, saved |
+| `NTP:DRIF?` | The drift history: the count, then for each, newest first, `utc,delta_ms,interval_s,ppm,temp_c` |
+| `DIAG:HEAP?` | Internal RAM free, its largest free block, and the least free since boot, in bytes |
 | `NIX:HV ON\|OFF` | `HV_ON` / `HV_OFF` |
 | `NIX:RAW "012345"[,points]` | `FRAME`, tube 1 first; `-` or a space is dark; points as a number (`0x` for hex), bit 2(t-1) left and 2(t-1)+1 right point of tube t |
 | `NIX:BRIG d`, `NIX:BRIG?` | REMOTE: `BRIGHTNESS` (0 or 8-255, judged by the controller). PRESET: the saved brightness, 8-255 |

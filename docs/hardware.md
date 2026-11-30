@@ -1500,8 +1500,13 @@ disagree, the datasheet wins.
 ### Time sources
 
 **Decision (user, 2026-10-26):** a battery-backed RTC and a WWVB receiver, both owned by the ESP32
-(plan §3: the ESP32 owns the time source). The RTC carries the time between WWVB syncs; NTP stays
-an option.
+(plan §3: the ESP32 owns the time source). The RTC carries the time between WWVB syncs.
+
+**NTP added (user, 2026-11-30)** while WWVB reception in the enclosure is still open: the ESP32's
+own Wi-Fi, a daily sync to the house network, WWVB kept as it is. No hardware change: the 5 V
+budget below already allows for Wi-Fi transmit bursts. The radio is on only for the few seconds of
+a sync, and never during a WWVB window, so it adds no 2.4 GHz transmitter or supply transients
+next to the ES100 while it listens ([display firmware](../firmware/display/README.md#clock-and-windows)).
 
 **Optional modules on harnesses (user, 2026-10-26).** Both are add-ons on their own boards, not
 parts of the Nixie board; the display works without them. Each module already has header pins

@@ -30,7 +30,16 @@ Settings g = {
     true,    // nightOn
     22 * 60, // 22:00 to
     5 * 60,  // 05:00 local: the user's night (2026-11-28)
+    {},      // speed: set in begin()
     {false, false, 0, 0, 0, 0},
+    "",      // wifiSsid: no network sync until SYST:WIFI
+    "",
+    true,    // ntpOn
+    4 * 60 + 15, // 04:15 local: after the WWVB window and before the EXERCISE (proposal)
+    "pool.ntp.org",
+    0,
+    0,
+    0,       // timeSetSrc: tk::SRC_NONE
 };
 uint32_t g_bootCount = 0;
 
@@ -62,6 +71,14 @@ void begin()
     if (p.isKey(TOUCH_KEY) && p.getBytesLength(TOUCH_KEY) == sizeof(TouchCal)) {
         p.getBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal));
     }
+    p.getString("wifi_ssid", g.wifiSsid, sizeof(g.wifiSsid));
+    p.getString("wifi_pass", g.wifiPass, sizeof(g.wifiPass));
+    g.ntpOn = p.getBool("ntp_on", g.ntpOn);
+    g.ntpMin = p.getUShort("ntp_min", g.ntpMin);
+    p.getString("ntp_server", g.ntpServer, sizeof(g.ntpServer));
+    g.lastNtpUtc = p.getULong("ntp_utc", 0);
+    g.timeSetUtc = p.getULong("set_utc", 0);
+    g.timeSetSrc = p.getUChar("set_src", 0);
     g_bootCount = p.getULong("boot_n", 0) + 1;
     p.putULong("boot_n", g_bootCount);
     p.end();
@@ -94,6 +111,15 @@ bool save()
     ok &= p.putUShort("night_end", g.nightEndMin) > 0;
     ok &= p.putBytes("speeds", g.speed, sizeof(g.speed)) == sizeof(g.speed);
     ok &= p.putBytes(TOUCH_KEY, &g.touch, sizeof(TouchCal)) == sizeof(TouchCal);
+    // putString returns the length written: 0 for an empty string as for a failure.
+    ok &= p.putString("wifi_ssid", g.wifiSsid) == strlen(g.wifiSsid);
+    ok &= p.putString("wifi_pass", g.wifiPass) == strlen(g.wifiPass);
+    ok &= p.putBool("ntp_on", g.ntpOn) > 0;
+    ok &= p.putUShort("ntp_min", g.ntpMin) > 0;
+    ok &= p.putString("ntp_server", g.ntpServer) == strlen(g.ntpServer);
+    ok &= p.putULong("ntp_utc", g.lastNtpUtc) > 0;
+    ok &= p.putULong("set_utc", g.timeSetUtc) > 0;
+    ok &= p.putUChar("set_src", g.timeSetSrc) > 0;
     p.end();
     return ok;
 }

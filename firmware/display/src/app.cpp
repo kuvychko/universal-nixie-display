@@ -7,6 +7,7 @@
 
 #include "dekatron_client.h"
 #include "modes.h"
+#include "netsync.h"
 #include "scpi.h"
 #include "settings.h"
 #include "timekeeper.h"
@@ -37,6 +38,9 @@ constexpr uint8_t SLEEP_BACKLIGHT = 30;       // proposal: dim, still readable a
                                               // (or the Screen bright setting, if lower)
 constexpr uint8_t TFT_BRIGHT_MIN = 8, TFT_BRIGHT_STEP = 8; // as the Nixie brightness
 constexpr uint32_t EXERCISE_READY_LIMIT_MS = 120000; // asleep: give the strike and home this long
+constexpr uint32_t NTP_BOOT_DELAY_MS = 5000;  // no network sync before this after boot
+constexpr uint32_t NTP_RETRY_MS = 10 * 60 * 1000UL; // a failed network sync: try again after
+constexpr int NTP_TRIES_PER_DAY = 6;
 
 const char *const PRESET_NAMES[P_COUNT] = {"CLOCK",    "COLLATZ", "PRIMES", "KAPREKAR", "PI",
                                            "LOGISTIC", "DIGPI",   "DIGE",   "PENDULUM", "DPENDULUM", "BASES",
@@ -47,9 +51,9 @@ const char *const MODE_ITEMS[P_COUNT + 1] = {"Clock",        "Collatz",      "Pr
                                              "Annealing",    "Travelling salesman", "Back"};
 const char *const BAR_LABELS[5] = {"-", "<", "Menu", ">", "+"};
 
-enum MenuItem { MI_MODE = 0, MI_SPEED, MI_BRIGHT, MI_TFT, MI_SLEEP, MI_NIGHT, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
+enum MenuItem { MI_MODE = 0, MI_SPEED, MI_BRIGHT, MI_TFT, MI_SLEEP, MI_NIGHT, MI_WWVB, MI_NTP, MI_CLEAR, MI_CLOSE, MI_COUNT };
 const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Speed", "Nixie bright", "Screen bright", "Sleep after", "Night dark", "Sync WWVB now",
-                                          "Clear faults",
+                                          "Sync network now", "Clear faults",
                                           "Close"};
 const uint8_t SLEEP_CHOICES[] = {0, 5, 15, 30, 60};
 constexpr int NSLEEP = sizeof(SLEEP_CHOICES);
@@ -114,6 +118,9 @@ int32_t g_wNight = -1;      // the night the running nightly window belongs to
 uint32_t g_nightlyNextMs = 0; // no nightly start before this (retry after a failed window)
 int32_t g_exerciseDay = -1;
 bool g_bootSyncDone = false;
+int32_t g_ntpDay = INT32_MIN; // the sync day g_ntpTries counts
+int g_ntpTries = 0;
+uint32_t g_ntpNextMs = 0;     // no scheduled network sync before this (retry after a failure)
 
 uint32_t g_barMs = 0;
 uint32_t g_remoteDrawMs = 0;
@@ -368,6 +375,12 @@ void menuActivate(int item)
         closeMenu();
         if (!wwvbSync()) {
             scpi::pushError(-200, "Execution error;WWVB: no receiver or window running");
+        }
+        break;
+    case MI_NTP:
+        closeMenu();
+        if (!ntpSync()) {
+            scpi::pushError(-200, "Execution error;NTP: no network set, low RAM, or a sync running");
         }
         break;
     default:
@@ -647,7 +660,9 @@ void schedule()
     const settings::Settings &st = settings::get();
     nix::Status s;
     bool receiver = nixStatus(s) && (s.flags & nix::FL_WWVB_PRESENT);
-    if (receiver && !g_bootSyncDone && !tk::valid() && millis() > BOOT_SYNC_DELAY_MS) {
+    // The time unknown at boot: a network sync goes first (scheduleNtp), and the WWVB window
+    // follows only if that has not set it.
+    if (receiver && !g_bootSyncDone && !tk::valid() && millis() > BOOT_SYNC_DELAY_MS && !netsync::busy()) {
         g_bootSyncDone = true;
         wwvbSync();
         return;
@@ -677,6 +692,41 @@ void schedule()
         g_exercisePending = true;
         g_exerciseMs = millis();
     }
+}
+
+// The daily network sync, in PRESET and REMOTE alike: it never touches the tubes. A sync day runs
+// from ntpMin to ntpMin, so the sync comes at that time, or at the first pass after it on a display
+// switched on later, and once per day whatever reboots. A failure is retried after NTP_RETRY_MS, up
+// to NTP_TRIES_PER_DAY times. With the time unknown it is tried at the same interval, with no
+// limit. Nothing starts before NTP_BOOT_DELAY_MS.
+void scheduleNtp()
+{
+    const settings::Settings &st = settings::get();
+    if (!netsync::configured() || netsync::busy() || windowActive() || millis() < NTP_BOOT_DELAY_MS ||
+        (int32_t)(millis() - g_ntpNextMs) < 0) {
+        return;
+    }
+    uint32_t utc = tk::utc();
+    if (utc) {
+        if (!st.ntpOn) {
+            return;
+        }
+        auto syncDay = [&](uint32_t t) { return (int32_t)((tk::local(t) - st.ntpMin * 60) / 86400); };
+        int32_t day = syncDay(utc);
+        if (st.lastNtpUtc && syncDay(st.lastNtpUtc) == day) {
+            return;
+        }
+        if (day != g_ntpDay) {
+            g_ntpDay = day;
+            g_ntpTries = 0;
+        }
+        if (g_ntpTries >= NTP_TRIES_PER_DAY) {
+            return;
+        }
+        g_ntpTries++;
+    }
+    g_ntpNextMs = millis() + NTP_RETRY_MS; // a good sync marks the day done before this matters
+    netsync::start();
 }
 
 // EXERCISE (20 min at 200 steps/s) once the tube is ready. Asleep, manageDekatron lights it just for
@@ -857,7 +907,7 @@ void takeResult()
     uint32_t atMs = readMs + (1000 - sinceEdge % 1000);
     int64_t mine;
     g_w.lastDeltaMs = tk::unixMsAt(atMs, mine) ? (int32_t)(mine - (int64_t)next * 1000) : INT32_MIN;
-    tk::setUtcAt(next, atMs);
+    tk::setUtcAt(next, atMs, tk::SRC_WWVB);
     g_w.phase = W_SETTING;
     g_wPhaseMs = millis();
 }
@@ -930,7 +980,7 @@ void drawBar()
     nix::Status s;
     dek::Status d;
     bool haveN = nixStatus(s), haveD = dekStatus(d);
-    ui::Indicator ind[5];
+    ui::Indicator ind[6];
     ind[0] = {"NIX", !haveN ? ui::C_BAD : s.fault ? ui::C_BAD : s.hv ? ui::C_OK : ui::C_WARN};
     ind[1] = {"DEK", !haveD ? ui::C_BAD : d.fault ? ui::C_BAD : d.power == dek::PWR_LIT ? ui::C_OK : ui::C_WARN};
     ind[2] = {"RTC", !tk::rtcPresent() ? ui::C_BAD : tk::rtcOsf() ? ui::C_WARN : ui::C_OK};
@@ -940,7 +990,15 @@ void drawBar()
                   : age < 26 * 3600                            ? ui::C_OK
                                                                : ui::C_WARN;
     ind[3] = {"WWVB", wc};
-    ind[4] = {"REM", g_remote ? ui::C_ACCENT : (uint16_t)0};
+    // NTP: hidden with no network set, blue while a sync runs, then as WWVB.
+    netsync::Info n = netsync::info();
+    uint32_t nAge = tk::utc() - n.lastSyncUtc;
+    ind[4] = {"NTP", !netsync::configured()           ? (uint16_t)0
+                     : netsync::busy()                 ? ui::C_ACCENT
+                     : !n.lastSyncUtc || !tk::utc()    ? ui::C_DIM
+                     : nAge < 26 * 3600                ? ui::C_OK
+                                                       : ui::C_WARN};
+    ind[5] = {"REM", g_remote ? ui::C_ACCENT : (uint16_t)0};
     char clock[24] = "--:--:--";
     uint32_t u = tk::utc();
     if (u) {
@@ -948,7 +1006,7 @@ void drawBar()
         snprintf(clock, sizeof(clock), "%02u:%02u:%02u", c.hour, c.minute, c.second);
     }
     const char *title = windowActive() ? "WWVB" : g_remote ? "Remote" : g_asleep ? "Asleep" : g_mode->title();
-    ui::bar(title, clock, ind, 5);
+    ui::bar(title, clock, ind, 6);
 }
 
 void drawRemote()
@@ -995,6 +1053,7 @@ void enterMode()
         g_mode->leave();
     }
     g_mode = MODES[g_preset];
+    netsync::abort(); // the Wi-Fi stack's RAM, for a mode that allocates on entry
     g_mode->enter();
     uint8_t sp = g_preset < sizeof(settings::get().speed) ? settings::get().speed[g_preset] : 0xFF;
     if (sp != 0xFF && sp < g_mode->speedCount()) {
@@ -1064,6 +1123,7 @@ void begin()
     g_brightTryMs = g_hvTryMs;
     g_lightTryMs = millis() - LIGHT_RETRY_MS;
     g_lastInputMs = millis();
+    netsync::begin();
     enterMode();
 }
 
@@ -1072,6 +1132,10 @@ void loop()
     nixc::poll();
     dekc::poll();
     tk::poll();
+    netsync::poll();
+    if (!windowActive()) {
+        scheduleNtp();
+    }
     ui::runPendingTouchCal();
     readEncoder();
     readTouch();
@@ -1387,6 +1451,7 @@ bool wwvbSync()
     if (windowActive() || !nixStatus(s) || !(s.flags & nix::FL_WWVB_PRESENT) || s.owner != nix::OWN_I2C) {
         return false;
     }
+    netsync::abort(); // no 2.4 GHz transmitter next to the receiver
     g_w.phase = W_DARKENING;
     g_wNightly = false; // the nightly schedule sets it after this returns
     g_w.startedUtc = tk::utc();
@@ -1417,6 +1482,8 @@ void wwvbCancel()
 }
 
 WwvbInfo wwvbInfo() { return g_w; }
+
+bool ntpSync() { return !windowActive() && netsync::start(); }
 
 void clearFaults()
 {

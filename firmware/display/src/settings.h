@@ -31,6 +31,16 @@ struct Settings {
     uint16_t nightStartMin, nightEndMin; // local minutes after midnight
     uint8_t speed[16];  // per app::Preset: the mode's speed index; 0xFF = its default
     TouchCal touch;
+    // Network time (netsync.h). The password is kept in NVS in the clear, never reported back.
+    char wifiSsid[33];  // "" = no network sync
+    char wifiPass[65];
+    bool ntpOn;         // the daily sync
+    uint16_t ntpMin;    // daily sync time, local minutes after midnight
+    char ntpServer[48];
+    uint32_t lastNtpUtc; // last good NTP sync, 0 = never
+    // The last time the clock was set, and by what (tk::Source): the base of the drift measurement.
+    uint32_t timeSetUtc;
+    uint8_t timeSetSrc;
 };
 
 void begin();

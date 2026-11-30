@@ -25,7 +25,7 @@ the timing never depends on the user interface. See the
 <source media="(prefers-reduced-motion: reduce)" srcset="../assets/demos/clock.png">
 <img src="../assets/demos/clock.gif" alt="The clock's touchscreen, animated: the time 19:10:00 to 19:10:09 in large orange digits, the date Saturday 2026-11-28, the UTC offset, the last WWVB sync (never), the RTC's temperature and the nightly sync window" width="320" height="240">
 </picture>
-<figcaption>The clock's touchscreen. Rendered on a PC from display firmware v0.3's own drawing
+<figcaption>The clock's touchscreen. Rendered on a PC from display firmware v0.6's own drawing
 code, not a recording; the time zone is the firmware's default, UTC.</figcaption>
 </figure>
 
@@ -47,13 +47,18 @@ and opens a reception window every night (01:00-04:00 by default) to set the clo
 time signal. No reception has succeeded yet, so for now the clock is set over USB, and it keeps
 time on the real-time clock.
 
+**Network time: running since 2026-11-30 (firmware v0.6).** Once given the house Wi-Fi
+over USB, the display asks an internet time server once a day, with its radio switched on only for
+those few seconds and never while the WWVB receiver listens. Each sync also measures how far the
+real-time clock drifted since the last; a touch on the clock screen shows the history.
+
 ## Controls { #controls }
 
 The **knob** turns and pushes. The touchscreen has the same controls as buttons along its
 bottom edge (`-` `<` `Menu` `>` `+`) and a tap on a menu row selects it.
 
 - **Push:** opens the menu: Mode, Speed, Nixie bright, Screen bright (each dims only the tubes or only the screen), Sleep after, Night dark, Sync WWVB now,
-  Clear faults, Close. Turn to move through it and push to choose.
+  Sync network now, Clear faults, Close. Turn to move through it and push to choose.
 - **Turn,** with the menu closed: changes the current mode's main setting, such as a start value,
   a rate, a length or a base.
 - **Long push** (held about 0.6 s): sets the current mode's speed, from a quarter to eight times
@@ -72,7 +77,7 @@ Beyond the clock, thirteen mathematical demonstrations are built in. Each uses a
 the digits on the Nixies, a moving glow on the dekatron, and the picture and the explanation on
 the touchscreen. All of them run on the assembled display, under
 [display firmware](https://github.com/kuvychko/universal-nixie-display/blob/main/firmware/display/README.md)
-v0.5 (2026-11-29).
+v0.6 (2026-11-30).
 
 - **[Collatz hailstones](mathematics/collatz.md):** halve if even, triple and add one if odd.
 - **[Primes](mathematics/primes.md):** counting up, the primes lit on an Ulam spiral.
