@@ -52,7 +52,7 @@ time on the real-time clock.
 The **knob** turns and pushes. The touchscreen has the same controls as buttons along its
 bottom edge (`-` `<` `Menu` `>` `+`) and a tap on a menu row selects it.
 
-- **Push:** opens the menu: Mode, Speed, Brightness, Sleep after, Night dark, Sync WWVB now,
+- **Push:** opens the menu: Mode, Speed, Nixie bright, Screen bright (each dims only the tubes or only the screen), Sleep after, Night dark, Sync WWVB now,
   Clear faults, Close. Turn to move through it and push to choose.
 - **Turn,** with the menu closed: changes the current mode's main setting, such as a start value,
   a rate, a length or a base.

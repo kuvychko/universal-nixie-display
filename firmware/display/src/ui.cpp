@@ -184,7 +184,7 @@ void begin()
     touch::begin();
     lcd.init();
     lcd.setRotation(ROTATION);
-    lcd.setBrightness(200);
+    lcd.setBrightness(255); // until app applies the saved Screen bright
     lcd.fillScreen(C_BG);
     g_sink.setColorDepth(16);
     g_sink.createSprite(1, 1);

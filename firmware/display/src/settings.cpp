@@ -18,6 +18,7 @@ Settings g = {
     0,       // tzMin: UTC until SYST:TZ
     DSTR_NONE,
     255,     // full brightness (bring-up ran the tubes at duty 255)
+    255,     // tftBright: full (user, 2026-11-30)
     0,       // preset: clock
     false,   // remote
     true,    // wwvbNightly
@@ -42,6 +43,7 @@ void begin()
     g.tzMin = p.getShort("tz_min", g.tzMin);
     g.dst = p.getUChar("dst", g.dst);
     g.brightness = p.getUChar("bright", g.brightness);
+    g.tftBright = p.getUChar("tft_bright", g.tftBright);
     g.preset = p.getUChar("preset", g.preset);
     g.remote = p.getBool("remote", g.remote);
     g.wwvbNightly = p.getBool("wwvb_on", g.wwvbNightly);
@@ -78,6 +80,7 @@ bool save()
     bool ok = p.putShort("tz_min", g.tzMin) > 0;
     ok &= p.putUChar("dst", g.dst) > 0;
     ok &= p.putUChar("bright", g.brightness) > 0;
+    ok &= p.putUChar("tft_bright", g.tftBright) > 0;
     ok &= p.putUChar("preset", g.preset) > 0;
     ok &= p.putBool("remote", g.remote) > 0;
     ok &= p.putBool("wwvb_on", g.wwvbNightly) > 0;

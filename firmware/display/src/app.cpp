@@ -34,7 +34,8 @@ constexpr uint32_t NIGHTLY_RETRY_MS = 60000;   // a nightly window that failed t
 constexpr uint32_t STREAM_MIN_MS = 50;        // streamed dekatron effects: at most 20 updates/s
 constexpr uint32_t ONESHOT_RETRY_MS = 1000;   // a one-shot effect (swing) re-sent at most this often
 constexpr uint8_t SLEEP_BACKLIGHT = 30;       // proposal: dim, still readable at night
-constexpr uint8_t AWAKE_BACKLIGHT = 200;      // as ui::begin
+                                              // (or the Screen bright setting, if lower)
+constexpr uint8_t TFT_BRIGHT_MIN = 8, TFT_BRIGHT_STEP = 8; // as the Nixie brightness
 constexpr uint32_t EXERCISE_READY_LIMIT_MS = 120000; // asleep: give the strike and home this long
 
 const char *const PRESET_NAMES[P_COUNT] = {"CLOCK",    "COLLATZ", "PRIMES", "KAPREKAR", "PI",
@@ -46,8 +47,8 @@ const char *const MODE_ITEMS[P_COUNT + 1] = {"Clock",        "Collatz",      "Pr
                                              "Annealing",    "Travelling salesman", "Back"};
 const char *const BAR_LABELS[5] = {"-", "<", "Menu", ">", "+"};
 
-enum MenuItem { MI_MODE = 0, MI_SPEED, MI_BRIGHT, MI_SLEEP, MI_NIGHT, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
-const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Speed", "Brightness", "Sleep after", "Night dark", "Sync WWVB now",
+enum MenuItem { MI_MODE = 0, MI_SPEED, MI_BRIGHT, MI_TFT, MI_SLEEP, MI_NIGHT, MI_WWVB, MI_CLEAR, MI_CLOSE, MI_COUNT };
+const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Speed", "Nixie bright", "Screen bright", "Sleep after", "Night dark", "Sync WWVB now",
                                           "Clear faults",
                                           "Close"};
 const uint8_t SLEEP_CHOICES[] = {0, 5, 15, 30, 60};
@@ -66,7 +67,7 @@ bool g_needDraw = true;
 bool g_menuOpen = false;
 int g_menuLevel = 0;      // 0 the main menu, 1 the mode list
 int g_menuSel = 0;
-bool g_adjusting = false; // Brightness or Sleep after: turns change the value
+bool g_adjusting = false; // Nixie bright, Screen bright or Sleep after: turns change the value
 constexpr uint32_t LONG_PUSH_MS = 600; // a knob push or Menu touch held this long: the speed screen
 bool g_knobDown = false, g_knobLong = false; // a knob push in progress, and whether it went long
 uint32_t g_knobMs = 0;
@@ -127,7 +128,10 @@ bool windowActive() { return g_w.phase != W_IDLE; }
 // the AO3402 off (CYD schematic): no switching.
 void applyBacklight()
 {
-    ui::backlight(g_w.phase == W_RECEIVING ? 0 : g_asleep ? SLEEP_BACKLIGHT : AWAKE_BACKLIGHT);
+    const uint8_t awake = settings::get().tftBright;
+    ui::backlight(g_w.phase == W_RECEIVING ? 0
+                  : g_asleep                ? (awake < SLEEP_BACKLIGHT ? awake : SLEEP_BACKLIGHT)
+                                            : awake);
 }
 
 void report(const char *who, int r)
@@ -200,6 +204,8 @@ void leaveAdjust()
     g_adjusting = false;
     if (g_menuSel == MI_BRIGHT) {
         setBrightness(settings::get().brightness);
+    } else if (g_menuSel == MI_TFT) {
+        setTftBrightness(settings::get().tftBright);
     } else {
         setSleepMinutes(settings::get().sleepMin);
     }
@@ -271,6 +277,10 @@ void drawMenu()
         snprintf(v, sizeof(v), g_adjusting ? "< %u >" : "%u", settings::get().brightness);
         val = v;
         break;
+    case MI_TFT:
+        snprintf(v, sizeof(v), g_adjusting ? "< %u >" : "%u", settings::get().tftBright);
+        val = v;
+        break;
     case MI_SLEEP: {
         uint8_t m = settings::get().sleepMin;
         char t[12];
@@ -335,6 +345,7 @@ void menuActivate(int item)
         }
         break;
     case MI_BRIGHT:
+    case MI_TFT:
     case MI_SLEEP:
         if (g_adjusting) {
             leaveAdjust();
@@ -402,6 +413,10 @@ void onTurn(int d)
             int b = settings::get().brightness + 8 * d; // a UI step, then held within 8-255
             settings::get().brightness = b < nix::BRIGHTNESS_MIN ? nix::BRIGHTNESS_MIN : b > 255 ? 255 : b;
             g_brightTryMs = millis() - HV_ON_RETRY_MS; // sent on the next pass; saved on leaving
+        } else if (g_adjusting && g_menuSel == MI_TFT) {
+            int b = settings::get().tftBright + TFT_BRIGHT_STEP * d; // seen at once; saved on leaving
+            settings::get().tftBright = b < TFT_BRIGHT_MIN ? TFT_BRIGHT_MIN : b > 255 ? 255 : b;
+            applyBacklight();
         } else if (g_adjusting) {
             int i = 0;
             while (i < NSLEEP - 1 && SLEEP_CHOICES[i] != settings::get().sleepMin) {
@@ -1160,6 +1175,15 @@ void setBrightness(uint8_t duty)
     if (g_remote) {
         report("nixie", nixc::brightness(duty));
     }
+}
+
+void setTftBrightness(uint8_t level)
+{
+    settings::get().tftBright = level < TFT_BRIGHT_MIN ? TFT_BRIGHT_MIN : level;
+    if (!settings::save()) {
+        scpi::pushError(-200, "Execution error;NVS write failed");
+    }
+    applyBacklight();
 }
 
 void setSleepMinutes(uint8_t m)

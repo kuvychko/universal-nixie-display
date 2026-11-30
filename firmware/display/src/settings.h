@@ -18,6 +18,7 @@ struct Settings {
     int16_t tzMin;      // standard-time offset from UTC, minutes (-720..+840)
     uint8_t dst;        // DstRule
     uint8_t brightness; // Nixie duty, 8-255
+    uint8_t tftBright;  // TFT backlight while awake, 8-255
     uint8_t preset;     // app::Preset at boot
     bool remote;        // boot in DISP:MODE REMOTE (the app leaves the tubes alone)
     bool wwvbNightly;   // run the nightly WWVB window

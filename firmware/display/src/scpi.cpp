@@ -604,6 +604,18 @@ void nixBright(Ctx &c)
 }
 void nixBrightQ(Ctx &c) { c.resp = String(settings::get().brightness); }
 
+// DISP:BRIGhtness d: the TFT backlight while awake, 8-255 (saved). Asleep it is at most 30; while
+// the WWVB receiver listens it is off.
+void dispBright(Ctx &c)
+{
+    long d;
+    if (!needParams(c, 1, 1) || !num(c, 0, 1, 8, 255, d)) {
+        return;
+    }
+    app::setTftBrightness((uint8_t)d);
+}
+void dispBrightQ(Ctx &c) { c.resp = String(settings::get().tftBright); }
+
 // NIX:STAT? -> key=value fields, named as on the controller's own console where they exist.
 void nixStat(Ctx &c)
 {
@@ -1016,6 +1028,8 @@ const Command COMMANDS[] = {
     {"DISPlay:MODE?", dispModeQ},
     {"DISPlay:PRESet", dispPreset},
     {"DISPlay:PRESet?", dispPresetQ},
+    {"DISPlay:BRIGhtness", dispBright},
+    {"DISPlay:BRIGhtness?", dispBrightQ},
     {"DISPlay:SLEep", dispSleep},
     {"DISPlay:SLEep?", dispSleepQ},
     {"DISPlay:WAKE", dispWake},

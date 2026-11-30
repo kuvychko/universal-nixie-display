@@ -21,6 +21,7 @@ The boot counter and uptime are queryable so a host can detect reboots and resto
 | `DISP:PRES CLOCK\|COLLATZ\|PRIMES\|KAPREKAR\|PI\|LOGISTIC\|DIGPI\|DIGE\|PENDULUM\|DPENDULUM\|BASES\|SIMPLEX\|ANNEAL\|TSP` | Run a built-in mode; also selects PRESET (display v0.2; PENDULUM to BASES v0.3; SIMPLEX and ANNEAL v0.4; TSP v0.5) |
 | `DISP:SPEed i` / `DISP:SPEed?` | The current mode's speed setting, saved per mode; `index,count,label` (display v0.3) |
 | `DISP:SLEep` / `DISP:WAKE` / `SYST:SLEep 0\|5\|15\|30\|60` | Tubes dark now, wake, or after that many idle minutes (display v0.3) |
+| `DISP:BRIG 8-255` | TFT backlight while awake, saved; the Nixies have their own `NIX:BRIG` (display v0.5) |
 | `SYST:NIGHt h,m,h,m\|ON\|OFF` | Night hours: tubes dark from the first local time to the second (display v0.3) |
 | `DISP:VALUE 12.3456` | Format a numeric value into available digits |
 | `DISP:TEXT "FREQUENCY"` | TFT label |

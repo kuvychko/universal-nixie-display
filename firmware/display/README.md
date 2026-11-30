@@ -95,13 +95,13 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
     next mode. Changing mode
     also takes the display back to PRESET.
 * **Encoder** (on the Nixie board, read from its status):
-  * Push opens the menu, on release: Mode, Speed, Brightness, Sleep after, Night dark, Sync WWVB
+  * Push opens the menu, on release: Mode, Speed, Nixie bright, Screen bright, Sleep after, Night dark, Sync WWVB
     now, Clear faults, Close. **Mode**
     opens the list of the thirteen modes, with Back at the end. While the menu is open the mode keeps
     running on the tubes, but its drawing is held; it repaints on close.
   * Turn moves through it; push picks. On the screen, a tap on a row picks it.
-  * On Brightness or Sleep after, push (or tap) and then turn (or `-`/`+`) adjusts the value, and
-    a second push saves it. Brightness goes in steps of 8 (8-255); Sleep after is never, 5, 15, 30
+  * On Nixie bright, Screen bright or Sleep after, push (or tap) and then turn (or `-`/`+`) adjusts the value, and
+    a second push saves it. Nixie bright sets the tubes only and Screen bright the TFT backlight only, each in steps of 8 (8-255; the screen shows each step as you turn); Sleep after is never, 5, 15, 30
     or 60 min.
   * **Speed:** a long push (held 0.6 s), or Speed in the menu, opens the speed screen; turn (or
     `-`/`+`) changes it, a push or tap closes it. Collatz, Kaprekar, Bases, Logistic, the two
@@ -118,7 +118,7 @@ Every input (encoder, touch, SCPI) goes through one path ([`src/app.h`](src/app.
   usual. The menu's **Night dark** turns it on or off; `SYST:NIGHt` sets the hours.
 * **Sleep** (PRESET only; REMOTE never sleeps): with no knob or touch input for the Sleep after
   time, the Nixie HV goes off and the dekatron goes dark. The TFT dims (backlight 30 of 255, a
-  proposal) and shows the time. SCPI does not count as input. The first push, turn or touch only
+  proposal, or Screen bright if that is lower) and shows the time. SCPI does not count as input. The first push, turn or touch only
   wakes it: the tubes come back, and the dekatron takes 5-10 s to strike and home. The nightly
   WWVB window runs as usual. A nightly EXERCISE that is due still runs: the dekatron is lit for
   it and goes dark again afterwards.
@@ -241,14 +241,14 @@ be read; Digits holds 10 s after 10,000 digits.
 ### Settings
 
 They are kept in NVS (namespace `und`) and survive power-off and reflashing.
-* **Saved:** the mode, PRESET/REMOTE, brightness, sleep time, night hours, time zone and DST rule, the WWVB
+* **Saved:** the mode, PRESET/REMOTE, Nixie and screen brightness, sleep time, night hours, time zone and DST rule, the WWVB
   window, the time of the last good sync, and the touch calibration.
 * **Proposed defaults, not measurements:**
   * WWVB window 01:00-04:00 local (user, 2026-11-28). The RTC holds UTC, so a DST changeover in
     the window only moves its end: on the night clocks go back, 01:00-02:00 comes twice and the
     window runs four hours; on the night they go forward, it runs two;
   * EXERCISE at 04:30;
-  * brightness 255;
+  * Nixie brightness 255; screen brightness 255 (user, 2026-11-30);
   * sleep: never, until chosen;
   * UTC with no DST until `SYST:TZ`.
 * **The window limits are proposals too** (10 min, nightly retry after 60 s, polling every 2 s and 5 s). They are confirmed
@@ -289,6 +289,7 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `DISP:MODE PRES\|REM`, `DISP:MODE?` | Ownership of the tubes; saved |
 | `DISP:PRES CLOC\|COLL\|PRIM\|KAPR\|PI\|LOG\|DIGP\|DIGE\|PEND\|DPEN\|BAS\|SIMP\|ANN`, `DISP:PRES?` | Run a mode; also selects PRESET; saved |
 | `DISP:SPEed i`, `DISP:SPEed?` | The current mode's speed, 0 to count-1 (x1/4 ... x8, or the mode's rates), saved per mode; -221 in a mode with none. The query gives `index,count,label`, `-1,0,none` without |
+| `DISP:BRIG d`, `DISP:BRIG?` | TFT backlight while awake, 8-255 (saved; default 255). Asleep it is at most 30; off while the WWVB receiver listens |
 | `DISP:SLEep`, `DISP:WAKE`, `DISP:SLEep?` | Sleep now (PRESET only, else -221); wake; `1` while asleep |
 | `SYST:SLEep 0\|5\|15\|30\|60`, `SYST:SLEep?` | Minutes without knob or touch input before sleep; 0 never; saved |
 | `SYST:NIGHt h,m,h,m` / `SYST:NIGHt ON\|OFF`, `SYST:NIGHt?` | Night hours, local time (setting them turns them on); `?` gives `ON\|OFF,h,m,h,m`; saved |

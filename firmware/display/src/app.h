@@ -42,6 +42,7 @@ const char *presetName(Preset p);
 bool presetByName(const char *s, Preset &p);
 
 void setBrightness(uint8_t duty); // 8-255, saved and sent
+void setTftBrightness(uint8_t level); // TFT backlight while awake, 8-255 (saved)
 
 // Sleep on idle (PRESET only): 0 = never, else minutes without knob or touch input.
 void setSleepMinutes(uint8_t m);  // 0, 5, 15, 30 or 60 (saved)
