@@ -87,13 +87,20 @@ drives it, how fast it can count, why the tube is a memory, and a short history.
 **[Build and investigate](build.md).** How the instrument was designed and put together, with
 photographs of every stage, and links to the open hardware, firmware and measurements.
 
+## Boards by PCBWay
+
+Both custom circuit boards in the display, the dekatron controller/power supply and the Nixie
+controller/mount, were fabricated by [PCBWay](https://www.pcbway.com/), who sponsored them. The
+Nixie boards arrived six days after the order, shipping included, and both boards run in the
+finished display. [More about the boards and the ordering](about.md#pcbway).
+
 !!! danger "High voltage"
     The tubes run at 170-450 V DC, which can cause serious injury or death. Anything you build or
     try from this project is at your own risk: read the [safety notes](safety.md) first.
 
 !!! info "Status"
     The display is assembled and running (2026-11-28): both controller boards (fabrication
-    sponsored by [PCBWay](about.md#acknowledgements)), the six IN-14s, the A101 and the ESP32
+    sponsored by [PCBWay](about.md#pcbway)), the six IN-14s, the A101 and the ESP32
     touchscreen, in the printed enclosure. It runs a clock and thirteen demonstrations, controlled by
     the knob, the touchscreen or a computer over USB. Still to come: a first WWVB time signal
     reception, the remaining checks of the enclosure wiring, and a build guide. The design is

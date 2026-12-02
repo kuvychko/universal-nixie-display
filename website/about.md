@@ -22,13 +22,26 @@ a mathematical idea and watch it move. The hardware has a natural end; the
 
 ## Acknowledgements
 
-The dekatron controller and power-supply boards were made by
-[PCBWay](https://www.pcbway.com/), who sponsored their fabrication. Ordering was easy and
-smooth, and their website gives a lot of information along the way, including a step-by-step
-[walk-through of how a board is made](https://www.pcbway.com/pcb-service.html). The boards
-arrived a week after the order, sealed with a desiccant pack and clearly labelled, with
-clean milled edges (no break-away tab remnants to file). PCBWay sponsored the Nixie
-controller boards as well (ordered 2026-11-11); both boards now run in the assembled display.
+### PCBWay
+
+Both custom circuit boards in the display, the dekatron controller/power supply and the Nixie
+controller/mount, were made by [PCBWay](https://www.pcbway.com/), who sponsored their
+fabrication. Both now run in the assembled display. Thank you, PCBWay, for supporting an
+open-source hardware project!
+
+Ordering was easy and smooth: upload the Gerber files, pick the options and go. Their website
+gives a lot of information along the way, from exactly what you are ordering to where your order
+is in production, and even a step-by-step
+[walk-through of how a board is made](https://www.pcbway.com/pcb-service.html). Beyond bare
+boards they also make SMD stencils and offer assembly, CNC machining and 3D printing.
+
+| Board | Ordered | Received | Order to delivery |
+|---|---|---|---|
+| Dekatron controller/power supply | 2026-10-08 | 2026-10-15 | One week |
+| Nixie controller/mount | 2026-11-11 | 2026-11-17 | Six days, shipping included |
+
+The boards came sealed in bubble wrap with a desiccant pack and clearly labelled, with clean
+milled edges (no break-away tab remnants to file), ready to use straight out of the bag.
 
 ![The dekatron boards as delivered: sealed in bubble wrap with a silica-gel desiccant pack and PCBWay's order labels](assets/dekatron-pcbs-packaged.jpg){ width="360" }
 

@@ -151,7 +151,7 @@ bring-up rework: 470 pF at the converter's current-sense pin.*
 ### Nixie controller/mount at a glance
 
 Six IN-14s, three HV5622 drivers and an RP2040 on one 164 x 53 mm board, fabricated by PCBWay
-(ordered 2026-11-11). Board 1 was assembled from 2026-11-19 and runs in the display: every digit
+(ordered 2026-11-11, received 2026-11-17). Board 1 was assembled from 2026-11-19 and runs in the display: every digit
 and decimal point lights on all six tubes, it held full load with no fault, and it starts dark.
 The enclosure wiring checks (Gate 5) are partly done
 ([assembly log](characterization/nixie/2026-11-19_assembly_log.md)).
@@ -289,14 +289,15 @@ is in production. There is even a full walk-through of how a board is made, step
 also make SMD stencils and offer assembly, CNC machining and 3D printing.
 
 The dekatron boards' Gerbers went up on the evening of 2026-10-08 and the five boards were on the
-bench on 2026-10-15. They came sealed in bubble wrap with a silica-gel desiccant pack, and the
+bench on 2026-10-15, a week later. They came sealed in bubble wrap with a silica-gel desiccant pack, and the
 label lists the order, the uploaded file, size, layer count, thickness and quantity. The edges are
 milled clean: no break-away tab remnants to file, so the boards were ready to use straight out of
 the bag.
 
 The Nixie controller/mount boards followed the same way: ordered on 2026-11-11 from
-[`hardware/nixie/fab/`](hardware/nixie/fab/), and on the bench for assembly by 2026-11-19. Board 1
-carries the six IN-14s on top of the finished display.
+[`hardware/nixie/fab/`](hardware/nixie/fab/) and received on 2026-11-17, six days from order to
+delivery, shipping included. Assembly started two days later, and board 1 carries the six IN-14s
+on top of the finished display.
 
 Thank you, PCBWay, for supporting an open-source hardware project!
 

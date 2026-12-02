@@ -100,12 +100,15 @@ converter's current-sense pin, which stopped noise from ending its switching cyc
 
 ![The five bare dekatron controller/PSU boards: four top side up and one bottom side up](assets/dekatron-pcbs.jpg)
 
-*The dekatron controller/PSU boards as received from PCBWay, 2026-10-15: 100 × 85 mm, two layers,
-not yet assembled.*
+*The dekatron controller/PSU boards as received from [PCBWay](https://www.pcbway.com/), who
+sponsored them, 2026-10-15, a week after the order: 100 × 85 mm, two layers, not yet assembled.*
 
 ## Assembling the display
 
-The Nixie board was assembled by hand like the dekatron board, with the six tubes soldered last
+The Nixie boards, sponsored by [PCBWay](https://www.pcbway.com/) like the dekatron boards, were
+ordered on 2026-11-11 and arrived on 2026-11-17, six days later with shipping included
+([about the boards](about.md#pcbway)). Board 1 was assembled by hand like the dekatron board,
+with the six tubes soldered last
 ([assembly log](https://github.com/kuvychko/universal-nixie-display/blob/main/characterization/nixie/2026-11-19_assembly_log.md)).
 Then everything went into the printed enclosure: the dekatron board, the real-time clock, the
 WWVB receiver and the Nixie HV module on the base plate; the touchscreen and the knob on the front

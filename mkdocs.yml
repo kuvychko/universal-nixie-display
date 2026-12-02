@@ -10,7 +10,7 @@ site_description: A Nixie clock and mathematics in motion. Six IN-14 Nixies, an 
 site_url: https://kuvychko.github.io/universal-nixie-display/
 repo_url: https://github.com/kuvychko/universal-nixie-display
 repo_name: kuvychko/universal-nixie-display
-copyright: Text, diagrams and hardware CERN-OHL-P v2; code MIT. Igor Kuvychko, 2026.
+copyright: Text, diagrams and hardware CERN-OHL-P v2; code MIT. Igor Kuvychko, 2026. Circuit boards sponsored by <a href="https://www.pcbway.com/">PCBWay</a>.
 
 docs_dir: website
 
