@@ -36,8 +36,7 @@ Name scenarios after the output folder to run only those, for example
   (`seedAs`) so that two clips share a random landscape (`anneal` and `anneal-quench`).
 * **Host stand-ins** (`host.cpp`, `shim/`):
   * `ui::` draws into the sprite. `text()`, `clearArea()`, `bar()` and `buttons()` are copies of
-    `ui.cpp`. The status bar shows what the assembled display shows: NIX, DEK and RTC green, and
-    WWVB dim (a receiver, never synced).
+    `ui.cpp`. The status bar shows what the assembled display shows: NIX, DEK and RTC green.
   * `netsync::` reports no network set, as on the display until `SYST:WIFI`. For a layout check
     only, `RENDER_FAKE_NTP=1` makes up a synced network and a drift history, shows `NTP` in the
     bar and adds a `clock-drift` scenario (the drift view); `RENDER_FAKE_REM=1` adds `REM` too, the

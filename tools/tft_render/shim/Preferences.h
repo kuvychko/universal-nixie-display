@@ -9,6 +9,7 @@ public:
     bool begin(const char *, bool = false) { return true; }
     void end() {}
     bool isKey(const char *) { return false; }
+    bool remove(const char *) { return false; }
     bool getBool(const char *, bool d = false) { return d; }
     int16_t getShort(const char *, int16_t d = 0) { return d; }
     uint8_t getUChar(const char *, uint8_t d = 0) { return d; }

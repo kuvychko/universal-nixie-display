@@ -83,7 +83,7 @@ void startAsking()
 }
 
 // The answer has set the ESP32's system clock (SNTP_SYNC_MODE_IMMED). Measure our clock against it
-// and set ours at the next second boundary, as takeResult() does for WWVB.
+// and set ours at the next second boundary.
 void take()
 {
     struct timeval tv;
@@ -103,8 +103,8 @@ void take()
             g_deltaMs = (int32_t)d;
         }
     }
-    // Drift: only against a set by NTP or WWVB (a hand-set time is good to a second), over long
-    // enough for the 20 ms edge polling to matter little, and with the RTC carrying the time.
+    // Drift: only against a set by NTP (or WWVB, up to 0.6; a hand-set time is good to a second),
+    // over long enough for the 20 ms edge polling to matter little, and with the RTC carrying the time.
     const settings::Settings &st = settings::get();
     g_newDriftValid = g_deltaMs != INT32_MIN && tk::rtcPresent() &&
                       (st.timeSetSrc == tk::SRC_NTP || st.timeSetSrc == tk::SRC_WWVB) && st.timeSetUtc &&

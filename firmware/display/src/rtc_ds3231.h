@@ -22,7 +22,8 @@ struct Reading {
 bool read(Reading &r);           // full read: time, OSF and temperature
 bool readSecond(uint8_t &sec);   // the seconds register only (edge detection)
 bool write(uint32_t utc);        // sets the time and clears OSF
-// Quiet next to the ES100 rods: EN32kHz (0x0F bit 3) cleared, so the open-drain 32K pin stops its
+// Quiet (once for the ES100 rods, dropped 2026-12-02; kept, nothing uses them): EN32kHz (0x0F bit 3)
+// cleared, so the open-drain 32K pin stops its
 // 32.768 kHz square wave (2nd harmonic 65.5 kHz); INTCN (0x0E bit 2) set and BBSQW (bit 6)
 // cleared, so SQW does not oscillate. Takes r's register values; OSF is left as it is.
 bool quiet(const Reading &r);

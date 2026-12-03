@@ -8,7 +8,7 @@
 namespace nix {
 
 static const uint8_t I2C_ADDRESS = 0x21; // proposed with the dekatron's 0x20, 2026-11-12
-static const uint8_t PROTOCOL_VERSION = 1;
+static const uint8_t PROTOCOL_VERSION = 2; // 2: WWVB removed (2026-12-02)
 static const uint8_t MODULE_ID = 0x4E; // 'N'
 
 static const int TUBES = 6;
@@ -27,8 +27,7 @@ enum Op : uint8_t {
     OP_FRAME = 0x04,       // digit[6] u8 (0-9, 0xFF dark), points u16
     OP_BRIGHTNESS = 0x05,  // duty u8: 0 or 8-255
     OP_CLEAR_FAULT = 0x06, // -                    re-runs the chain check
-    OP_WWVB_START = 0x07,  // mode u8 (WwvbMode), antenna u8 (0 both, 1, 2)
-    OP_WWVB_CANCEL = 0x08, // -
+    // 0x07, 0x08: WWVB_START / WWVB_CANCEL in protocol 1, retired (bad_op).
     OP_BOOTSEL = 0x09,     // -                    reboot to the USB bootloader (HV off only)
     // USB console only:
     OP_OWNER_LOCAL = 0x80,
@@ -38,13 +37,11 @@ enum Op : uint8_t {
 inline int opLength(uint8_t op)
 {
     switch (op) {
-    case OP_PING: case OP_HV_ON: case OP_HV_OFF: case OP_CLEAR_FAULT: case OP_WWVB_CANCEL:
+    case OP_PING: case OP_HV_ON: case OP_HV_OFF: case OP_CLEAR_FAULT:
     case OP_BOOTSEL: case OP_OWNER_LOCAL: case OP_OWNER_REMOTE:
         return 0;
     case OP_BRIGHTNESS:
         return 1;
-    case OP_WWVB_START:
-        return 2;
     case OP_FRAME:
         return 8;
     default:
@@ -57,7 +54,7 @@ enum Error : uint8_t {
     E_BAD_OP = 1,    // unknown op
     E_BAD_LEN = 2,   // frame or payload length wrong
     E_RANGE = 3,     // a value outside its documented range; never clamped
-    E_STATE = 4,     // not possible now: fault latched, chain not confirmed, HV on, no receiver...
+    E_STATE = 4,     // not possible now: fault latched, chain not confirmed, HV on...
     E_NOT_OWNER = 5, // the USB console owns the controller
 };
 
@@ -72,32 +69,13 @@ enum OffReason : uint8_t { OR_BOOT = 0, OR_COMMAND = 1, OR_FAULT = 2, OR_MASTER_
 
 enum Owner : uint8_t { OWN_I2C = 0, OWN_USB = 1 };
 
-enum WwvbMode : uint8_t { WM_FRAME = 0, WM_TRACKING = 1 };
-
-enum WwvbState : uint8_t {
-    WS_IDLE = 0,
-    WS_RECEIVING = 1,
-    WS_RECEIVED = 2,  // the wwvb_* time fields are valid
-    WS_FAILED = 3,    // tracking attempt over without RX_OK
-    WS_CANCELLED = 4, // WWVB_CANCEL or master loss
-    WS_BUS_ERROR = 5, // the ES100 stopped answering
-};
-
 enum Flag : uint8_t {
     FL_CHAIN_OK = 1 << 0,
     FL_NIX12_EN = 1 << 1,
     FL_MASTER_LOSS = 1 << 2,   // HV went off on master loss; clears on the next HV_ON
     FL_WATCHDOG_RESET = 1 << 3,
-    FL_WWVB_PRESENT = 1 << 4,  // ES100 device ID 0x10 found at boot
-    FL_WWVB_BUSY = 1 << 5,     // reception running (EN high)
+    // 1 << 4, 1 << 5: WWVB present / busy in protocol 1, retired (always 0).
 };
-
-// ES100 Status 0 bits (data sheet v0.97 p. 18), as carried in wwvb_status0.
-static const uint8_t ES_RX_OK = 1 << 0;
-static const uint8_t ES_ANT2 = 1 << 1;
-static const uint8_t ES_LSW_SHIFT = 3; // 2 bits: 0x none, 10 negative, 11 positive leap second
-static const uint8_t ES_DST_SHIFT = 5; // 2 bits: 00 off, 10 begins today, 11 on, 01 ends today
-static const uint8_t ES_TRACKING = 1 << 7;
 
 // Read: the master reads up to sizeof(Status) bytes from offset 0.
 struct __attribute__((packed)) Status {
@@ -123,22 +101,8 @@ struct __attribute__((packed)) Status {
     uint8_t enc_presses;     // wrapping
     uint8_t enc_releases;    // wrapping
     uint8_t enc_button;      // 1 held
-    uint8_t wwvb_state;      // WwvbState
-    uint8_t wwvb_status0;    // ES100 Status 0 as read
-    uint8_t wwvb_attempts;   // unsuccessful attempts in this reception
-    uint8_t wwvb_year;       // 0-99, UTC; year/month/day valid for a one-minute frame only
-    uint8_t wwvb_month;
-    uint8_t wwvb_day;
-    uint8_t wwvb_hour;
-    uint8_t wwvb_minute;
-    uint8_t wwvb_second;     // the second that began at the IRQ- falling edge
-    uint8_t wwvb_dst_month;  // next DST transition, binary
-    uint8_t wwvb_dst_day;
-    uint8_t wwvb_dst_hour;   // register 0x0C raw: DSTSpecial bits 7-4, BCD UTC hour bits 3-0
-    uint32_t wwvb_irq_ms;    // uptime_ms at the IRQ- falling edge
-    uint16_t wwvb_receptions; // successful receptions since boot (wrapping)
-    uint8_t reserved;
+    uint8_t reserved;        // protocol 1 carried the WWVB result from here (56 bytes)
 };
-static_assert(sizeof(Status) == 56, "Status layout changed: update docs/i2c_protocol.md");
+static_assert(sizeof(Status) == 38, "Status layout changed: update docs/i2c_protocol.md");
 
 } // namespace nix

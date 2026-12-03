@@ -26,8 +26,8 @@ demonstrations (Collatz, primes, Kaprekar's routine in bases 2-10, Monte Carlo �
 map, the digits of π and e, a pendulum, a double pendulum, number bases, the simplex method,
 simulated annealing and the travelling salesman), each using the
 Nixies, the dekatron and the screen together. Knob and touch control, a speed setting per mode,
-sleep when idle, dark night hours, and [SCPI commands](docs/host_interface.md) over USB. WWVB
-reception is wired but not yet demonstrated. Each demonstration, with its mathematics and what
+sleep when idle, dark night hours, and [SCPI commands](docs/host_interface.md) over USB. The
+time comes from a daily network (NTP) sync and a battery-backed clock. Each demonstration, with its mathematics and what
 to try: [Mathematics in motion](https://kuvychko.github.io/universal-nixie-display/mathematics/).
 
 <img src="website/assets/display-open-front.jpg" alt="The display open, from the front: the touchscreen and knob in the front panel, the dekatron controller board on the base plate behind them, and the top panel stood on its edge at the back with the Nixie board on its underside, the harness tied in bundles between them" height="300"> <img src="website/assets/nixie-board-tubes-lit.jpg" alt="The Nixie board on the bench before it went into the enclosure, the six IN-14s lit showing 1 2 3 4 5 6" height="300">
@@ -50,7 +50,6 @@ flowchart LR
         dek["<b>Dekatron controller/PSU</b><br/>RP2040-Zero, ≈450 V converter,<br/>guide drivers, index sense, 5 V buck"]
         hv["Nixie HV module<br/>(purchased, ≈170-180 V)"]
         rtc["DS3231 RTC<br/>(ZS-042, backup cell)"]
-        es["ES100 WWVB<br/>receiver"]
     end
     subgraph top["Top panel"]
         nix["<b>Nixie controller/mount</b><br/>RP2040-Zero, 3 × HV5622,<br/>12 V switch, HV monitor"]
@@ -68,13 +67,11 @@ flowchart LR
     cyd -.-|main I2C| dek
     dek -.-|main I2C| nix
     nix -.-|main I2C| rtc
-    nix -.-|private I2C| es
     enc --> nix
 ```
 
 *Solid lines: power and drive. Dotted: I2C. The main bus runs from the ESP32 through the dekatron
-board's harness to the Nixie board and the RTC; the ES100 has a bus of its own, run by the Nixie
-RP2040. HV never shares a connector with I2C.*
+board's harness to the Nixie board and the RTC. HV never shares a connector with I2C.*
 
 The ESP32 owns *what* is displayed; the RP2040 controllers own time-sensitive sequences and
 hardware state, and never decide content. By design the HV is off and the tubes dark while any
@@ -84,10 +81,10 @@ MCU is in reset or being flashed. See [docs/architecture.md](docs/architecture.m
 |---|---|---|
 | ESP32-2432S028R ("CYD"), 2.8" ILI9341 touchscreen | Runs the display: modes, menus, touch, time keeping, USB host commands; I2C master | Purchased |
 | Dekatron controller/PSU | Generates the A101's ≈450 V and bias supplies, drives its guides, senses the index cathode; 5 V for the whole display | Custom PCB ([hardware/dekatron/](hardware/dekatron/)), fabricated by PCBWay |
-| Nixie controller/mount | Holds the six tubes; three HV5622 shift registers drive every digit and decimal point; switches the HV module's 12 V and monitors its output; reads the encoder; runs the ES100 | Custom PCB ([hardware/nixie/](hardware/nixie/)), fabricated by PCBWay |
+| Nixie controller/mount | Holds the six tubes; three HV5622 shift registers drive every digit and decimal point; switches the HV module's 12 V and monitors its output; reads the encoder | Custom PCB ([hardware/nixie/](hardware/nixie/)), fabricated by PCBWay |
 | Nixie HV module | ≈170-180 V for the IN-14 anodes | Purchased ([bench log](characterization/nixie/2026-11-01_hv_module.md)) |
 | 6 × IN-14, 1 × A101 | The tubes; the A101 in a printed socket housing and shroud | Purchased; the A101's PL30-2p socket was already on hand (it is rare) |
-| DS3231 RTC (ZS-042) and ES100 WWVB receiver | Time across power-off; time signal reception at night, with both HV supplies off | Purchased modules |
+| DS3231 RTC (ZS-042) | Time across power-off | Purchased module |
 | PEC11R rotary encoder | Turn and push, read by the Nixie board | Purchased |
 | Enclosure | Base plate, board mount, front, back and top panels | Printed matte PLA ([enclosure/](enclosure/README.md)) |
 
@@ -104,10 +101,12 @@ it was after its one-hour soak at 2000 steps/s without a count error
 ([2026-11-15](characterization/dekatron/2026-11-15_speed_sweep.md)).
 
 Since display firmware v0.6 the clock also syncs daily over the house Wi-Fi (NTP, first sync
-2026-11-30), which measures the RTC's drift.
+2026-11-30), which measures the RTC's drift. The WWVB receiver (ES100) was dropped on
+2026-12-02: it never received inside the enclosure, though it did 20 cm outside it, so NTP
+and the RTC are the time sources ([tests and decision](docs/hardware.md#time-sources)).
 
-Still open: a first WWVB reception (the nightly window is set, no sync yet); the rest of Gate 5
-in the enclosure (harness continuity, the HV and ES100 checks with the final routing); both
+Still open: the rest of Gate 5 in the enclosure (harness continuity, the HV checks with the final
+routing); both
 controllers counting two boots for one power-up, cause not established; and the Nixie HV
 module's trimmer, to be glued. The planning baseline is
 [docs/project_plan.md](docs/project_plan.md); design decisions and open items are in
@@ -120,7 +119,7 @@ module's trimmer, to be glued. The planning baseline is
 | 1C | Dekatron controller/PSU PCB, BOM, fab files | Done: boards and parts received 2026-10-15/16 |
 | 1D | Sectional bring-up and standalone firmware | **In progress:** board 1 brought up (steps 1-3), step-rate limits measured (3a); motion, index check and a one-hour soak with HV (step 4); driven over I2C by the display since 2026-11-28; the remaining step 5 tests open |
 | 2 | Nixie PSU qualification and six-tube controller/mount | **Built:** board 1 assembled, tubes fitted and Gate 4 passed (2026-11-28); in the enclosure, Gate 5 partly done |
-| 3 | ESP32 UI, encoder, I2C master, USB host commands | **In progress:** display firmware v0.6 in the assembled display (clock, thirteen demonstrations, knob and touch, sleep, SCPI, network time); WWVB sync not yet demonstrated |
+| 3 | ESP32 UI, encoder, I2C master, USB host commands | **In progress:** display firmware v0.7 in the assembled display (clock, thirteen demonstrations, knob and touch, sleep, SCPI, network time); WWVB dropped 2026-12-02 |
 | 4 | Enclosure | **Assembled** (2026-11-28): base plate, board mount, front, back and top panels printed and fitted, the parts still in design; the tilt base dropped (user, 2026-11-28) |
 | 5 | Rev A release | Not started |
 

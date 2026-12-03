@@ -25,13 +25,6 @@ constexpr int LIGHT_TRIES = 5;                // then stop until the mode change
 constexpr uint32_t FRAME_MIN_MS = 40;         // at most 25 frames/s on the bus
 constexpr uint32_t FRAME_RETRY_MS = 1000;     // after a refused frame
 constexpr uint32_t STATUS_FRESH_MS = 500;     // a status older than this is "no contact"
-constexpr uint32_t WINDOW_DARK_WAIT_MS = 1000;    // both converters off before EN goes high
-constexpr uint32_t WINDOW_DARK_LIMIT_MS = 10000;  // give up if they do not report off
-constexpr uint32_t WINDOW_RX_LIMIT_MS = 10 * 60 * 1000UL; // SYNC, menu, boot: ~4 attempts of 134 s (p. 6)
-constexpr uint32_t WINDOW_NIX_POLL_MS = 2000; // slow polling while receiving
-constexpr uint32_t WINDOW_DEK_POLL_MS = 5000;
-constexpr uint32_t BOOT_SYNC_DELAY_MS = 30000; // time unknown at boot: one window after this
-constexpr uint32_t NIGHTLY_RETRY_MS = 60000;   // a nightly window that failed to run: start again after
 constexpr uint32_t STREAM_MIN_MS = 50;        // streamed dekatron effects: at most 20 updates/s
 constexpr uint32_t ONESHOT_RETRY_MS = 1000;   // a one-shot effect (swing) re-sent at most this often
 constexpr uint8_t SLEEP_BACKLIGHT = 30;       // proposal: dim, still readable at night
@@ -51,10 +44,9 @@ const char *const MODE_ITEMS[P_COUNT + 1] = {"Clock",        "Collatz",      "Pr
                                              "Annealing",    "Travelling salesman", "Back"};
 const char *const BAR_LABELS[5] = {"-", "<", "Menu", ">", "+"};
 
-enum MenuItem { MI_MODE = 0, MI_SPEED, MI_BRIGHT, MI_TFT, MI_SLEEP, MI_NIGHT, MI_WWVB, MI_NTP, MI_CLEAR, MI_CLOSE, MI_COUNT };
-const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Speed", "Nixie bright", "Screen bright", "Sleep after", "Night dark", "Sync WWVB now",
-                                          "Sync network now", "Clear faults",
-                                          "Close"};
+enum MenuItem { MI_MODE = 0, MI_SPEED, MI_BRIGHT, MI_TFT, MI_SLEEP, MI_NIGHT, MI_NTP, MI_CLEAR, MI_CLOSE, MI_COUNT };
+const char *const MENU_ITEMS[MI_COUNT] = {"Mode", "Speed", "Nixie bright", "Screen bright", "Sleep after", "Night dark",
+                                          "Sync network now", "Clear faults", "Close"};
 const uint8_t SLEEP_CHOICES[] = {0, 5, 15, 30, 60};
 constexpr int NSLEEP = sizeof(SLEEP_CHOICES);
 
@@ -109,15 +101,7 @@ uint32_t g_brightTryMs = 0;
 uint32_t g_lightTryMs = 0;
 int g_lightTries = 0;
 
-WwvbInfo g_w = {W_IDLE, 0, 0, INT32_MIN, nix::WS_IDLE, 0};
-uint32_t g_wPhaseMs = 0;
-int32_t g_wwvbDay = -1;     // the night (local day of the window's start) that is done: received,
-                            // cancelled, or run to the end time
-bool g_wNightly = false;    // this window runs to the nightly end time, not the 10 min limit
-int32_t g_wNight = -1;      // the night the running nightly window belongs to
-uint32_t g_nightlyNextMs = 0; // no nightly start before this (retry after a failed window)
 int32_t g_exerciseDay = -1;
-bool g_bootSyncDone = false;
 int32_t g_ntpDay = INT32_MIN; // the sync day g_ntpTries counts
 int g_ntpTries = 0;
 uint32_t g_ntpNextMs = 0;     // no scheduled network sync before this (retry after a failure)
@@ -128,17 +112,11 @@ uint32_t g_remoteDrawMs = 0;
 bool nixStatus(nix::Status &s) { return nixc::lastStatus(&s) && nixc::client().fresh(STATUS_FRESH_MS); }
 bool dekStatus(dek::Status &s) { return dekc::lastStatus(&s) && dekc::client().fresh(STATUS_FRESH_MS); }
 
-bool windowActive() { return g_w.phase != W_IDLE; }
-
-// TFT backlight for the current state. Off, not dimmed, while the ES100 receives: the 12 kHz PWM
-// has its 5th harmonic at 60 kHz, strongest at the night level (30/255). Duty 0 holds IO21 low and
-// the AO3402 off (CYD schematic): no switching.
+// TFT backlight for the current state: the Screen bright setting, at most SLEEP_BACKLIGHT asleep.
 void applyBacklight()
 {
     const uint8_t awake = settings::get().tftBright;
-    ui::backlight(g_w.phase == W_RECEIVING ? 0
-                  : g_asleep                ? (awake < SLEEP_BACKLIGHT ? awake : SLEEP_BACKLIGHT)
-                                            : awake);
+    ui::backlight(g_asleep ? (awake < SLEEP_BACKLIGHT ? awake : SLEEP_BACKLIGHT) : awake);
 }
 
 void report(const char *who, int r)
@@ -371,12 +349,6 @@ void menuActivate(int item)
         closeMenu();
         clearFaults();
         break;
-    case MI_WWVB:
-        closeMenu();
-        if (!wwvbSync()) {
-            scpi::pushError(-200, "Execution error;WWVB: no receiver or window running");
-        }
-        break;
     case MI_NTP:
         closeMenu();
         if (!ntpSync()) {
@@ -393,10 +365,6 @@ void menuActivate(int item)
 
 void onPush()
 {
-    if (windowActive()) {
-        wwvbCancel();
-        return;
-    }
     if (!g_menuOpen) {
         openMenu();
         drawMenu();
@@ -408,7 +376,7 @@ void onPush()
 // A long push: the speed screen, where the mode has a speed; otherwise a push.
 void onLongPush()
 {
-    if (!g_menuOpen && !g_remote && !windowActive() && hasSpeed()) {
+    if (!g_menuOpen && !g_remote && hasSpeed()) {
         openSpeed();
         drawMenu();
     } else {
@@ -442,7 +410,7 @@ void onTurn(int d)
             g_menuSel = ((g_menuSel + d) % n + n) % n;
         }
         drawMenu();
-    } else if (!g_remote && !windowActive()) {
+    } else if (!g_remote) {
         g_mode->onEncoder(d);
     }
 }
@@ -542,9 +510,7 @@ void readTouch()
     if (down && !g_touchWasDown && !inputWakes()) {
         int b = ui::tabAt(x, y, 5);
         int row = g_menuOpen ? ui::menuRowAt(x, y, menuCount()) : -1;
-        if (windowActive()) {
-            wwvbCancel();
-        } else if (b == 2) {
+        if (b == 2) {
             g_menuTouchDown = true; // decided on release, or when held long
             g_menuTouchMs = millis();
         } else if (b >= 0) {
@@ -586,8 +552,7 @@ void manageNixie()
         return;
     }
     uint32_t now = millis();
-    if (!s.hv && s.fault == nix::F_NONE && (s.flags & nix::FL_CHAIN_OK) && !(s.flags & nix::FL_WWVB_BUSY) &&
-        now - g_hvTryMs >= HV_ON_RETRY_MS) {
+    if (!s.hv && s.fault == nix::F_NONE && (s.flags & nix::FL_CHAIN_OK) && now - g_hvTryMs >= HV_ON_RETRY_MS) {
         g_hvTryMs = now;
         int r = nixc::command(nix::OP_HV_ON);
         if (r == nix::E_OK) {
@@ -646,46 +611,17 @@ void manageDekatron()
 
 int32_t localDay(uint32_t utc) { return (int32_t)(tk::local(utc) / 86400); }
 
-bool inNightlyWindow(int minute)
-{
-    const settings::Settings &st = settings::get();
-    int a = st.wwvbMin, b = st.wwvbEndMin;
-    return a <= b ? minute >= a && minute < b : minute >= a || minute < b;
-}
 int localMinute(uint32_t utc) { return tk::local(utc) % 86400 / 60; }
 
 void schedule()
 {
     uint32_t utc = tk::utc();
     const settings::Settings &st = settings::get();
-    nix::Status s;
-    bool receiver = nixStatus(s) && (s.flags & nix::FL_WWVB_PRESENT);
-    // The time unknown at boot: a network sync goes first (scheduleNtp), and the WWVB window
-    // follows only if that has not set it.
-    if (receiver && !g_bootSyncDone && !tk::valid() && millis() > BOOT_SYNC_DELAY_MS && !netsync::busy()) {
-        g_bootSyncDone = true;
-        wwvbSync();
-        return;
-    }
     if (!utc) {
         return;
     }
     int32_t day = localDay(utc);
     int minute = localMinute(utc);
-    // Opened at the start time or on the first pass inside the window (a display switched on at
-    // 02:00 still syncs). A window over midnight belongs to the night it starts. A window that
-    // could not start or ended early (failed, bus error) is started again after NIGHTLY_RETRY_MS
-    // until the end time; endWindow marks the night done.
-    int32_t night = (int32_t)((tk::local(utc) - st.wwvbMin * 60) / 86400);
-    if (receiver && st.wwvbNightly && inNightlyWindow(minute) && g_wwvbDay != night && !windowActive() &&
-        (int32_t)(millis() - g_nightlyNextMs) >= 0) {
-        g_nightlyNextMs = millis() + NIGHTLY_RETRY_MS;
-        if (wwvbSync()) {
-            g_wNightly = true;
-            g_wNight = night;
-        }
-        return;
-    }
     dek::Status d;
     if (minute == st.exerciseMin && g_exerciseDay != day && dekStatus(d) && (d.flags & dek::FL_EXERCISE_DUE)) {
         g_exerciseDay = day;
@@ -702,7 +638,7 @@ void schedule()
 void scheduleNtp()
 {
     const settings::Settings &st = settings::get();
-    if (!netsync::configured() || netsync::busy() || windowActive() || millis() < NTP_BOOT_DELAY_MS ||
+    if (!netsync::configured() || netsync::busy() || millis() < NTP_BOOT_DELAY_MS ||
         (int32_t)(millis() - g_ntpNextMs) < 0) {
         return;
     }
@@ -834,141 +770,6 @@ void manageSleep()
     }
 }
 
-// ---------------------------------------------------------------- WWVB window
-
-void endWindow(uint8_t result)
-{
-    // A nightly window is done for the night when it received, was cancelled, or ran to the end
-    // time (0xFF); after a failure or a bus error schedule() starts it again.
-    if (g_wNightly && (result == nix::WS_RECEIVED || result == nix::WS_CANCELLED || result == 0xFF)) {
-        g_wwvbDay = g_wNight;
-    }
-    g_w.phase = W_IDLE;
-    g_wNightly = false;
-    applyBacklight();
-    g_w.lastResult = result;
-    nixc::client().setPeriod(100);
-    dekc::client().setPeriod(100);
-    tk::setPaused(false);
-    g_hvTryMs = millis() - HV_ON_RETRY_MS; // PRESET: bring the tubes back at once (unless asleep)
-    g_lightTries = 0;
-    g_lightTryMs = millis() - LIGHT_RETRY_MS;
-    g_sentValid = false;
-    g_streamOp = 0;
-    g_needDraw = true;
-}
-
-void drawWindow()
-{
-    static uint32_t lastMs = 0;
-    if (millis() - lastMs < 500 && !g_needDraw) {
-        return;
-    }
-    lastMs = millis();
-    auto &g = ui::gfx();
-    if (g_needDraw) {
-        g_needDraw = false;
-        ui::clearArea();
-        ui::text("WWVB reception", ui::W / 2, ui::AREA_Y + 40, ui::C_TEXT, ui::C_BG, &fonts::Font4, middle_center);
-        ui::text("tubes dark, converters off", ui::W / 2, ui::AREA_Y + 70, ui::C_DIM, ui::C_BG, &fonts::Font2,
-                 middle_center);
-        ui::text("press or touch to cancel", ui::W / 2, ui::AREA_Y + 170, ui::C_DIM, ui::C_BG, &fonts::Font2,
-                 middle_center);
-    }
-    static const char *ph[] = {"idle", "darkening", "receiving", "setting the clock"};
-    char b[64];
-    uint16_t e = settings::get().wwvbEndMin;
-    char until[16] = "";
-    if (g_wNightly) {
-        snprintf(until, sizeof(until), " until %02u:%02u", e / 60, e % 60);
-    }
-    snprintf(b, sizeof(b), "  %s, %lu s, %u failed%s  ", ph[g_w.phase],
-             (unsigned long)((millis() - g_wPhaseMs) / 1000), g_w.attempts, until);
-    g.fillRect(0, ui::AREA_Y + 105, ui::W, 30, ui::C_BG);
-    ui::text(b, ui::W / 2, ui::AREA_Y + 120, ui::C_WARN, ui::C_BG, &fonts::Font2, middle_center);
-}
-
-void takeResult()
-{
-    nix::Status s;
-    uint32_t readMs = millis(); // the controller snapshots status as the read begins
-    if (!nixc::readStatus(&s)) {
-        return; // try again on the next pass
-    }
-    int y = 2000 + s.wwvb_year;
-    if (!(s.wwvb_status0 & nix::ES_RX_OK) ||
-        !civil::valid(y, s.wwvb_month, s.wwvb_day, s.wwvb_hour, s.wwvb_minute, s.wwvb_second)) {
-        endWindow(nix::WS_FAILED);
-        return;
-    }
-    uint32_t sinceEdge = s.uptime_ms - s.wwvb_irq_ms;
-    uint32_t t = civil::toUnix(y, s.wwvb_month, s.wwvb_day, s.wwvb_hour, s.wwvb_minute, s.wwvb_second);
-    uint32_t next = t + sinceEdge / 1000 + 1;
-    uint32_t atMs = readMs + (1000 - sinceEdge % 1000);
-    int64_t mine;
-    g_w.lastDeltaMs = tk::unixMsAt(atMs, mine) ? (int32_t)(mine - (int64_t)next * 1000) : INT32_MIN;
-    tk::setUtcAt(next, atMs, tk::SRC_WWVB);
-    g_w.phase = W_SETTING;
-    g_wPhaseMs = millis();
-}
-
-void runWindow()
-{
-    uint32_t now = millis();
-    nix::Status s;
-    switch (g_w.phase) {
-    case W_DARKENING: {
-        dek::Status d;
-        bool nixOff = nixStatus(s) && !s.hv;
-        bool dekOff = !dekStatus(d) || d.power == dek::PWR_DARK; // an absent dekatron is dark
-        if (now - g_wPhaseMs >= WINDOW_DARK_WAIT_MS && nixOff && dekOff) {
-            int r = nixc::wwvbStart(nix::WM_FRAME, 0);
-            if (r != nix::E_OK) {
-                report("nixie", r);
-                endWindow(nix::WS_FAILED);
-                return;
-            }
-            nixc::readStatus(&s); // never judge this window by the last one's result
-            g_w.phase = W_RECEIVING;
-            applyBacklight();
-            g_wPhaseMs = now;
-            g_needDraw = true;
-            nixc::client().setPeriod(WINDOW_NIX_POLL_MS);
-            dekc::client().setPeriod(WINDOW_DEK_POLL_MS);
-            tk::setPaused(true);
-        } else if (now - g_wPhaseMs >= WINDOW_DARK_LIMIT_MS) {
-            endWindow(nix::WS_FAILED);
-        }
-        break;
-    }
-    case W_RECEIVING:
-        if (!nixc::lastStatus(&s)) {
-            break;
-        }
-        g_w.attempts = s.wwvb_attempts;
-        if (s.wwvb_state == nix::WS_RECEIVED) {
-            takeResult();
-        } else if (s.wwvb_state != nix::WS_RECEIVING) {
-            endWindow(s.wwvb_state);
-        } else if (g_wNightly ? !(tk::utc() && inNightlyWindow(localMinute(tk::utc())))
-                              : now - g_wPhaseMs >= WINDOW_RX_LIMIT_MS) {
-            nixc::command(nix::OP_WWVB_CANCEL);
-            endWindow(0xFF);
-        }
-        break;
-    case W_SETTING:
-        if (!tk::pendingSet()) {
-            settings::get().lastSyncUtc = tk::utc();
-            g_w.lastSyncUtc = settings::get().lastSyncUtc;
-            settings::save();
-            endWindow(nix::WS_RECEIVED);
-        }
-        break;
-    default:
-        break;
-    }
-}
-
 // ---------------------------------------------------------------- screen
 
 void drawBar()
@@ -980,33 +781,28 @@ void drawBar()
     nix::Status s;
     dek::Status d;
     bool haveN = nixStatus(s), haveD = dekStatus(d);
-    ui::Indicator ind[6];
+    ui::Indicator ind[5];
     ind[0] = {"NIX", !haveN ? ui::C_BAD : s.fault ? ui::C_BAD : s.hv ? ui::C_OK : ui::C_WARN};
     ind[1] = {"DEK", !haveD ? ui::C_BAD : d.fault ? ui::C_BAD : d.power == dek::PWR_LIT ? ui::C_OK : ui::C_WARN};
     ind[2] = {"RTC", !tk::rtcPresent() ? ui::C_BAD : tk::rtcOsf() ? ui::C_WARN : ui::C_OK};
-    uint32_t age = tk::utc() - g_w.lastSyncUtc;
-    uint16_t wc = !(haveN && (s.flags & nix::FL_WWVB_PRESENT)) ? 0
-                  : !g_w.lastSyncUtc || !tk::utc()            ? ui::C_DIM
-                  : age < 26 * 3600                            ? ui::C_OK
-                                                               : ui::C_WARN;
-    ind[3] = {"WWVB", wc};
-    // NTP: hidden with no network set, blue while a sync runs, then as WWVB.
+    // NTP: hidden with no network set, blue while a sync runs, dim before the first sync, green
+    // within 26 h of the last, amber after.
     netsync::Info n = netsync::info();
     uint32_t nAge = tk::utc() - n.lastSyncUtc;
-    ind[4] = {"NTP", !netsync::configured()           ? (uint16_t)0
+    ind[3] = {"NTP", !netsync::configured()           ? (uint16_t)0
                      : netsync::busy()                 ? ui::C_ACCENT
                      : !n.lastSyncUtc || !tk::utc()    ? ui::C_DIM
                      : nAge < 26 * 3600                ? ui::C_OK
                                                        : ui::C_WARN};
-    ind[5] = {"REM", g_remote ? ui::C_ACCENT : (uint16_t)0};
+    ind[4] = {"REM", g_remote ? ui::C_ACCENT : (uint16_t)0};
     char clock[24] = "--:--:--";
     uint32_t u = tk::utc();
     if (u) {
         civil::Time c = civil::fromUnix(tk::local(u));
         snprintf(clock, sizeof(clock), "%02u:%02u:%02u", c.hour, c.minute, c.second);
     }
-    const char *title = windowActive() ? "WWVB" : g_remote ? "Remote" : g_asleep ? "Asleep" : g_mode->title();
-    ui::bar(title, clock, ind, 6);
+    const char *title = g_remote ? "Remote" : g_asleep ? "Asleep" : g_mode->title();
+    ui::bar(title, clock, ind, 5);
 }
 
 void drawRemote()
@@ -1117,7 +913,6 @@ void begin()
     const settings::Settings &st = settings::get();
     g_remote = st.remote;
     g_preset = st.preset < P_COUNT ? (Preset)st.preset : P_CLOCK;
-    g_w.lastSyncUtc = st.lastSyncUtc;
     g_want = nixc::blankFrame();
     g_hvTryMs = millis() - HV_ON_RETRY_MS; // first tries at once, not one retry period after boot
     g_brightTryMs = g_hvTryMs;
@@ -1133,19 +928,11 @@ void loop()
     dekc::poll();
     tk::poll();
     netsync::poll();
-    if (!windowActive()) {
-        scheduleNtp();
-    }
+    scheduleNtp();
     ui::runPendingTouchCal();
     readEncoder();
     readTouch();
-    if (windowActive()) {
-        runWindow();
-        // Not once runWindow has ended it: endWindow's g_needDraw is the mode's full repaint.
-        if (windowActive() && !g_menuOpen) {
-            drawWindow();
-        }
-    } else if (g_remote) {
+    if (g_remote) {
         if (!g_menuOpen) {
             drawRemote();
         }
@@ -1160,9 +947,7 @@ void loop()
         if (!dekReady()) {
             g_streamOp = 0; // a relit tube gets its effect sent again
         }
-        if (windowActive()) {
-            // schedule() just opened a window: it runs from the next pass
-        } else if (g_asleep) {
+        if (g_asleep) {
             drawSleep();
         } else {
             if (g_needDraw && !g_menuOpen) {
@@ -1289,7 +1074,7 @@ void setNight(bool on, uint16_t startMin, uint16_t endMin)
 
 void sleepNow()
 {
-    if (!g_remote && !g_asleep && !windowActive()) {
+    if (!g_remote && !g_asleep) {
         enterSleep();
     }
 }
@@ -1338,7 +1123,7 @@ bool setSpeed(int i)
 bool dekReady()
 {
     dek::Status d;
-    return !g_remote && !windowActive() && dekStatus(d) && d.owner == dek::OWN_I2C && d.power == dek::PWR_LIT &&
+    return !g_remote && dekStatus(d) && d.owner == dek::OWN_I2C && d.power == dek::PWR_LIT &&
            (d.flags & dek::FL_POSITION_VALID) && d.mode != dek::M_EXERCISE && d.mode != dek::M_HOME &&
            !(d.flags & dek::FL_RECOVERING);
 }
@@ -1445,45 +1230,7 @@ void dekStop()
     g_streamOp = 0;
 }
 
-bool wwvbSync()
-{
-    nix::Status s;
-    if (windowActive() || !nixStatus(s) || !(s.flags & nix::FL_WWVB_PRESENT) || s.owner != nix::OWN_I2C) {
-        return false;
-    }
-    netsync::abort(); // no 2.4 GHz transmitter next to the receiver
-    g_w.phase = W_DARKENING;
-    g_wNightly = false; // the nightly schedule sets it after this returns
-    g_w.startedUtc = tk::utc();
-    g_w.attempts = 0;
-    g_wPhaseMs = millis();
-    g_needDraw = true;
-    if (g_menuOpen) {
-        closeMenu();
-    }
-    g_exerciseRunning = false;
-    report("nixie", nixc::command(nix::OP_HV_OFF));
-    dek::Status d;
-    if (dekStatus(d) && d.power != dek::PWR_DARK) {
-        report("dekatron", dekc::command(dek::OP_DARK));
-    }
-    return true;
-}
-
-void wwvbCancel()
-{
-    if (!windowActive()) {
-        return;
-    }
-    if (g_w.phase == W_RECEIVING) {
-        nixc::command(nix::OP_WWVB_CANCEL);
-    }
-    endWindow(nix::WS_CANCELLED);
-}
-
-WwvbInfo wwvbInfo() { return g_w; }
-
-bool ntpSync() { return !windowActive() && netsync::start(); }
+bool ntpSync() { return netsync::start(); }
 
 void clearFaults()
 {

@@ -1,5 +1,5 @@
 // Pins, scaling and timing parameters for the Nixie controller. Sources: docs/hardware.md (Nixie
-// board electrical design, RP2040-Zero pin assignment, Dimming, Time sources, Encoder), the board 1
+// board electrical design, RP2040-Zero pin assignment, Dimming, Encoder), the board 1
 // bring-up (characterization/nixie/2026-11-19_assembly_log.md) and the data sheets cited below.
 // SPDX-License-Identifier: MIT
 #pragma once
@@ -11,10 +11,9 @@ static const uint8_t NIX12_EN = 0;   // Q102 base -> Q101 gate; R104 holds it of
 static const uint8_t SPARE = 1;      // NIX_SPARE from the dekatron board, pull-down; read only
 static const uint8_t SDA = 2;        // I2C1 target, main bus
 static const uint8_t SCL = 3;
-static const uint8_t WWVB_SDA = 4;   // I2C0 master, ES100 only (the carrier's 10k pull-ups)
-static const uint8_t WWVB_SCL = 5;
-static const uint8_t WWVB_EN = 6;    // R308 10k pull-down: ES100 in shutdown in reset
-static const uint8_t WWVB_IRQ = 7;   // R307 10k pull-up, active low
+// GP4 / GP5 (WWVB_SDA / SCL) and GP7 (WWVB_IRQ): the ES100 landing, unused since WWVB was dropped
+// (hardware.md, Time sources, 2026-12-02).
+static const uint8_t WWVB_EN = 6;    // R308 10k pull-down; driven low: an ES100 stays in shutdown
 static const uint8_t BL = 8;         // DRV_BL via U302; R301 / R310 pull-downs: dark in reset
 static const uint8_t LE = 9;         // DRV_LE: high loads the latches
 static const uint8_t CLK = 10;       // DRV_CLK: the HV5622 shifts on the falling edge
@@ -69,15 +68,8 @@ static const uint8_t ENC_TRANSITIONS_PER_DETENT = 4;
 static const int8_t ENC_DIRECTION = 1; // clockwise counts up (measured, board 1)
 static const uint32_t ENC_SW_DEBOUNCE_MS = 10;
 
-// ES100 (data sheet v0.97): address 0x32 (p. 23), device ID register 0x0D = 0x10; wake-up 1.0 ms
-// typ. after EN rises (p. 6, no maximum given), so 100 ms is allowed, as in the bring-up probe.
-static const uint8_t ES100_ADDR = 0x32;
-static const uint8_t ES100_ID = 0x10;
-static const uint32_t ES100_WAKE_MS = 100;
-static const uint32_t ES100_I2C_HZ = 100000; // R305 / R306 not fitted, carrier 10k only
-
 // Master loss (as the dekatron, user 2026-11-12): no I2C traffic for this long with HV on -> off.
 static const uint32_t MASTER_LOSS_MS = 5000;
 static const uint32_t WDT_MS = 500;
 
-static const uint16_t FIRMWARE_VERSION = 0x0001; // 0.1
+static const uint16_t FIRMWARE_VERSION = 0x0002; // 0.2: WWVB removed (protocol 2)

@@ -1,10 +1,9 @@
-// Network time: NTP over the house Wi-Fi, a second time source beside WWVB (README, "Network
+// Network time: NTP over the house Wi-Fi, the display's time source (README, "Network
 // time"). The radio is on only while a sync runs: connect, ask the NTP server, set the clock at the
-// next second boundary (as a WWVB reception does), radio off. It never runs during a WWVB window;
-// opening one aborts a sync. The tubes stay lit: nothing here touches the controllers.
+// next second boundary, radio off. The tubes stay lit: nothing here touches the controllers.
 //
 // Each sync first measures the clock against NTP. Over 12 h or more since the clock was last set by
-// NTP or WWVB, that is the RTC's drift, kept as a history of the last DRIFT_N measurements (NVS).
+// NTP, that is the RTC's drift, kept as a history of the last DRIFT_N measurements (NVS).
 // SPDX-License-Identifier: MIT
 #pragma once
 
@@ -21,7 +20,7 @@ enum Result : uint8_t {
     NR_NO_REPLY,       // connected, no NTP answer within the limit
     NR_LOW_HEAP,       // not started: too little RAM for the Wi-Fi stack (a mode holds it)
     NR_RADIO,          // the Wi-Fi stack would not start
-    NR_ABORTED,        // WWVB window, mode change, NTP:ABORt
+    NR_ABORTED,        // mode change, NTP:ABORt
 };
 const char *phaseName(Phase p);
 const char *resultName(Result r);
@@ -35,7 +34,7 @@ struct Info {
 };
 
 // One drift measurement: the clock minus NTP (deltaMs) at utc, intervalS after the clock was last
-// set by NTP or WWVB, with the RTC's temperature then. Positive: the RTC runs fast.
+// set by NTP, with the RTC's temperature then. Positive: the RTC runs fast.
 struct Drift {
     uint32_t utc;
     int32_t deltaMs;

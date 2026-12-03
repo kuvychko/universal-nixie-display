@@ -34,7 +34,6 @@ bool lastStatus(nix::Status *s);
 int command(uint8_t op, const uint8_t *payload = nullptr, uint8_t len = 0);
 int frame(const Frame &f);
 int brightness(uint8_t duty);
-int wwvbStart(uint8_t mode, uint8_t antenna);
 Stats stats();
 
 } // namespace nixc

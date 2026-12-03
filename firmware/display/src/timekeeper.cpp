@@ -22,7 +22,6 @@ bool g_present = false;
 bool g_osf = true;
 float g_temp = NAN;
 uint8_t g_ctl = 0, g_stat = 0;
-bool g_paused = false;
 int g_fails = 0;
 uint8_t g_lastSec = 0xFF;
 uint32_t g_nextPollMs = 0;
@@ -73,7 +72,7 @@ void poll()
         g_pending = false;
         setUtc(g_pendingUtc, g_pendingSrc);
     }
-    if (g_paused || (int32_t)(millis() - g_nextPollMs) < 0) {
+    if ((int32_t)(millis() - g_nextPollMs) < 0) {
         return;
     }
     if (!g_present) {
@@ -94,8 +93,6 @@ void poll()
         fullRead(); // the edge: take the whole time, OSF and temperature
     }
 }
-
-void setPaused(bool on) { g_paused = on; }
 
 bool valid() { return g_valid; }
 uint32_t utc() { return g_valid ? g_base + (millis() - g_baseMs) / 1000 : 0; }

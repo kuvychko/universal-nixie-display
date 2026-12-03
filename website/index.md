@@ -102,6 +102,5 @@ finished display. [More about the boards and the ordering](about.md#pcbway).
     The display is assembled and running (2026-11-28): both controller boards (fabrication
     sponsored by [PCBWay](about.md#pcbway)), the six IN-14s, the A101 and the ESP32
     touchscreen, in the printed enclosure. It runs a clock and thirteen demonstrations, controlled by
-    the knob, the touchscreen or a computer over USB. Still to come: a first WWVB time signal
-    reception, the remaining checks of the enclosure wiring, and a build guide. The design is
+    the knob, the touchscreen or a computer over USB. Still to come: the remaining checks of the enclosure wiring, and a build guide. The design is
     open: [source on GitHub](https://github.com/kuvychko/universal-nixie-display).

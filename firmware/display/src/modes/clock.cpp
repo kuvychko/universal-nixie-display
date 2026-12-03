@@ -96,7 +96,7 @@ private:
                      ui::AREA_Y + 95, ui::C_DIM, ui::C_BG, &fonts::Font2, middle_center);
             ui::text("set it: SYST:DATE y,m,d ; SYST:TIME h,m,s (UTC)", ui::W / 2, ui::AREA_Y + 125, ui::C_DIM,
                      ui::C_BG, &fonts::Font2, middle_center);
-            ui::text(netsync::configured() ? "or wait for a network or WWVB sync" : "or wait for a WWVB reception",
+            ui::text(netsync::configured() ? "or wait for the network sync" : "or set a network: SYST:WIFI",
                      ui::W / 2, ui::AREA_Y + 145, ui::C_DIM, ui::C_BG, &fonts::Font2, middle_center);
         }
     }
@@ -127,13 +127,12 @@ private:
 
         if (full || c.second == 0) {
             const settings::Settings &st = settings::get();
-            char tw[24], tn[24];
-            syncTime(tw, sizeof(tw), app::wwvbInfo().lastSyncUtc);
+            char tn[24];
             if (netsync::configured()) {
                 syncTime(tn, sizeof(tn), netsync::info().lastSyncUtc);
-                snprintf(b, sizeof(b), "   last sync: WWVB %s, NTP %s   ", tw, tn);
+                snprintf(b, sizeof(b), "   last NTP sync: %s   ", tn);
             } else {
-                snprintf(b, sizeof(b), "   WWVB last sync: %s   ", tw);
+                snprintf(b, sizeof(b), "   no network set: SYST:WIFI   ");
             }
             ui::text(b, ui::W / 2, ui::AREA_Y + 140, ui::C_DIM, ui::C_BG, &fonts::Font2, middle_center);
             netsync::Drift d;
@@ -146,15 +145,12 @@ private:
                 snprintf(b, sizeof(b), "   RTC %.2f C   ", tk::rtcTempC());
             }
             ui::text(b, ui::W / 2, ui::AREA_Y + 160, ui::C_DIM, ui::C_BG, &fonts::Font2, middle_center);
-            char nt[16] = "";
-            if (netsync::configured() && st.ntpOn) {
-                snprintf(nt, sizeof(nt), ", NTP %02u:%02u", st.ntpMin / 60, st.ntpMin % 60);
-            }
-            if (st.wwvbNightly) {
-                snprintf(b, sizeof(b), "   window WWVB %02u:%02u%s   touch: drift   ", st.wwvbMin / 60, st.wwvbMin % 60,
-                         nt);
+            if (!netsync::configured()) {
+                snprintf(b, sizeof(b), "   touch: drift   ");
+            } else if (st.ntpOn) {
+                snprintf(b, sizeof(b), "   daily sync %02u:%02u   touch: drift   ", st.ntpMin / 60, st.ntpMin % 60);
             } else {
-                snprintf(b, sizeof(b), "   window WWVB off%s   touch: drift   ", nt);
+                snprintf(b, sizeof(b), "   daily sync off   touch: drift   ");
             }
             ui::text(b, ui::W / 2, ui::AREA_Y + 180, ui::C_DIM, ui::C_BG, &fonts::Font2, middle_center);
         }
@@ -190,7 +186,7 @@ private:
                                             "",
                                             "Each network sync compares the clock with",
                                             "NTP before setting it. Over 12 h or more",
-                                            "since the last NTP or WWVB sync, that is",
+                                            "since the last NTP sync, that is",
                                             "how far the RTC drifted. The first comes",
                                             "a day after the first NTP sync."};
             for (int i = 0; i < (int)(sizeof(L) / sizeof(L[0])); i++) {

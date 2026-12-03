@@ -22,9 +22,9 @@ part only keeps fingers away (plan §4).
 
 Arrangement (user, 2026-11-22):
 
-* **Base plate:** the dekatron controller board, the ZS-042 (RTC), the ES100 carrier with its
-  antennas, and the Nixie HV module. The ES100 receives only at night with both HV converters
-  off ([hardware.md](../docs/hardware.md#time-sources)).
+* **Base plate:** the dekatron controller board, the ZS-042 (RTC), and the Nixie HV module. The
+  ES100 WWVB carrier and its antennas sat here too until WWVB was dropped (2026-12-02): it never
+  received inside the enclosure ([hardware.md](../docs/hardware.md#time-sources)).
 * **Front plate:** the display module (CYD) and the rotary encoder.
 * **Top cover:** the Nixie board and the dekatron's housing (the socket housing and shroud
   below).

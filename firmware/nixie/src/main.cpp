@@ -1,6 +1,6 @@
 // Nixie controller firmware. Spec: ../README.md; I2C contract: docs/i2c_protocol.md.
 // One core: the I2C callbacks only queue commands and copy the status snapshot; loop() runs the HV
-// switch and monitor, the driver chain, the ES100 and the USB console. The encoder is sampled by a
+// switch and monitor, the driver chain and the USB console. The encoder is sampled by a
 // repeating timer (encoder.cpp).
 // SPDX-License-Identifier: MIT
 
@@ -15,7 +15,6 @@
 #include "board.h"
 #include "driver.h"
 #include "encoder.h"
-#include "es100.h"
 #include "nixie_protocol.h"
 
 using namespace nix;
@@ -165,7 +164,7 @@ static uint8_t execute(uint8_t op, const uint8_t *d)
     case OP_PING:
         return E_OK;
     case OP_HV_ON:
-        if (fault != F_NONE || !chainOk || es100Busy()) {
+        if (fault != F_NONE || !chainOk) {
             return E_STATE;
         }
         if (!hvOn) {
@@ -218,18 +217,6 @@ static uint8_t execute(uint8_t op, const uint8_t *d)
         }
         return E_OK;
     }
-    case OP_WWVB_START:
-        if (d[0] > WM_TRACKING || d[1] > 2 || (d[0] == WM_TRACKING && d[1] == 0)) {
-            return E_RANGE;
-        }
-        if (!es100Present() || hvOn || es100Busy()) {
-            return E_STATE;
-        }
-        es100Start(d[0], d[1]);
-        return E_OK;
-    case OP_WWVB_CANCEL:
-        es100Cancel();
-        return E_OK;
     case OP_BOOTSEL:
         if (hvOn) {
             return E_STATE;
@@ -316,8 +303,7 @@ static void snapshot()
     s.fault = fault;
     s.off_reason = offReason;
     s.flags = (chainOk ? FL_CHAIN_OK : 0) | (hvOn ? FL_NIX12_EN : 0) | (masterLoss ? FL_MASTER_LOSS : 0) |
-              (watchdogReset ? FL_WATCHDOG_RESET : 0) | (es100Present() ? FL_WWVB_PRESENT : 0) |
-              (es100Busy() ? FL_WWVB_BUSY : 0);
+              (watchdogReset ? FL_WATCHDOG_RESET : 0);
     s.brightness = brightness;
     memcpy(s.digit, digit, TUBES);
     s.points = points;
@@ -329,21 +315,6 @@ static void snapshot()
     s.enc_presses = e.presses;
     s.enc_releases = e.releases;
     s.enc_button = e.held;
-    const Es100Result &w = es100Result();
-    s.wwvb_state = w.state;
-    s.wwvb_status0 = w.status0;
-    s.wwvb_attempts = w.attempts;
-    s.wwvb_year = w.year;
-    s.wwvb_month = w.month;
-    s.wwvb_day = w.day;
-    s.wwvb_hour = w.hour;
-    s.wwvb_minute = w.minute;
-    s.wwvb_second = w.second;
-    s.wwvb_dst_month = w.dstMonth;
-    s.wwvb_dst_day = w.dstDay;
-    s.wwvb_dst_hour = w.dstHourRaw;
-    s.wwvb_irq_ms = w.irqMs;
-    s.wwvb_receptions = w.receptions;
     critical_section_enter_blocking(&statusLock);
     shared = s;
     critical_section_exit(&statusLock);
@@ -364,7 +335,6 @@ static void printStatus()
     critical_section_exit(&statusLock);
     static const char *fl[] = {"none", "hv_over", "sw12_low", "chain"};
     static const char *orn[] = {"boot", "command", "fault", "master_loss"};
-    static const char *ws[] = {"idle", "receiving", "received", "failed", "cancelled", "bus_error"};
     char dig[TUBES + 1];
     for (int i = 0; i < TUBES; i++) {
         dig[i] = s.digit[i] <= 9 ? (char)('0' + s.digit[i]) : '-';
@@ -372,18 +342,13 @@ static void printStatus()
     dig[TUBES] = '\0';
     Serial.printf("OK t_ms=%lu boots=%u fw=%u.%u owner=%s hv_on=%u fault=%s off_reason=%s chain=%d master_loss=%d "
                   "wdt_reset=%d bl=%u frame=%s points=%03x hv=%.1f peak=%.1f sw12=%.2f enc=%d presses=%u releases=%u "
-                  "button=%u wwvb_present=%d wwvb=%s status0=%02x attempts=%u utc=20%02u-%02u-%02u %02u:%02u:%02u "
-                  "irq_ms=%lu dst_next=%02u-%02u h%02x receptions=%u seq=%u err=%s spare=%d\n",
+                  "button=%u seq=%u err=%s spare=%d\n",
                   (unsigned long)s.uptime_ms, s.boot_count, s.firmware >> 8, s.firmware & 0xFF,
                   s.owner == OWN_USB ? "usb" : "i2c", s.hv, s.fault < 4 ? fl[s.fault] : "?",
                   s.off_reason < 4 ? orn[s.off_reason] : "?", (s.flags & FL_CHAIN_OK) ? 1 : 0,
                   (s.flags & FL_MASTER_LOSS) ? 1 : 0, (s.flags & FL_WATCHDOG_RESET) ? 1 : 0, s.brightness, dig,
                   s.points, s.hv_dv / 10.0f, s.hv_peak_dv / 10.0f, s.sw12_cv / 100.0f, s.enc_count, s.enc_presses,
-                  s.enc_releases, s.enc_button, (s.flags & FL_WWVB_PRESENT) ? 1 : 0,
-                  s.wwvb_state < 6 ? ws[s.wwvb_state] : "?", s.wwvb_status0, s.wwvb_attempts, s.wwvb_year,
-                  s.wwvb_month, s.wwvb_day, s.wwvb_hour, s.wwvb_minute, s.wwvb_second, (unsigned long)s.wwvb_irq_ms,
-                  s.wwvb_dst_month, s.wwvb_dst_day, s.wwvb_dst_hour, s.wwvb_receptions, s.cmd_seq,
-                  errName(s.last_error), digitalRead(pin::SPARE));
+                  s.enc_releases, s.enc_button, s.cmd_seq, errName(s.last_error), digitalRead(pin::SPARE));
 }
 
 static void send(const uint8_t *f, int n)
@@ -399,7 +364,7 @@ static void send(const uint8_t *f, int n)
 
 static const char *HELP =
     "OK status | local | remote | ping | on | off | show <6 of 0-9 or -> [points hex] | bl <0|8-255> | clear | "
-    "wwvb frame [0|1|2] | wwvb track <1|2> | wwvb cancel | inject <readings> | bootsel | help";
+    "inject <readings> | bootsel | help";
 
 static void handleLine(char *cmd)
 {
@@ -452,15 +417,6 @@ static void handleLine(char *cmd)
         }
         f[0] = OP_BRIGHTNESS; f[1] = 1; f[2] = (uint8_t)v;
         send(f, 3);
-    } else if (!strcmp(c, "wwvb") && argc >= 2) {
-        if (!strcmp(argv[1], "cancel")) {
-            simple(OP_WWVB_CANCEL);
-            return;
-        }
-        f[0] = OP_WWVB_START; f[1] = 2;
-        f[2] = !strcmp(argv[1], "track") ? WM_TRACKING : !strcmp(argv[1], "frame") ? WM_FRAME : 0xFF;
-        f[3] = argc >= 3 ? (uint8_t)strtoul(argv[2], nullptr, 10) : 0;
-        send(f, 4);
     } else if (!strcmp(c, "inject") && argc >= 2) {
         injectReadings = (uint8_t)min(strtoul(argv[1], nullptr, 10), 255ul);
         Serial.printf("OK inject %u readings at 250 V\n", injectReadings);
@@ -482,8 +438,6 @@ static void updateLed()
         color = (millis() / 500) % 2 ? led.Color(16, 0, 0) : 0; // blinking: fault latched
     } else if (hvOn) {
         color = led.Color(8, 0, 0); // dim red: HV on (as the bring-up firmware)
-    } else if (es100Busy()) {
-        color = led.Color(0, 4, 0); // dim green: WWVB reception
     } else if (owner == OWN_USB) {
         color = led.Color(0, 0, 4); // dim blue: console owns it
     }
@@ -494,16 +448,11 @@ static void updateLed()
     }
 }
 
-static void feed()
-{
-    rp2040.wdt_reset();
-    sample();
-}
-
 void setup()
 {
-    // 12 V switch off, tubes blanked and the ES100 in shutdown before anything else; the reset
-    // pull-downs held them until now.
+    // 12 V switch off and tubes blanked before anything else; the reset pull-downs held them until
+    // now. WWVB_EN is held low too: the ES100 was dropped (2026-12-02), and a carrier plugged into
+    // its landing stays in shutdown.
     digitalWrite(pin::NIX12_EN, LOW);
     pinMode(pin::NIX12_EN, OUTPUT);
     digitalWrite(pin::WWVB_EN, LOW);
@@ -529,7 +478,6 @@ void setup()
     // fails and BL stays low; loop() retries it every second until it passes.
     runBlank();
     encoderBegin();
-    es100Probe(feed);
     snapshot();
     Wire1.setSDA(pin::SDA);
     Wire1.setSCL(pin::SCL);
@@ -549,8 +497,7 @@ void loop()
         process(SRC_I2C, c.data, c.n);
     }
 
-    // Master loss: HV off and the tubes blanked. A WWVB reception is left running: the master pauses
-    // bus traffic during a reception window by design, with HV already off.
+    // Master loss: HV off and the tubes blanked.
     if (owner == OWN_I2C && hvOn && millis() - lastI2cMs > MASTER_LOSS_MS) {
         hvOff(OR_MASTER_LOSS);
         masterLoss = true;
@@ -566,8 +513,6 @@ void loop()
         nextChainRetryMs = millis() + 1000;
         runBlank();
     }
-
-    es100Poll();
 
     if (bootselAtMs && (int32_t)(millis() - bootselAtMs) >= 0 && !hvOn) {
         rp2040.rebootToBootloader();

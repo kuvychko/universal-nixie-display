@@ -1,6 +1,6 @@
 // Display firmware (ESP32-2432S028R): the instrument's I2C master and the owner of what is
 // displayed. Spec: ../README.md. Version 0.2: TFT and touch, the Nixie and dekatron clients, the
-// DS3231 time and WWVB sync, the clock and four mathematical demos, and the SCPI host interface.
+// DS3231 time and NTP sync, the clock and four mathematical demos, and the SCPI host interface.
 // SPDX-License-Identifier: MIT
 
 #include <Arduino.h>

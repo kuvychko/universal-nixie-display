@@ -141,7 +141,8 @@ with the [assembly and bring-up checklist](../hardware/nixie/assembly.md); the H
 connected only once the low-voltage gates pass.
 HV off and tubes dark are the hardware default: `NIX12_EN` and `DRV_BL` are pulled down, so the
 module has no 12 V and the HV5622s are blanked while the RP2040 is in reset or being flashed. The
-RTC and the ES100 are mounted in the enclosure and wired to the board there (step 7).
+RTC is mounted in the enclosure and wired to the board there (step 7); the ES100 was too, until
+WWVB was dropped (2026-12-02, [hardware.md](hardware.md#time-sources)).
 
 | Step | Section | Acceptance | Result |
 |---|---|---|---|
@@ -153,7 +154,7 @@ RTC and the ES100 are mounted in the enclosure and wired to the board there (ste
 | 4 | HV module and monitor, no tubes (Gate 3) | HV off in reset and while flashing; 12 V ramp against the simulation; 175 V at TP103, `NIX_HV_SENSE` agrees with the meter; 200 V firmware cut-off exercised (below); ripple, overshoot, decay | **Pass** (2026-11-27, [log](../characterization/nixie/2026-11-19_assembly_log.md)): NIX_HV 0 V in BOOTSEL and while flashing with 12 V on; 171.3 V on the meter (set 170.7 V unloaded), firmware 174-175 V (≈ 2 % high, safe direction); 12 mA at 12 V, no tubes; ripple 4.33 V p-p at 870 Hz on 1 MΩ (likely burst mode; recheck under load); `trip 150` drops `NIX12_EN` at 150.6 V and latches `hv_over`; below 30 V ≈ 6 s after off. Ramp not scoped (skipped). Firmware single-reading peaks ≈ +8 V only during USB traffic: measurement glitches |
 | 5 | Tubes on the bench (bench tube test, before Stage 2) | HV lab supply through 12k: each tube's strike voltage ≤ 170 V, every digit and point lights, decimal-point resistor value chosen (below) | **Pass**, all six tubes ([bench log](../characterization/nixie/2026-11-21_tube_bench.md)): reliable strike 140 V on each; every digit and both points light; 150k chosen for the points (2026-11-21); tube 1: 2.67 mA at 175 V |
 | 6 | All six tubes (Stage 2, Gate 4) | Every digit and point strikes at 175 V; digit current ≤ 2.5 mA; point value confirmed on tube 1; dark start-up; full-load stability and current; dimming frequency and minimum duty (below) | **Pass** (2026-11-28, [log](../characterization/nixie/2026-11-19_assembly_log.md)): every digit and point on all six tubes; 2.20-2.51 mA per digit at the 170.7 V setpoint (kept); full load 168.53 V, 0.271 A at 12 V, no warming after 11 min, whine barely audible; dark in BOOTSEL and through a boot with 12 V on; dimming 500 Hz, duty 8-255 (20 kHz only 64-255). Point value closed on the bench data (0.24 mA alone; user) and every point lighting on the board. A scope ground on board GND gave false `hv_over` trips |
-| 7 | Into the enclosure: harnesses, encoder, RTC, ES100 (Stage 3, Gate 5) | Harness continuity by silk name; final harness powers up dark and reaches the HV setpoint; encoder counts both ways; ES100 ID 0x10 at 0x32 with EN high, absent with EN low; RTC answers on the main bus | — |
+| 7 | Into the enclosure: harnesses, encoder, RTC, ES100 (Stage 3, Gate 5) | Harness continuity by silk name; final harness powers up dark and reaches the HV setpoint; encoder counts both ways; RTC answers on the main bus (the ES100 check is dropped with WWVB) | — |
 
 Details for steps 4-6:
 

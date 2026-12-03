@@ -2,13 +2,20 @@
 
 RP2040-Zero firmware for the Nixie controller board in the finished display. It owns the board's
 timing and hardware state: the HV module's 12 V switch and the HV monitor, the HV5622 driver chain
-and dimming, the encoder, and the ES100 WWVB receiver on its private bus. The ESP32 decides what is
+and dimming, and the encoder. The ESP32 decides what is
 shown and sends frames over I2C ([architecture](../../docs/architecture.md#ownership)).
+**Version 0.2 (2026-12-02): running in the assembled display** with display firmware 0.7, on
+I2C protocol 2. WWVB removed: the ES100 driver, `WWVB_START` / `WWVB_CANCEL`, the console's
+`wwvb` commands and the WWVB fields of status (56 bytes down to 38). The user dropped WWVB after it
+never received in the enclosure ([hardware.md](../../docs/hardware.md#time-sources)). `WWVB_EN`
+stays driven low, so a receiver plugged into the landing stays in shutdown. Flash it together with
+the display: each accepts only its own protocol version.
+
 **Version 0.1: running on board 1** (USB console checks, 2026-11-28). Since the same day the ESP32
 drives it over I2C at 0x21 in the assembled display ([display firmware](../display/README.md) v0.2,
 then v0.3): frames, HV, dimming, the encoder and fault clearing, with no bus errors
 ([Gate 5 notes](../../characterization/nixie/2026-11-19_assembly_log.md#stage-3--into-the-enclosure-harnesses-encoder-rtc-and-wwvb)).
-WWVB reception through it is not yet demonstrated. The board bring-up tool is separate:
+The board bring-up tool is separate:
 [`firmware/nixie-bringup/`](../nixie-bringup/README.md).
 
 Toolchain: arduino-pico on PlatformIO, pinned to the same platform commit as the other RP2040
@@ -48,9 +55,6 @@ are in [`firmware/common/nixie_protocol.h`](../common/nixie_protocol.h).
 * **Encoder:** sampled every 500 µs with the full Gray-code table, and counted at the rest state.
   The switch is debounced over 10 ms. Status carries the cumulative count and wrapping press and
   release counts. One count per detent (4 transitions), clockwise up: measured on board 1.
-* **WWVB:** the ES100 is probed at boot (ID 0x10). `WWVB_START` is refused with HV on. The IRQ-
-  edge is timestamped in an interrupt, and the received UTC time goes into status for the ESP32.
-  The controller never sets the time.
 
 ## USB console
 
@@ -66,6 +70,5 @@ the same checks. `local` takes ownership from I2C, so I2C writes other than `PIN
 | `show <6 of 0-9 or ->` `[points hex]` | `FRAME`, tube 1 first; points bit 2(t-1) left, 2(t-1)+1 right |
 | `bl <0 or 8-255>` | `BRIGHTNESS` |
 | `clear` | `CLEAR_FAULT` |
-| `wwvb frame [0\|1\|2]` / `wwvb track <1\|2>` / `wwvb cancel` | `WWVB_START` / `WWVB_CANCEL` |
 | `inject <n>` | Bench hook: the next n HV readings read 250 V (tests the trip filter) |
 | `bootsel` | Reboot to the USB bootloader (HV off only) |

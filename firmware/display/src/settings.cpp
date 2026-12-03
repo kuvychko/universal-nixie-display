@@ -21,11 +21,7 @@ Settings g = {
     255,     // tftBright: full (user, 2026-11-30)
     0,       // preset: clock
     false,   // remote
-    true,    // wwvbNightly
-    1 * 60,  // 01:00 local to
-    4 * 60,  // 04:00 local: the night's quietest hours (user, 2026-11-28)
-    4 * 60 + 30, // 04:30 local: after the WWVB window
-    0,
+    4 * 60 + 30, // exerciseMin: 04:30 local, after the daily sync
     0,       // sleepMin: never, until chosen
     true,    // nightOn
     22 * 60, // 22:00 to
@@ -35,7 +31,7 @@ Settings g = {
     "",      // wifiSsid: no network sync until SYST:WIFI
     "",
     true,    // ntpOn
-    4 * 60 + 15, // 04:15 local: after the WWVB window and before the EXERCISE (proposal)
+    4 * 60 + 15, // 04:15 local: before the EXERCISE (proposal)
     "pool.ntp.org",
     0,
     0,
@@ -49,17 +45,17 @@ void begin()
 {
     Preferences p;
     p.begin(NVS_NS, false); // read-write: creates the namespace on first boot
+    static const char *const OLD_KEYS[] = {"wwvb_on", "wwvb_min", "wwvb_end", "sync_utc"};
+    for (const char *k : OLD_KEYS) {
+        p.remove(k); // the WWVB settings of firmware 0.6 and earlier (WWVB dropped, 0.7)
+    }
     g.tzMin = p.getShort("tz_min", g.tzMin);
     g.dst = p.getUChar("dst", g.dst);
     g.brightness = p.getUChar("bright", g.brightness);
     g.tftBright = p.getUChar("tft_bright", g.tftBright);
     g.preset = p.getUChar("preset", g.preset);
     g.remote = p.getBool("remote", g.remote);
-    g.wwvbNightly = p.getBool("wwvb_on", g.wwvbNightly);
-    g.wwvbMin = p.getUShort("wwvb_min", g.wwvbMin);
-    g.wwvbEndMin = p.getUShort("wwvb_end", g.wwvbEndMin);
     g.exerciseMin = p.getUShort("exer_min", g.exerciseMin);
-    g.lastSyncUtc = p.getULong("sync_utc", 0);
     g.sleepMin = p.getUChar("sleep_min", g.sleepMin);
     g.nightOn = p.getBool("night_on", g.nightOn);
     g.nightStartMin = p.getUShort("night_start", g.nightStartMin);
@@ -100,11 +96,7 @@ bool save()
     ok &= p.putUChar("tft_bright", g.tftBright) > 0;
     ok &= p.putUChar("preset", g.preset) > 0;
     ok &= p.putBool("remote", g.remote) > 0;
-    ok &= p.putBool("wwvb_on", g.wwvbNightly) > 0;
-    ok &= p.putUShort("wwvb_min", g.wwvbMin) > 0;
-    ok &= p.putUShort("wwvb_end", g.wwvbEndMin) > 0;
     ok &= p.putUShort("exer_min", g.exerciseMin) > 0;
-    ok &= p.putULong("sync_utc", g.lastSyncUtc) > 0;
     ok &= p.putUChar("sleep_min", g.sleepMin) > 0;
     ok &= p.putBool("night_on", g.nightOn) > 0;
     ok &= p.putUShort("night_start", g.nightStartMin) > 0;

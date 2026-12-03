@@ -147,7 +147,7 @@ Suggested structure:
 - Driven by a computer: retain USB/SCPI remote operation, and separate implemented commands from illustrative future applications. Link to the canonical host-interface document.
 - Architecture and technical status links.
 
-Do not describe the clock as radio-controlled or WWVB-synchronized until a successful reception is demonstrated. The receiver and scheduled synchronization attempts can be described as implemented but not yet verified. Likewise, do not advertise a separate built-in timer as a currently demonstrated mode unless it is actually present in the firmware.
+Do not describe the clock as radio-controlled or WWVB-synchronized: the receiver never received in the enclosure and was dropped (2026-12-02); the clock syncs over NTP. Likewise, do not advertise a separate built-in timer as a currently demonstrated mode unless it is actually present in the firmware.
 
 ## 7. Mathematical playground: the principal new section
 
@@ -334,7 +334,7 @@ The newly assembled instrument makes a few earlier construction-stage statements
 - [ ] Build page: update the old validation wording to describe what passed and what remains; include the Nixie board's schematic, BOM and assembly links alongside the dekatron board.
 - [ ] README: the Nixie hardware summary still describes the board as not built, and some repository layout entries still mark implemented firmware as planned. Update those entries and the sponsorship status.
 - [ ] About: update the Nixie board sponsorship statement from the earlier in-fabrication state; preserve acknowledgements and source references.
-- [ ] Status: use a consistent dated summary throughout. As assembled on November 28, the display is operational with clock and demos; WWVB reception, remaining enclosure tests and Rev A release/build guide work remain outstanding. Do not imply formal hardware qualification or successful radio sync.
+- [ ] Status: use a consistent dated summary throughout. As assembled on November 28, the display is operational with clock and demos; remaining enclosure tests and Rev A release/build guide work remain outstanding. Do not imply formal hardware qualification or successful radio sync.
 - [ ] Check existing links, anchors, captions, alt text and site metadata.
 
 ## 11. Implementation phases
@@ -366,7 +366,7 @@ The newly assembled instrument makes a few earlier construction-stage statements
 
 ### Phase D — Engineering completion (parallel, not a rebranding prerequisite)
 
-- [ ] Complete the outstanding hardware checks and verify WWVB reception.
+- [ ] Complete the outstanding hardware checks (WWVB dropped 2026-12-02).
 - [ ] Publish a reproduction guide only when the design and safety-critical checks are sufficiently mature.
 - [ ] Reconcile the hardware release status and canonical project documentation.
 

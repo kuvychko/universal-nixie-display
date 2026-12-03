@@ -305,15 +305,6 @@ void dekStep(int16_t n) { snprintf(host::g_tubes.dekatron, sizeof host::g_tubes.
 void dekStop() {}
 bool dekReady() { return true; }
 
-WwvbInfo wwvbInfo()
-{
-    WwvbInfo w = {};
-    w.phase = W_IDLE;
-    w.lastDeltaMs = INT32_MIN;
-    w.lastResult = 0xFF;
-    return w; // never synced: as on the display today
-}
-
 } // namespace app
 
 // ---------------------------------------------------------------- netsync: no network set

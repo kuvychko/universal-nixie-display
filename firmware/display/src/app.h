@@ -2,8 +2,8 @@
 //
 // PRESET: the app owns the tubes. It runs one Mode, keeps the Nixie HV on and the dekatron lit
 // (never clearing a latched fault by itself), sends the Mode's frame and dekatron commands, and
-// runs the nightly WWVB window and the dekatron EXERCISE when due. The daily network time sync runs
-// in either state. With a sleep timeout set, both
+// runs the dekatron EXERCISE when due. The daily network time sync runs in either state. With a
+// sleep timeout set, both
 // tubes go dark after that long without knob or touch input, and the next input wakes them.
 // REMOTE: the host owns the tubes over SCPI (NIX:*, DEK:*); the app only draws the TFT and keeps
 // polling, which feeds both controllers' master-loss timers. Choosing a mode on the panel takes
@@ -57,7 +57,7 @@ void setNight(bool on, uint16_t startMin, uint16_t endMin); // saved
 bool night();              // inside the night hours now (and they are on)
 
 // For the modes. All are dropped quietly when the app does not own the tubes or the tube is not
-// ready, so a mode never needs to know about faults, windows, sleep or ownership.
+// ready, so a mode never needs to know about faults, sleep or ownership.
 void show(const nixc::Frame &f);
 
 // The current mode's speed (DISP:SPEed): how many settings (0: none), the one in force, its label.
@@ -80,23 +80,9 @@ bool dekSwing(uint8_t centre, uint8_t amplitude, uint16_t periodMs); // true whe
 // centre + amplitude * sin(2 pi t / period), starting clockwise
 void dekStop();
 
-// WWVB window.
-enum WwvbPhase : uint8_t { W_IDLE = 0, W_DARKENING, W_RECEIVING, W_SETTING };
-struct WwvbInfo {
-    WwvbPhase phase;
-    uint32_t startedUtc;   // this or the last window
-    uint32_t lastSyncUtc;  // last good sync (saved)
-    int32_t lastDeltaMs;   // RTC minus WWVB at the last sync; INT32_MIN if the clock was unset
-    uint8_t lastResult;    // nix::WwvbState of the last window, or 0xFF = timed out
-    uint8_t attempts;
-};
-bool wwvbSync();           // start a window now; false if no receiver or one is running
-void wwvbCancel();
-WwvbInfo wwvbInfo();
-
-// Network time (netsync.h). The app schedules the daily sync and refuses one during a WWVB window.
-bool ntpSync();            // start a sync now; false if a WWVB window or a sync runs, no network
-                           // is set, or RAM is short (netsync::info().lastResult)
+// Network time (netsync.h). The app schedules the daily sync.
+bool ntpSync();            // start a sync now; false if a sync runs, no network is set, or RAM is
+                           // short (netsync::info().lastResult)
 
 // Clears a latched fault on either controller (menu "Clear faults", NIX:CLE / DEK:CLE in PRESET).
 // A deliberate operator action: the app never does it by itself.

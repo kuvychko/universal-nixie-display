@@ -23,7 +23,7 @@ the timing never depends on the user interface. See the
 <figure class="tft">
 <picture>
 <source media="(prefers-reduced-motion: reduce)" srcset="../assets/demos/clock.png">
-<img src="../assets/demos/clock.gif" alt="The clock's touchscreen, animated: the time 19:10:00 to 19:10:09 in large orange digits, the date Saturday 2026-11-28, the UTC offset, the last WWVB sync (never), the RTC's temperature and the nightly sync window" width="320" height="240">
+<img src="../assets/demos/clock.gif" alt="The clock's touchscreen, animated: the time 19:10:00 to 19:10:09 in large orange digits, the date Saturday 2026-11-28, the UTC offset, a note that no network is set, the RTC's temperature and a hint to touch for the drift view" width="320" height="240">
 </picture>
 <figcaption>The clock's touchscreen. Rendered on a PC from display firmware v0.6's own drawing
 code, not a recording; the time zone is the firmware's default, UTC.</figcaption>
@@ -42,14 +42,15 @@ code, not a recording; the time zone is the firmware's default, UTC.</figcaption
   through the night hours (22:00-05:00 by default). A push or a touch wakes them; the dekatron
   takes 5-10 s to strike again.
 
-**Radio time signal: built, not yet demonstrated.** The display carries an ES100 WWVB receiver
-and opens a reception window every night (01:00-04:00 by default) to set the clock from the US
-time signal. No reception has succeeded yet, so for now the clock is set over USB, and it keeps
-time on the real-time clock.
+**Radio time signal: dropped.** The display was built with an ES100 receiver for the US WWVB
+time signal, set to listen every night with the tubes and their high-voltage supplies off. Inside
+the enclosure it never decoded a frame, though the same receiver did 20 cm outside it: something
+in the display itself drowns the 60 kHz signal. Rather than redesign around it, the receiver was
+taken out (December 2026), and the clock now sets itself from the network.
 
 **Network time: running since 2026-11-30 (firmware v0.6).** Once given the house Wi-Fi
 over USB, the display asks an internet time server once a day, with its radio switched on only for
-those few seconds and never while the WWVB receiver listens. Each sync also measures how far the
+those few seconds. Each sync also measures how far the
 real-time clock drifted since the last; a touch on the clock screen shows the history.
 
 ## Controls { #controls }
@@ -57,8 +58,7 @@ real-time clock drifted since the last; a touch on the clock screen shows the hi
 The **knob** turns and pushes. The touchscreen has the same controls as buttons along its
 bottom edge (`-` `<` `Menu` `>` `+`) and a tap on a menu row selects it.
 
-- **Push:** opens the menu: Mode, Speed, Nixie bright, Screen bright (each dims only the tubes or only the screen), Sleep after, Night dark, Sync WWVB now,
-  Sync network now, Clear faults, Close. Turn to move through it and push to choose.
+- **Push:** opens the menu: Mode, Speed, Nixie bright, Screen bright (each dims only the tubes or only the screen), Sleep after, Night dark, Sync network now, Clear faults, Close. Turn to move through it and push to choose.
 - **Turn,** with the menu closed: changes the current mode's main setting, such as a start value,
   a rate, a length or a base.
 - **Long push** (held about 0.6 s): sets the current mode's speed, from a quarter to eight times

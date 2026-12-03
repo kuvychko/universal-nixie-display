@@ -11,8 +11,9 @@ Versioned command/status contracts between the ESP32 (sole master) and the contr
   ([hardware.md](hardware.md#time-sources)).
 * Connector pinout by signal name, keyed, with ground; no HV on the connector.
 * Third-party devices: the DS3231 RTC (ZS-042 module) at **0x68** (measured on Nixie board 1,
-  2026-11-28). The ES100 WWVB receiver (0x32) is **not** on this bus: its data sheet asks for a
-  dedicated one, so the Nixie controller runs it privately. Both are optional modules.
+  2026-11-28). Optional. The ES100 WWVB receiver (0x32), dropped 2026-12-02
+  ([hardware.md](hardware.md#time-sources)), was never on this bus: the Nixie controller ran it on
+  a private one.
 
 ## Rules common to all controllers
 
@@ -122,11 +123,13 @@ The front-panel rotary encoder is on this board (decision 2026-10-06). Its RP204
 quadrature and debounces the button; status carries a cumulative signed detent count and wrapping
 press and release counts, and the ESP32 takes differences. The ESP32 owns what the encoder means.
 
-WWVB (2026-10-26): the controller runs the ES100 on its private bus. The ESP32 asks it to start a
-reception and polls status for the outcome and the received UTC time. The ESP32 sets the time; the
-controller never does.
+WWVB (2026-10-26 to 2026-12-02): protocol 1 also ran the ES100 on the controller's private bus
+(`WWVB_START` 0x07, `WWVB_CANCEL` 0x08, flags bits 4-5 and the result at offsets 37-54 of a
+56-byte status). WWVB was dropped ([hardware.md](hardware.md#time-sources)); protocol 2 (Nixie
+firmware 0.2, display 0.7) retires those ops (`bad_op`) and fields. The display accepts only the
+version it was built with, so both are flashed together.
 
-**Framing (protocol version 1, draft until the ESP32 side runs against it).** As the dekatron's:
+**Framing (protocol version 2).** As the dekatron's:
 a write is `[op][len][payload…]` with `len` equal to the op's fixed length (`bad_len` otherwise);
 an empty write is an address probe; a read returns the status block from offset 0, and the master
 may read fewer bytes. Multi-byte fields are little-endian. Every processed write increments
@@ -136,23 +139,21 @@ with HV on switches HV off and latches the blank frame (`off_reason` master_loss
 | Op | Code | Payload | Notes |
 |---|---|---|---|
 | `PING` | 0x01 | — | No effect beyond the master-loss timer |
-| `HV_ON` | 0x02 | — | Closes the module's 12 V switch. Refused (`state`) with a fault latched, the driver chain not confirmed, or a WWVB reception running |
+| `HV_ON` | 0x02 | — | Closes the module's 12 V switch. Refused (`state`) with a fault latched or the driver chain not confirmed |
 | `HV_OFF` | 0x03 | — | |
 | `FRAME` | 0x04 | `digit[6]` u8 (tube 1 first; 0-9, 0xFF dark), `points` u16 (bit 2(t-1) left point of tube t, bit 2(t-1)+1 right; bits 12-15 zero) | Shifted, checked against the readback and latched in one go. Any other digit value or a high bit set: `range` |
 | `BRIGHTNESS` | 0x05 | `duty` u8: 0 (blanked) or 8-255 | 1-7 rejected (`range`): below duty 8 the digits light only partly (bring-up, 500 Hz) |
 | `CLEAR_FAULT` | 0x06 | — | Also re-runs the chain check; the fault stays if it fails |
-| `WWVB_START` | 0x07 | `mode` u8 (0 one-minute frame, 1 tracking), `antenna` u8 (0 both, starting with 1; 1 antenna 1 only; 2 antenna 2 only) | Refused (`state`) unless HV is off and a receiver is present. Tracking needs `antenna` 1 or 2 (`range`), and the ESP32 must send it **at second :55** of its clock: the controller raises EN on receipt and writes Control 0 after the 100 ms wake-up, well inside tracking's ±4 s (p. 10) |
-| `WWVB_CANCEL` | 0x08 | — | EN low; `wwvb_state` cancelled |
 | `BOOTSEL` | 0x09 | — | Reboot to the USB bootloader; refused unless HV is off |
 
 Errors: 0 ok, 1 `bad_op`, 2 `bad_len`, 3 `range` (never clamped), 4 `state`, 5 `not_owner` (the
 USB console has taken over with `local`).
 
-Status block (56 bytes):
+Status block (38 bytes):
 
 | Offset | Field | Type | Meaning |
 |---|---|---|---|
-| 0 | `protocol` | u8 | 1 |
+| 0 | `protocol` | u8 | 2 |
 | 1 | `module` | u8 | 0x4E (`N`) |
 | 2 | `firmware` | u16 | major << 8 \| minor |
 | 4 | `boot_count` | u16 | Increments every boot (flash) |
@@ -163,7 +164,7 @@ Status block (56 bytes):
 | 13 | `hv` | u8 | 0 off, 1 on |
 | 14 | `fault` | u8 | 0 none, 1 hv_over, 2 sw12_low, 3 chain; latched, HV off and tubes blanked |
 | 15 | `off_reason` | u8 | 0 boot, 1 command, 2 fault, 3 master_loss (not latched) |
-| 16 | `flags` | u8 | bit 0 chain confirmed, 1 NIX12_EN, 2 master loss, 3 watchdog reset, 4 receiver present, 5 reception running |
+| 16 | `flags` | u8 | bit 0 chain confirmed, 1 NIX12_EN, 2 master loss, 3 watchdog reset; 4-5 retired (WWVB, protocol 1), always 0 |
 | 17 | `brightness` | u8 | Duty in force |
 | 18 | `digit` | u8[6] | The latched frame, tube 1 first, 0xFF dark |
 | 24 | `points` | u16 | The latched points, as in `FRAME` |
@@ -174,28 +175,4 @@ Status block (56 bytes):
 | 34 | `enc_presses` | u8 | Button presses, wrapping |
 | 35 | `enc_releases` | u8 | Button releases, wrapping |
 | 36 | `enc_button` | u8 | 1 held |
-| 37 | `wwvb_state` | u8 | 0 idle, 1 receiving, 2 received, 3 failed (tracking attempt over), 4 cancelled, 5 bus error |
-| 38 | `wwvb_status0` | u8 | ES100 Status 0 as read: RX_OK, antenna, LSW, DST, tracking (data sheet p. 18) |
-| 39 | `wwvb_attempts` | u8 | Unsuccessful attempts (CYCLE COMPLETE) in this reception |
-| 40 | `wwvb_year` | u8 | 0-99 (20xx), UTC; with `wwvb_month` and `wwvb_day` valid only for a one-minute frame |
-| 41 | `wwvb_month` | u8 | 1-12 |
-| 42 | `wwvb_day` | u8 | 1-31 |
-| 43 | `wwvb_hour` | u8 | 0-23, UTC |
-| 44 | `wwvb_minute` | u8 | 0-59 |
-| 45 | `wwvb_second` | u8 | The second that began at the IRQ- falling edge (p. 9), the only field a tracking reception sets (p. 10) |
-| 46 | `wwvb_dst_month` | u8 | Next DST transition: month, binary |
-| 47 | `wwvb_dst_day` | u8 | Day, binary |
-| 48 | `wwvb_dst_hour` | u8 | Register 0x0C as read: DSTSpecial in bits 7-4, the BCD UTC hour in bits 3-0 (p. 22) |
-| 49 | `wwvb_irq_ms` | u32 | `uptime_ms` at the IRQ- falling edge: the master times the second from `uptime_ms - wwvb_irq_ms` |
-| 53 | `wwvb_receptions` | u16 | Successful receptions since boot, wrapping |
-| 55 | `reserved` | u8 | 0 |
-
-ES100 handling (data sheet v0.97): EN high, wait for the wake-up, write Control 0 (0x01, 0x03 or
-0x05 for a one-minute frame; 0x13 or 0x15 for tracking, pp. 16-17), then wait for IRQ- and read
-IRQ Status (0x02). RX_COMPLETE: read 0x03-0x0C in one multi-byte read, EN low, `received`.
-CYCLE COMPLETE: for a one-minute frame, count the attempt and keep waiting (the ES100 restarts on
-its own, p. 9); for tracking, EN low, `failed`. The IRQ- edge is the second boundary within
-±100 ms (p. 6). A frame takes ≈ 134 s and a tracking reception ≈ 24.5 s (p. 6). Master loss does
-**not** cancel a reception: the ESP32 pauses bus traffic during a reception window by design
-([hardware.md](hardware.md#time-sources)), and HV is already off. A one-minute frame retries
-until it succeeds or the ESP32 sends `WWVB_CANCEL`.
+| 37 | `reserved` | u8 | 0 |

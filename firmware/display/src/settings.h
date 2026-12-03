@@ -21,11 +21,7 @@ struct Settings {
     uint8_t tftBright;  // TFT backlight while awake, 8-255
     uint8_t preset;     // app::Preset at boot
     bool remote;        // boot in DISP:MODE REMOTE (the app leaves the tubes alone)
-    bool wwvbNightly;   // run the nightly WWVB window
-    uint16_t wwvbMin;   // window start, local minutes after midnight
-    uint16_t wwvbEndMin; // window end: reception is retried until a good frame or this time
     uint16_t exerciseMin; // dekatron EXERCISE, local minutes after midnight (when due)
-    uint32_t lastSyncUtc; // last good WWVB sync, 0 = never
     uint8_t sleepMin;   // tubes dark after this long without knob or touch input; 0 = never
     bool nightOn;       // tubes dark through the night hours
     uint16_t nightStartMin, nightEndMin; // local minutes after midnight

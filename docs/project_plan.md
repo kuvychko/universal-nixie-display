@@ -19,7 +19,7 @@ Terminology: interpret “12DAC” as 12 VDC. “CYS” refers here to the user'
 - Main application, touchscreen, encoder behavior, presets, and host protocol live on the ESP32 display board.
 - Three additional board assemblies: Nixie controller/mounting board, dekatron controller/PSU board, and purchased Nixie HV module. The display board is a fourth physical board; RP2040-Zero modules are daughterboards on the controllers if used.
 - Internal I2C at 3.3 V logic, with the ESP32 as master and distinct controller addresses.
-- Time sources (decided 2026-10-26): a battery-backed DS3231 RTC (ZS-042 module) and an ES100 WWVB receiver, owned by the ESP32, both optional modules on harnesses from the Nixie board; the Nixie board switches the Nixie HV module's 12 V feed (off by default); WWVB receptions run with the HV converters off and the tubes dark (see hardware.md "Time sources").
+- Time sources (decided 2026-10-26): a battery-backed DS3231 RTC (ZS-042 module) and an ES100 WWVB receiver, owned by the ESP32, both optional modules on harnesses from the Nixie board; the Nixie board switches the Nixie HV module's 12 V feed (off by default); WWVB receptions run with the HV converters off and the tubes dark (see hardware.md "Time sources"). WWVB dropped (user, 2026-12-02): it never received in the enclosure; NTP over Wi-Fi (added 2026-11-30) and the RTC are the time sources.
 - Rev A retains the purchased Nixie supply. A shared custom converter is outside initial scope.
 - One sensed reference cathode for the dekatron. Homing between irregular animation cycles restores the position estimate.
 

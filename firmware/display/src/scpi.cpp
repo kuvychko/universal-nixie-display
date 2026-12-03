@@ -606,8 +606,7 @@ void nixBright(Ctx &c)
 }
 void nixBrightQ(Ctx &c) { c.resp = String(settings::get().brightness); }
 
-// DISP:BRIGhtness d: the TFT backlight while awake, 8-255 (saved). Asleep it is at most 30; while
-// the WWVB receiver listens it is off.
+// DISP:BRIGhtness d: the TFT backlight while awake, 8-255 (saved). Asleep it is at most 30.
 void dispBright(Ctx &c)
 {
     long d;
@@ -627,7 +626,6 @@ void nixStat(Ctx &c)
     }
     static const char *fl[] = {"none", "hv_over", "sw12_low", "chain"};
     static const char *orr[] = {"boot", "command", "fault", "master_loss"};
-    static const char *ws[] = {"idle", "receiving", "received", "failed", "cancelled", "bus_error"};
     char dg[7];
     for (int i = 0; i < 6; i++) {
         dg[i] = s.digit[i] <= 9 ? '0' + s.digit[i] : '-';
@@ -636,20 +634,16 @@ void nixStat(Ctx &c)
     char b[700];
     snprintf(b, sizeof(b),
              "protocol=%u fw=%u.%u boots=%u t_ms=%lu seq=%u err=%s owner=%s hv=%u fault=%s off_reason=%s "
-             "chain_ok=%d nix12_en=%d master_loss=%d wdt_reset=%d wwvb_present=%d wwvb_busy=%d bl=%u "
+             "chain_ok=%d nix12_en=%d master_loss=%d wdt_reset=%d bl=%u "
              "frame=%s points=0x%03X hv_v=%.1f hv_peak_v=%.1f sw12=%.2f enc=%d presses=%u releases=%u "
-             "button=%u wwvb=%s status0=0x%02X attempts=%u rx=20%02u-%02u-%02uT%02u:%02u:%02uZ "
-             "dst_next=%02u-%02u,0x%02X irq_ms=%lu receptions=%u",
+             "button=%u",
              s.protocol, s.firmware >> 8, s.firmware & 0xFF, s.boot_count, (unsigned long)s.uptime_ms, s.cmd_seq,
              ctl::resultName(s.last_error), s.owner == nix::OWN_USB ? "usb" : "i2c", s.hv,
              s.fault < 4 ? fl[s.fault] : "?", s.off_reason < 4 ? orr[s.off_reason] : "?",
              (s.flags & nix::FL_CHAIN_OK) ? 1 : 0, (s.flags & nix::FL_NIX12_EN) ? 1 : 0,
              (s.flags & nix::FL_MASTER_LOSS) ? 1 : 0, (s.flags & nix::FL_WATCHDOG_RESET) ? 1 : 0,
-             (s.flags & nix::FL_WWVB_PRESENT) ? 1 : 0, (s.flags & nix::FL_WWVB_BUSY) ? 1 : 0, s.brightness, dg,
-             s.points, s.hv_dv / 10.0f, s.hv_peak_dv / 10.0f, s.sw12_cv / 100.0f, s.enc_count, s.enc_presses,
-             s.enc_releases, s.enc_button, s.wwvb_state < 6 ? ws[s.wwvb_state] : "?", s.wwvb_status0,
-             s.wwvb_attempts, s.wwvb_year, s.wwvb_month, s.wwvb_day, s.wwvb_hour, s.wwvb_minute, s.wwvb_second,
-             s.wwvb_dst_month, s.wwvb_dst_day, s.wwvb_dst_hour, (unsigned long)s.wwvb_irq_ms, s.wwvb_receptions);
+             s.brightness, dg, s.points, s.hv_dv / 10.0f, s.hv_peak_dv / 10.0f, s.sw12_cv / 100.0f, s.enc_count,
+             s.enc_presses, s.enc_releases, s.enc_button);
     c.resp = b;
 }
 
@@ -877,80 +871,6 @@ void rtcQ(Ctx &c)
     c.resp = b;
 }
 
-// ---------------------------------------------------------------- WWVB
-
-void wwvbSync(Ctx &c)
-{
-    if (needParams(c, 0, 0) && !app::wwvbSync()) {
-        fail(-200, "Execution error;WWVB: no receiver, nixie not answering, or a window running");
-    }
-}
-
-void wwvbAbort(Ctx &c)
-{
-    if (needParams(c, 0, 0)) {
-        app::wwvbCancel();
-    }
-}
-
-// WWVB:STAT? -> phase,last_result,last_sync_utc,delta_ms,attempts
-void wwvbStat(Ctx &c)
-{
-    static const char *ph[] = {"idle", "darkening", "receiving", "setting"};
-    static const char *ws[] = {"none", "receiving", "received", "failed", "cancelled", "bus_error"};
-    app::WwvbInfo w = app::wwvbInfo();
-    char t[24];
-    tk::formatUtc(t, w.lastSyncUtc);
-    char d[16] = "-";
-    if (w.lastDeltaMs != INT32_MIN) {
-        snprintf(d, sizeof(d), "%ld", (long)w.lastDeltaMs);
-    }
-    char b[96];
-    snprintf(b, sizeof(b), "%s,%s,%s,%s,%u", ph[w.phase],
-             w.lastResult == 0xFF ? "timeout" : w.lastResult < 6 ? ws[w.lastResult] : "?", t, d, w.attempts);
-    c.resp = b;
-}
-
-// WWVB:WINDow h,m | OFF : nightly window start, local time
-void wwvbWindow(Ctx &c)
-{
-    if (c.nparams == 1 && paramIs(c.params[0], "OFF")) {
-        settings::get().wwvbNightly = false;
-    } else {
-        // WWVB:WIND h,m[,h,m]: start, and the end (kept if not given). Equal times are no window.
-        long h, m, eh = 0, em = 0;
-        if (!needParams(c, 2, 4) || c.nparams == 3 || !num(c, 0, 1, 0, 23, h) || !num(c, 1, 1, 0, 59, m) ||
-            (c.nparams == 4 && (!num(c, 2, 1, 0, 23, eh) || !num(c, 3, 1, 0, 59, em)))) {
-            if (c.nparams == 3) {
-                fail(-109, "Missing parameter;end needs hour and minute");
-            }
-            return;
-        }
-        uint16_t end = c.nparams == 4 ? eh * 60 + em : settings::get().wwvbEndMin;
-        if (end == h * 60 + m) {
-            return fail(-224, "Illegal parameter value;start and end equal");
-        }
-        settings::get().wwvbNightly = true;
-        settings::get().wwvbMin = h * 60 + m;
-        settings::get().wwvbEndMin = end;
-    }
-    if (!settings::save()) {
-        fail(-200, "Execution error;NVS write failed");
-    }
-}
-
-void wwvbWindowQ(Ctx &c)
-{
-    const settings::Settings &s = settings::get();
-    char b[24];
-    if (s.wwvbNightly) {
-        snprintf(b, sizeof(b), "%u,%u,%u,%u", s.wwvbMin / 60, s.wwvbMin % 60, s.wwvbEndMin / 60, s.wwvbEndMin % 60);
-    } else {
-        snprintf(b, sizeof(b), "OFF");
-    }
-    c.resp = b;
-}
-
 // ---------------------------------------------------------------- network time
 
 // SYST:WIFI "ssid"[,"password"] | OFF. Saved; the password is never reported back. Quotes are
@@ -998,7 +918,7 @@ void systWifiQ(Ctx &c)
 void ntpSync(Ctx &c)
 {
     if (needParams(c, 0, 0) && !app::ntpSync()) {
-        fail(-200, "Execution error;NTP: no network set, low RAM, a sync or a WWVB window running");
+        fail(-200, "Execution error;NTP: no network set, low RAM, or a sync running");
     }
 }
 
@@ -1207,11 +1127,6 @@ const Command COMMANDS[] = {
     {"SYSTem:TZ", systTz},
     {"SYSTem:TZ?", systTzQ},
     {"RTC?", rtcQ},
-    {"WWVB:SYNC", wwvbSync},
-    {"WWVB:ABORt", wwvbAbort},
-    {"WWVB:STATus?", wwvbStat},
-    {"WWVB:WINDow", wwvbWindow},
-    {"WWVB:WINDow?", wwvbWindowQ},
     {"SYSTem:WIFI", systWifi},
     {"SYSTem:WIFI?", systWifiQ},
     {"NTP:SYNC", ntpSync},

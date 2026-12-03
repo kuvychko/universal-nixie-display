@@ -30,7 +30,6 @@ The boot counter and uptime are queryable so a host can detect reboots and resto
 | `NIX:HV ON\|OFF`, `NIX:BRIG 8-255`, `NIX:CLE`, `NIX:STAT?` | Nixie HV, dimming, fault clear, status (display v0.2) |
 | `SYST:TIME h,m,s` / `SYST:DATE y,m,d` / `SYST:TZ min[,US\|NONE]` | UTC time and date, written to the RTC; local offset and DST rule (display v0.2) |
 | `RTC?` | RTC time, oscillator-stop flag, temperature (display v0.2) |
-| `WWVB:SYNC` / `WWVB:ABOR` / `WWVB:STAT?` / `WWVB:WIND h,m[,h,m]\|OFF` | WWVB reception window now, cancel, result, nightly window start and end (display v0.2; the end v0.3) |
 | `SYST:WIFI "ssid"[,"password"]\|OFF` | The house network for NTP, saved; the query never returns the password (display v0.6) |
 | `NTP:SYNC` / `NTP:ABOR` / `NTP:STAT?` / `NTP:TIME h,m\|OFF` / `NTP:SERV "host"` / `NTP:DRIF?` | Network time sync now, cancel, result, daily sync time, server, the RTC drift history (display v0.6) |
 | `DIAG:HEAP?` | Internal RAM free, largest block, least free since boot (display v0.6) |

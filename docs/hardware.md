@@ -1243,7 +1243,8 @@ passes it on to the module:
   175 V into 11 kΩ, 13 mA with 1 MΩ; with 12 V removed the output falls below 30 V in about 2-3 s
   through 1 MΩ. Inrush (2026-11-06, same log): 7.3 A peak through a 1 Ω shunt, ≈ 1.2 ms; module
   input capacitor 470 µF 25 V. These set the values above.
-* Also used to turn the Nixie HV off for WWVB reception windows (see [Time sources](#time-sources)).
+* Also used to turn the Nixie HV off for WWVB reception windows, until WWVB was dropped (see
+  [Time sources](#time-sources)).
 
 ### Nixie board electrical design (Phase 1A, draft 2026-10-26)
 
@@ -1427,9 +1428,9 @@ Q101 is a DPAK, as the dekatron board's Q101, for its thermal mass in the soft s
 | GP0 | `NIX12_EN` | 12 V switch driver; pull-down, off in reset |
 | GP1 | `NIX_SPARE` | From the dekatron board's GP12 via its LK15; pull-down, use _open_ |
 | GP2 / GP3 | `SDA` / `SCL` | I2C1 target, main bus (as on the dekatron board) |
-| GP4 / GP5 | `WWVB_SDA` / `WWVB_SCL` | I2C0 controller, ES100 only; pull-ups here |
-| GP6 | `WWVB_EN` | Pull-down: ES100 in shutdown while unplugged or in reset |
-| GP7 | `WWVB_IRQ` | Pull-up; the edge is timestamped |
+| GP4 / GP5 | `WWVB_SDA` / `WWVB_SCL` | I2C0 controller, ES100 only; pull-ups here. Unused since WWVB was dropped (2026-12-02) |
+| GP6 | `WWVB_EN` | Pull-down: ES100 in shutdown while unplugged or in reset. Held low by the firmware since 2026-12-02 |
+| GP7 | `WWVB_IRQ` | Pull-up; the edge was timestamped. Unused since 2026-12-02 |
 | GP8 | `DRV_BL` | HV5622 blanking via U302; pull-down (tubes off in reset); PWM for dimming |
 | GP9 | `DRV_LE` | HV5622 latch enable via U302 |
 | GP10 / GP11 | `DRV_CLK` / `DRV_DATA` | SPI1 SCK / TX via U302; the HV5622 shifts on the falling clock edge |
@@ -1506,7 +1507,32 @@ disagree, the datasheet wins.
 own Wi-Fi, a daily sync to the house network, WWVB kept as it is. No hardware change: the 5 V
 budget below already allows for Wi-Fi transmit bursts. The radio is on only for the few seconds of
 a sync, and never during a WWVB window, so it adds no 2.4 GHz transmitter or supply transients
-next to the ES100 while it listens ([display firmware](../firmware/display/README.md#clock-and-windows)).
+next to the ES100 while it listens ([display firmware](../firmware/display/README.md#clock-and-time-sync)).
+
+**WWVB dropped (user, 2026-12-02).** The ES100 is taken out of the display and out of the
+firmware; NTP and the RTC are the time sources. In the enclosure it never decoded a frame, and the
+tests below place the cause in noise from the display itself, not in the signal or the harness:
+
+| Test (2026-11-29 to 2026-12-02, user) | Result |
+|---|---|
+| Nightly windows in the enclosure (01:00-04:00), backlight off, DS3231 32K / SQW off | No good frame |
+| A night on a clean bench supply instead of the 12 V wall adapter | No good frame |
+| Top cover with the Nixie board off, dekatron board moved away | No good frame |
+| Module and antennas 20 cm outside the enclosure, same harness | **Received** (18:35 Pacific) |
+| Module 5 cm from the enclosure, antennas at 45° to the front face (as built) | No good frame |
+| 5 cm, one antenna parallel to the front face, the other orthogonal | **Received** |
+| Inside the enclosure, that orientation, with and without the Nixie board | No good frame |
+
+With both HV converters already off during a window, what still runs is the 5 V buck (TPS54302
+with its unshielded 15 µH radial inductor on the dekatron board), the ESP32 module with its panel,
+both RP2040s and the 12 V adapter. The sensitivity to antenna orientation points to one local
+magnetic source; the buck inductor is the likely one but was not confirmed with a probe. Making it
+work would mean a shielded inductor, a remote antenna on its own lead, or both, for a source the
+daily NTP sync already covers.
+
+What stays: the Nixie board's ES100 landing (GP4-GP7, R307 / R308 fitted) and its harness, unused.
+The Nixie firmware holds `WWVB_EN` low, so a carrier plugged in later stays in shutdown. The
+receiver kit is kept, not fitted. The ES100 notes below are kept as the record of the design.
 
 **Optional modules on harnesses (user, 2026-10-26).** Both are add-ons on their own boards, not
 parts of the Nixie board; the display works without them. Each module already has header pins
@@ -1525,8 +1551,8 @@ female jacks on the module headers, each wire with a printed label naming its si
   antenna rods. Supply pair bundled side by side with the rest, not twisted (user, 2026-11-23:
   reception runs with both converters off, so the data sheet's p. 25 advice of twisted supply
   wires is held in reserve; twist them if reception is poor).
-* The Nixie RP2040 detects the ES100 by its device ID (register 0x0D = 0x10) and reports
-  "no receiver" when it is absent.
+* The Nixie RP2040 detected the ES100 by its device ID (register 0x0D = 0x10) and reported
+  "no receiver" when it was absent (firmware 0.1; removed in 0.2 with WWVB).
 
 * **RTC: ZS-042 module (DS3231),** the user's part, run with RTClib's `RTC_DS3231` in an earlier
   sketch. On the main I2C bus, through its harness from the Nixie board. Open, pending the DS3231
@@ -1541,7 +1567,7 @@ female jacks on the module headers, each wire with a printed label naming its si
   * **Coin cell:** the module's charging path (diode + resistor from VCC) is present and kept;
     the cell is an **LIR2032** (rechargeable; user, 2026-11-19). The charge voltage it reaches
     from a 3.3 V VCC and the DS3231 VBAT range are _open_ (datasheets).
-* **WWVB: EverSet ES100-MOD** on Universal Solder's carrier board, with two 60 × 10 mm ferrite
+* **WWVB: EverSet ES100-MOD** (dropped 2026-12-02, above; kept as the design record) on Universal Solder's carrier board, with two 60 × 10 mm ferrite
   antennas and a 90° holder (the user's kit, verified over I2C). From the ES100 data sheet v0.97
   (`docs/datasheets/es100/`, local copy, not redistributed):
   * Supply 2.0-3.6 V (abs max 3.6 V): the 3.3 V rail. Receive 8 mA, processing 28 mA, idle

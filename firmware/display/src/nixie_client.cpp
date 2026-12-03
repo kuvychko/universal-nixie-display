@@ -91,12 +91,6 @@ int frame(const Frame &f)
 
 int brightness(uint8_t duty) { return command(nix::OP_BRIGHTNESS, &duty, 1); }
 
-int wwvbStart(uint8_t mode, uint8_t antenna)
-{
-    uint8_t d[2] = {mode, antenna};
-    return command(nix::OP_WWVB_START, d, 2);
-}
-
 Stats stats() { return g_client.stats(); }
 
 } // namespace nixc
