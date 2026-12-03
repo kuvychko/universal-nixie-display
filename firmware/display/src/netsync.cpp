@@ -29,6 +29,7 @@ constexpr uint32_t PLAUSIBLE_UTC = 1735689600UL; // 2025-01-01: an earlier answe
 constexpr const char *HOSTNAME = "nixie-display";
 constexpr const char *NVS_NS = "und"; // settings.cpp's namespace
 constexpr const char *DRIFT_KEY = "ntp_drift";
+constexpr const char *STATS_KEY = "ntp_dstat";
 
 Phase g_phase = N_IDLE;
 Result g_result = NR_NONE;
@@ -39,8 +40,12 @@ char g_server[sizeof(settings::Settings::ntpServer)]; // lwIP keeps the pointer 
 
 Drift g_drift[DRIFT_N]; // newest first
 int g_driftN = 0;
+DriftStats g_stats = {};
 bool g_newDriftValid = false;
 Drift g_newDrift;
+Measure g_measure = M_NONE, g_newMeasure = M_NONE;
+uint8_t g_baseSrc = 0, g_newBaseSrc = 0;
+uint32_t g_baseAgeS = 0, g_newBaseAgeS = 0;
 
 void radioOff()
 {
@@ -62,9 +67,30 @@ void saveDrift()
 {
     Preferences p;
     if (p.begin(NVS_NS, false)) {
-        p.putBytes(DRIFT_KEY, g_drift, sizeof(Drift) * g_driftN);
+        if (g_driftN) {
+            p.putBytes(DRIFT_KEY, g_drift, sizeof(Drift) * g_driftN);
+            p.putBytes(STATS_KEY, &g_stats, sizeof(g_stats));
+        } else {
+            p.remove(DRIFT_KEY);
+            p.remove(STATS_KEY);
+        }
         p.end();
     }
+}
+
+void addStat(float x, uint32_t utc)
+{
+    DriftStats &s = g_stats;
+    if (!s.n) {
+        s.sinceUtc = utc;
+    } else {
+        s.mrSum += fabsf(x - s.last);
+    }
+    s.n++;
+    float d = x - s.mean;
+    s.mean += d / s.n;
+    s.m2 += d * (x - s.mean);
+    s.last = x;
 }
 
 void startAsking()
@@ -103,12 +129,24 @@ void take()
             g_deltaMs = (int32_t)d;
         }
     }
-    // Drift: only against a set by NTP (or WWVB, up to 0.6; a hand-set time is good to a second),
-    // over long enough for the 20 ms edge polling to matter little, and with the RTC carrying the time.
+    // Drift: only against a set by NTP (a hand-set time is good to a second; a WWVB set, up to 0.6,
+    // is not counted either), over long enough for the 20 ms edge polling to matter little, and with
+    // the RTC carrying the time.
     const settings::Settings &st = settings::get();
-    g_newDriftValid = g_deltaMs != INT32_MIN && tk::rtcPresent() &&
-                      (st.timeSetSrc == tk::SRC_NTP || st.timeSetSrc == tk::SRC_WWVB) && st.timeSetUtc &&
-                      next > st.timeSetUtc && next - st.timeSetUtc >= DRIFT_MIN_INTERVAL_S;
+    g_newBaseSrc = st.timeSetSrc;
+    g_newBaseAgeS = st.timeSetUtc && next > st.timeSetUtc ? next - st.timeSetUtc : 0;
+    if (g_deltaMs == INT32_MIN) {
+        g_newMeasure = M_UNSET;
+    } else if (!tk::rtcPresent()) {
+        g_newMeasure = M_NO_RTC;
+    } else if (st.timeSetSrc != tk::SRC_NTP || !g_newBaseAgeS) {
+        g_newMeasure = M_NOT_NTP;
+    } else if (g_newBaseAgeS < DRIFT_MIN_INTERVAL_S) {
+        g_newMeasure = M_SHORT;
+    } else {
+        g_newMeasure = M_ADDED;
+    }
+    g_newDriftValid = g_newMeasure == M_ADDED;
     if (g_newDriftValid) {
         float t = tk::rtcTempC();
         g_newDrift = {next, g_deltaMs, next - st.timeSetUtc, isnan(t) ? (int16_t)INT16_MIN : (int16_t)lroundf(t * 100)};
@@ -129,8 +167,12 @@ void complete()
         if (g_driftN < DRIFT_N) {
             g_driftN++;
         }
+        addStat(ppm(g_newDrift), g_newDrift.utc);
         saveDrift();
     }
+    g_measure = g_newMeasure;
+    g_baseSrc = g_newBaseSrc;
+    g_baseAgeS = g_newBaseAgeS;
     g_newDriftValid = false;
     g_phase = N_IDLE;
     g_result = NR_OK;
@@ -150,6 +192,12 @@ const char *resultName(Result r)
     return r <= NR_ABORTED ? N[r] : "?";
 }
 
+const char *measureName(Measure m)
+{
+    static const char *const N[] = {"none", "added", "short", "not_ntp", "no_rtc", "unset"};
+    return m <= M_UNSET ? N[m] : "?";
+}
+
 void begin()
 {
     Preferences p;
@@ -159,7 +207,17 @@ void begin()
             p.getBytes(DRIFT_KEY, g_drift, n);
             g_driftN = n / sizeof(Drift);
         }
+        bool seed = g_driftN && !(p.isKey(STATS_KEY) && p.getBytesLength(STATS_KEY) == sizeof(g_stats));
+        if (!seed && g_driftN) {
+            p.getBytes(STATS_KEY, &g_stats, sizeof(g_stats));
+        }
         p.end();
+        if (seed) { // a history from 0.6/0.7, kept before the statistics were
+            for (int i = g_driftN - 1; i >= 0; i--) {
+                addStat(ppm(g_drift[i]), g_drift[i].utc);
+            }
+            saveDrift();
+        }
     }
 }
 
@@ -232,13 +290,25 @@ void abort()
 
 bool busy() { return g_phase != N_IDLE; }
 
-Info info() { return {g_phase, g_result, settings::get().lastNtpUtc, g_deltaMs, g_rssi}; }
+Info info()
+{
+    return {g_phase, g_result, settings::get().lastNtpUtc, g_deltaMs, g_rssi, g_measure, g_baseSrc, g_baseAgeS};
+}
 
 int drift(Drift *out, int max)
 {
     int n = g_driftN < max ? g_driftN : max;
     memcpy(out, g_drift, sizeof(Drift) * n);
     return n;
+}
+
+DriftStats driftStats() { return g_stats; }
+
+void clearDrift()
+{
+    g_driftN = 0;
+    g_stats = {};
+    saveDrift();
 }
 
 } // namespace netsync

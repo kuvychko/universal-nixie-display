@@ -319,13 +319,22 @@ bool fake() { return getenv("RENDER_FAKE_NTP") != nullptr; }
 bool configured() { return fake(); }
 bool busy() { return false; }
 
+// A month of daily syncs, newest first, ms the clock was ahead of NTP after a day; one way out.
+const int32_t DELTA[] = {121, 140, 96, 133, 151, 118, 102, 160, 137, 125, 88, 143, 129, 110, 147,
+                         131, 99, 122, 138, 116, 154, 127, 105, 134, 262, 119, 141, 108, 126, 136};
+constexpr int FAKE_N = (int)(sizeof(DELTA) / sizeof(DELTA[0]));
+constexpr int FAKE_ALL = FAKE_N + 9; // some rolled off the history already
+
 Info info()
 {
-    Info n = {N_IDLE, fake() ? NR_OK : NR_NONE, 0, INT32_MIN, INT8_MIN};
+    Info n = {N_IDLE, fake() ? NR_OK : NR_NONE, 0, INT32_MIN, INT8_MIN, M_NONE, 0, 0};
     if (fake()) {
         n.lastSyncUtc = 1795846500; // 2026-11-28 06:15 UTC
         n.lastDeltaMs = 120;
         n.rssi = -61;
+        n.measure = M_SHORT; // to check the layout of the note
+        n.baseSrc = 3;
+        n.baseAgeS = 9 * 3600 + 1800;
     }
     return n;
 }
@@ -335,13 +344,33 @@ int drift(Drift *out, int max)
     if (!fake()) {
         return 0;
     }
-    static const int32_t DELTA[] = {121, 140, 96, 133, 151, 118, 102, 160, 137, 125, 88, 143};
-    int n = (int)(sizeof(DELTA) / sizeof(DELTA[0]));
-    n = n < max ? n : max;
+    int n = FAKE_N < max ? FAKE_N : max;
     for (int i = 0; i < n; i++) {
         out[i] = {1795846500u - 86400u * i, DELTA[i], 86400u, (int16_t)(2150 + 10 * (i % 4))};
     }
     return n;
+}
+
+DriftStats driftStats()
+{
+    DriftStats s = {};
+    if (!fake()) {
+        return s;
+    }
+    for (int i = FAKE_ALL - 1; i >= 0; i--) {
+        float x = DELTA[i % FAKE_N] * 1000.0f / 86400;
+        if (!s.n) {
+            s.sinceUtc = 1795846500u - 86400u * i;
+        } else {
+            s.mrSum += fabsf(x - s.last);
+        }
+        s.n++;
+        float d = x - s.mean;
+        s.mean += d / s.n;
+        s.m2 += d * (x - s.mean);
+        s.last = x;
+    }
+    return s;
 }
 
 } // namespace netsync

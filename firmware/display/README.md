@@ -4,6 +4,19 @@ ESP32 firmware for the ESP32-2432S028R display board ("CYD"), the instrument's s
 decides what is displayed; the controllers own timing and hardware state
 ([architecture](../../docs/architecture.md#ownership)).
 
+**Version 0.8 (2026-12-03): built; the drift view checked in the renderer with made-up numbers,
+not yet on the display.** The 2026-12-03 sync set the clock 161 ms off NTP but added no drift
+measurement: something had set the clock less than 12 h before, which 0.7 did not report. New since
+0.7:
+* the drift view is a scatter against time: both axes fit the data (a week across at least), with
+  the mean and individuals-chart (XmR) control limits, and the points outside them in red;
+* 30 measurements kept instead of 14, and running statistics of every measurement since the last
+  `NTP:DRIF:CLE` beside them, so what rolls off still counts toward the mean and the limits
+  (`NTP:DRIF:STAT?`; seeded from the history at the first boot of 0.8);
+* when a good sync adds no measurement, the drift view and `NTP:STAT?` say why (set too recently,
+  set by hand, no RTC, time unset);
+* a WWVB set is no longer accepted as the base of a measurement.
+
 **Version 0.7 (2026-12-02): running in the assembled display, against Nixie firmware 0.2
 (protocol 2; `NIX:STAT?` checked).** WWVB removed: the ES100 never received in the enclosure, and
 the user dropped it ([hardware.md](../../docs/hardware.md#time-sources)). Gone: the reception
@@ -152,7 +165,7 @@ be read; Digits holds 10 s after 10,000 digits.
 
 | Mode | Nixies | Dekatron | TFT | Encoder / touch |
 |---|---|---|---|---|
-| Clock | Local `HHMMSS`; right points of tubes 2 and 4 lit for the first half of each second | Steps to the units of the seconds once a second (one turn per 10 s) | Time, date, UTC offset and DST, last NTP sync, RTC temperature and its last measured drift, the daily sync time. Drift view: one bar per measurement in ppm (up: the RTC runs fast), the newest orange; the last in s/day and ppm with its interval and the RTC temperature; the mean | Touch: the drift view and back |
+| Clock | Local `HHMMSS`; right points of tubes 2 and 4 lit for the first half of each second | Steps to the units of the seconds once a second (one turn per 10 s) | Time, date, UTC offset and DST, last NTP sync, RTC temperature and its last measured drift, the daily sync time. Drift view: the last 30 measurements in ppm against the date (up: the RTC runs fast), the newest orange, both axes fitted to the data; from 5 measurements, the mean (solid) and the XmR control limits (dashed) of all since the last clear, points outside them red; the last in ppm and s/day with its interval and the RTC temperature; the count, mean and limits; why the last sync added nothing, if it did not | Touch: the drift view and back |
 | Collatz | n, right-aligned | Gauge of log10 n (6 decades fill the ring); spins 2 turns on reaching 1 | The rule on top (even: n -> n/2, odd: n -> 3n+1), the branch just taken lit; under it the step's arithmetic (41 odd: 3x41+1 = 124); the trajectory, scaled to its length and peak | Turn: start value (restarts) |
 | Primes | The last prime, held until the next (the count runs at 5 per second by default) | Gauge of the gap since the last prime (½ cathode per count, full at 20); spins once on a twin prime | Ulam spiral, primes lit; count, primes (twins), last prime | Turn: rate 1-20 per second |
 | Kaprekar | Tubes 1-4 the number with leading zeroes (in base b), tube 6 the step | Gauge of the steps so far out of the most any start needs; spins once at a constant; steps round a cycle while the tubes show its members | Base 2-10, 3 or 4 digits, on the top line. Steps view: the number as digit tiles; copies slide into high-first order and then low-first, the difference appears under a line and becomes the next number; the journey so far in a column, its end (fixed point or cycle) lit when a number comes back. Every-number view (touch): the steps each start needs to its end, the current start's bar lit and labelled "your start", and where they end (a constant, or which cycle, with counts) | Steps view: turn for the start (repdigits skipped). Every-number view: turn for the base. Touch: the other view; touch the top line: 3/4 digits |
@@ -250,9 +263,16 @@ be read; Digits holds 10 s after 10,000 digits.
      modes hold 140 kB), `radio`, `aborted`. A failed sync is tried again after 10 min, up to 6 times
      a day.
   6. **RTC drift:** each sync first measures the clock against NTP. If the clock was last set by NTP
-     (or WWVB, up to 0.6; a hand-set time is good only to a second) 12 h or more before, with the RTC carrying
-     it, that difference over the interval is the RTC's drift. The last 14 are kept in NVS with the
-     RTC temperature (`NTP:DRIF?`). The timekeeper finds the RTC's second edge to within its 20 ms
+     (a hand-set time is good only to a second; WWVB sets counted up to 0.7) 12 h or more before,
+     with the RTC carrying it, that difference over the interval is the RTC's drift. A manual sync or
+     a hand set therefore starts the next interval over. Otherwise `NTP:STAT?` and the drift view
+     say why nothing was added. The last 30 are kept in NVS with the RTC temperature (`NTP:DRIF?`).
+     Running statistics of every measurement since the last `NTP:DRIF:CLE` are kept beside them
+     (`NTP:DRIF:STAT?`), so the measurements that roll off still count. From 5 measurements the
+     view draws the individuals-chart (XmR) limits, the mean ± 2.66 × the mean moving range. The
+     moving range follows day-to-day scatter, not a slow trend such as ageing. The usual rule asks
+     20-25 points before limits are trusted. Clear the statistics when the RTC or its battery
+     changes. The timekeeper finds the RTC's second edge to within its 20 ms
      poll, so a day's measurement resolves about 0.2 ppm. No spec band is drawn until the fitted
      chip's marking (DS3231SN or DS3231M) is read: their datasheets differ.
 * **Dekatron EXERCISE:** the clock's 1 step/s counts as slow running, so the controller raises
@@ -323,10 +343,12 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `SYST:WIFI "ssid"[,"password"]` / `SYST:WIFI OFF`, `SYST:WIFI?` | The network for NTP, saved. No password: an open network; else 8-64 characters; neither may contain `"`. `?` gives `"ssid",<1 if a password is saved>` or `OFF`, never the password |
 | `NTP:SYNC` | Sync now (-200 with no network set, short of RAM, or while one runs) |
 | `NTP:ABOR` | Cancel a sync (one already setting the clock finishes) |
-| `NTP:STAT?` | `<phase>,<last result>,<last sync UTC>,<clock minus NTP in ms, or ->,<RSSI dBm at the last connect, or ->`; phases `idle`, `connecting`, `asking`, `setting` |
+| `NTP:STAT?` | `<phase>,<last result>,<last sync UTC>,<clock minus NTP in ms, or ->,<RSSI dBm at the last connect, or ->,<drift measure>,<base source>,<base age s>`; phases `idle`, `connecting`, `asking`, `setting`. Drift measure: what the last good sync did with its difference, `added`, `short` (the clock set under 12 h before), `not_ntp` (last set by hand or WWVB), `no_rtc`, `unset`, or `none` (no good sync since boot); measured against the set by `<base source>` (`ntp`, `manual`, `wwvb`, `none`) `<base age>` before |
 | `NTP:TIME h,m` / `NTP:TIME OFF`, `NTP:TIME?` | The daily sync, local time; OFF stops it (a display that does not know the time still tries) |
 | `NTP:SERV "host"`, `NTP:SERV?` | NTP server, saved |
-| `NTP:DRIF?` | The drift history: the count, then for each, newest first, `utc,delta_ms,interval_s,ppm,temp_c` |
+| `NTP:DRIF?` | The drift history, the last 30: the count, then for each, newest first, `utc,delta_ms,interval_s,ppm,temp_c` |
+| `NTP:DRIF:STAT?` | Every measurement since the last clear: `count,since_utc,mean_ppm,sd_ppm,mr_bar_ppm,lcl_ppm,ucl_ppm` (`-` where too few; the limits from 5) |
+| `NTP:DRIF:CLE` | Forget the drift history and its statistics (after the RTC or its battery changes) |
 | `DIAG:HEAP?` | Internal RAM free, its largest free block, and the least free since boot, in bytes |
 | `NIX:HV ON\|OFF` | `HV_ON` / `HV_OFF` |
 | `NIX:RAW "012345"[,points]` | `FRAME`, tube 1 first; `-` or a space is dark; points as a number (`0x` for hex), bit 2(t-1) left and 2(t-1)+1 right point of tube t |

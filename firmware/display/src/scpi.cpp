@@ -929,7 +929,9 @@ void ntpAbort(Ctx &c)
     }
 }
 
-// NTP:STAT? -> phase,last_result,last_sync_utc,delta_ms,rssi_dbm ("-" where none)
+// NTP:STAT? -> phase,last_result,last_sync_utc,delta_ms,rssi_dbm,drift_measure,base_src,base_age_s
+// ("-" where none). drift_measure: what the last good sync did with delta_ms (netsync::Measure),
+// measured against the set by base_src base_age_s before.
 void ntpStat(Ctx &c)
 {
     netsync::Info n = netsync::info();
@@ -942,8 +944,14 @@ void ntpStat(Ctx &c)
     if (n.rssi != INT8_MIN) {
         snprintf(r, sizeof(r), "%d", n.rssi);
     }
-    char b[96];
-    snprintf(b, sizeof(b), "%s,%s,%s,%s,%s", netsync::phaseName(n.phase), netsync::resultName(n.lastResult), t, d, r);
+    char a[12] = "-";
+    if (n.baseAgeS) {
+        snprintf(a, sizeof(a), "%lu", (unsigned long)n.baseAgeS);
+    }
+    char b[128];
+    snprintf(b, sizeof(b), "%s,%s,%s,%s,%s,%s,%s,%s", netsync::phaseName(n.phase), netsync::resultName(n.lastResult),
+             t, d, r, netsync::measureName((netsync::Measure)n.measure),
+             n.measure == netsync::M_NONE ? "-" : tk::sourceName(n.baseSrc), a);
     c.resp = b;
 }
 
@@ -1017,6 +1025,35 @@ void ntpDriftQ(Ctx &c)
         snprintf(b, sizeof(b), ",%s,%ld,%lu,%.2f,%s", t, (long)d[i].deltaMs, (unsigned long)d[i].intervalS,
                  netsync::ppm(d[i]), temp);
         c.resp += b;
+    }
+}
+
+// NTP:DRIFt:STATs? -> count,since_utc,mean_ppm,sd_ppm,mr_bar_ppm,lcl_ppm,ucl_ppm: every measurement
+// since the last NTP:DRIFt:CLEar, also those rolled off the history ("-" where too few)
+void ntpDriftStatsQ(Ctx &c)
+{
+    netsync::DriftStats s = netsync::driftStats();
+    netsync::DriftLimits l = netsync::limits(s);
+    char t[24], b[128], m[12] = "-", sd[12] = "-", lim[40] = "-,-,-";
+    tk::formatUtc(t, s.sinceUtc);
+    if (s.n) {
+        snprintf(m, sizeof(m), "%.3f", s.mean);
+    }
+    if (s.n > 1) {
+        snprintf(sd, sizeof(sd), "%.3f", netsync::stdDev(s));
+    }
+    if (l.valid) {
+        snprintf(lim, sizeof(lim), "%.3f,%.3f,%.3f", l.mrBar, l.lcl, l.ucl);
+    }
+    snprintf(b, sizeof(b), "%lu,%s,%s,%s,%s", (unsigned long)s.n, t, m, sd, lim);
+    c.resp = b;
+}
+
+// NTP:DRIFt:CLEar: forget the history and the statistics, e.g. after the RTC or its battery changed
+void ntpDriftClear(Ctx &c)
+{
+    if (needParams(c, 0, 0)) {
+        netsync::clearDrift();
     }
 }
 
@@ -1137,6 +1174,8 @@ const Command COMMANDS[] = {
     {"NTP:SERVer", ntpServer},
     {"NTP:SERVer?", ntpServerQ},
     {"NTP:DRIFt?", ntpDriftQ},
+    {"NTP:DRIFt:STATs?", ntpDriftStatsQ},
+    {"NTP:DRIFt:CLEar", ntpDriftClear},
     {"DIAGnostic:HEAP?", diagHeapQ},
     {"DIAGnostic:TOUCh:CAL", diagTouchCal},
     {"DIAGnostic:TOUCh?", diagTouchQ},

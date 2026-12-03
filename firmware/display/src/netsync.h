@@ -3,10 +3,13 @@
 // next second boundary, radio off. The tubes stay lit: nothing here touches the controllers.
 //
 // Each sync first measures the clock against NTP. Over 12 h or more since the clock was last set by
-// NTP, that is the RTC's drift, kept as a history of the last DRIFT_N measurements (NVS).
+// NTP, that is the RTC's drift, kept as a history of the last DRIFT_N measurements (NVS). Running
+// statistics of every measurement since the last NTP:DRIFt:CLEar are kept beside it, so what rolls
+// off the history still counts: they give the control limits (DriftStats).
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <math.h>
 #include <stdint.h>
 
 namespace netsync {
@@ -22,8 +25,18 @@ enum Result : uint8_t {
     NR_RADIO,          // the Wi-Fi stack would not start
     NR_ABORTED,        // mode change, NTP:ABORt
 };
+// Whether the last good sync added a drift measurement, and if not, why.
+enum Measure : uint8_t {
+    M_NONE = 0,  // no good sync since boot
+    M_ADDED,
+    M_SHORT,     // the clock was set less than DRIFT_MIN_INTERVAL_S before
+    M_NOT_NTP,   // the clock was last set by hand (good to a second) or the source is unknown
+    M_NO_RTC,    // the time ran on millis() alone
+    M_UNSET,     // the clock had no time
+};
 const char *phaseName(Phase p);
 const char *resultName(Result r);
+const char *measureName(Measure m);
 
 struct Info {
     Phase phase;
@@ -31,6 +44,9 @@ struct Info {
     uint32_t lastSyncUtc; // last good sync (saved), 0 = never
     int32_t lastDeltaMs;  // clock minus NTP at the last sync; INT32_MIN if the clock was unset
     int8_t rssi;          // dBm at the last connect; INT8_MIN if none
+    uint8_t measure;      // Measure: what the last good sync did with its difference
+    uint8_t baseSrc;      // tk::Source of the set it was measured against
+    uint32_t baseAgeS;    // and how long before; 0 if unknown
 };
 
 // One drift measurement: the clock minus NTP (deltaMs) at utc, intervalS after the clock was last
@@ -41,10 +57,40 @@ struct Drift {
     uint32_t intervalS;
     int16_t tempC100; // RTC temperature x 100; INT16_MIN if unknown
 };
-constexpr int DRIFT_N = 14;
+constexpr int DRIFT_N = 30; // a month of daily syncs
 constexpr uint32_t DRIFT_MIN_INTERVAL_S = 12 * 3600UL;
 inline float ppm(const Drift &d) { return d.intervalS ? d.deltaMs * 1000.0f / d.intervalS : 0; }
 inline float secondsPerDay(const Drift &d) { return d.intervalS ? d.deltaMs * 86.4f / d.intervalS : 0; }
+
+// Every measurement since sinceUtc, in ppm, as running sums (Welford for the mean and spread; the
+// moving range for the limits). Saved with the history; cleared with it.
+struct DriftStats {
+    uint32_t n;
+    uint32_t sinceUtc; // the first counted; 0 if none
+    float mean;
+    float m2;          // sum of squared deviations from the mean
+    float mrSum;       // sum of |x[i] - x[i-1]|, n - 1 terms
+    float last;        // the newest, for the next moving range
+};
+inline float stdDev(const DriftStats &s) { return s.n > 1 ? sqrtf(s.m2 / (s.n - 1)) : 0; }
+
+// Individuals (XmR) chart limits: the mean +- 2.66 x the mean moving range (2.66 = 3 / d2, d2 =
+// 1.128 for ranges of two). The moving range follows point-to-point scatter and not a slow trend
+// such as the crystal's ageing, which would widen limits taken from the standard deviation.
+// Drawn from DRIFT_LIMITS_MIN measurements; a usual rule asks 20-25 before the limits are trusted.
+constexpr uint32_t DRIFT_LIMITS_MIN = 5;
+struct DriftLimits {
+    bool valid;
+    float center, lcl, ucl, mrBar;
+};
+inline DriftLimits limits(const DriftStats &s)
+{
+    if (s.n < DRIFT_LIMITS_MIN) {
+        return {false, s.mean, 0, 0, 0};
+    }
+    float mr = s.mrSum / (s.n - 1);
+    return {true, s.mean, s.mean - 2.66f * mr, s.mean + 2.66f * mr, mr};
+}
 
 void begin();
 void poll();
@@ -54,5 +100,7 @@ void abort();      // a sync already setting the clock finishes
 bool busy();       // a sync runs (the radio is on, or the clock is about to be set)
 Info info();
 int drift(Drift *out, int max); // newest first; the count copied
+DriftStats driftStats();
+void clearDrift();              // the history and the statistics (NVS too)
 
 } // namespace netsync

@@ -51,7 +51,8 @@ taken out (December 2026), and the clock now sets itself from the network.
 **Network time: running since 2026-11-30 (firmware v0.6).** Once given the house Wi-Fi
 over USB, the display asks an internet time server once a day, with its radio switched on only for
 those few seconds. Each sync also measures how far the
-real-time clock drifted since the last; a touch on the clock screen shows the history.
+real-time clock drifted since the last; a touch on the clock screen shows a month of them against
+the date, with control limits drawn from every measurement so far.
 
 ## Controls { #controls }
 

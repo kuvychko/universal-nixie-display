@@ -166,22 +166,61 @@ private:
         snprintf(b, n, "%02u-%02u %02u:%02u", s.month, s.day, s.hour, s.minute);
     }
 
-    // The drift history: one bar per NTP measurement, oldest on the left, newest in neon orange, in
-    // ppm (up: the RTC runs fast). Redrawn when a measurement is added.
+    // Why the last good sync added no drift measurement; false if it added one or there was none.
+    static bool measureNote(char *b, size_t len, const netsync::Info &i)
+    {
+        switch (i.measure) {
+        case netsync::M_SHORT:
+            snprintf(b, len, "last sync not counted: set %.1f h before", i.baseAgeS / 3600.0f);
+            return true;
+        case netsync::M_NOT_NTP:
+            snprintf(b, len, "last sync not counted: set %s before",
+                     i.baseSrc == tk::SRC_MANUAL ? "by hand" : i.baseSrc == tk::SRC_WWVB ? "by WWVB" : "not by NTP");
+            return true;
+        case netsync::M_NO_RTC:
+            snprintf(b, len, "last sync not counted: no RTC");
+            return true;
+        case netsync::M_UNSET:
+            snprintf(b, len, "last sync not counted: the time was unset");
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    // A dashed horizontal line.
+    static void dashH(int x, int y, int w, uint16_t col)
+    {
+        auto &g = ui::gfx();
+        for (int i = 0; i < w; i += 6) {
+            g.drawFastHLine(x + i, y, i + 3 <= w ? 3 : w - i, col);
+        }
+    }
+
+    // The drift history as a scatter against time: the last DRIFT_N measurements in ppm (up: the RTC
+    // runs fast), the newest in neon orange. Both axes fit the data: at least a week across, at least
+    // 0.5 ppm high. From DRIFT_LIMITS_MIN measurements on, the mean (solid) and the XmR control limits
+    // (dashed) of every measurement since the last clear (netsync.h), and points outside them in red.
+    // Redrawn when a sync changes something.
     void drawDrift()
     {
         netsync::Drift d[netsync::DRIFT_N];
         int n = netsync::drift(d, netsync::DRIFT_N);
-        uint32_t key = n ? d[0].utc + n : 0;
+        netsync::DriftStats st = netsync::driftStats();
+        netsync::Info inf = netsync::info();
+        uint32_t key = (n ? d[0].utc : 0) ^ ((uint32_t)n << 24) ^ (st.n << 12) ^ ((uint32_t)inf.measure << 29) ^
+                       inf.lastSyncUtc;
         if (key == driftKey_) {
             return;
         }
         driftKey_ = key;
         ui::clearArea();
         auto &g = ui::gfx();
-        ui::text("RTC drift against NTP", ui::W / 2, ui::AREA_Y + 12, ui::C_TEXT, ui::C_BG, &fonts::Font2,
-                 middle_center);
+        char b[72];
+        bool noted = measureNote(b, sizeof(b), inf);
         if (!n) {
+            ui::text("RTC drift against NTP", ui::W / 2, ui::AREA_Y + 12, ui::C_TEXT, ui::C_BG, &fonts::Font2,
+                     middle_center);
             static const char *const L[] = {"Nothing measured yet.",
                                             "",
                                             "Each network sync compares the clock with",
@@ -195,61 +234,120 @@ private:
             if (!netsync::configured()) {
                 ui::text("No network set: SYST:WIFI", ui::W / 2, ui::AREA_Y + 172, ui::C_WARN, ui::C_BG, &fonts::Font2,
                          middle_center);
+            } else if (noted) {
+                ui::text(b, ui::W / 2, ui::AREA_Y + 172, ui::C_WARN, ui::C_BG, &fonts::Font2, middle_center);
             }
             return;
         }
-        // Scale: symmetric about zero, the first of 1, 2, 5, 10 ... ppm that holds the largest.
-        float big = 0, sum = 0;
-        for (int i = 0; i < n; i++) {
-            big = fmaxf(big, fabsf(netsync::ppm(d[i])));
-            sum += netsync::ppm(d[i]);
+        ui::text("RTC drift against NTP, ppm", ui::W / 2, ui::AREA_Y + 9, ui::C_TEXT, ui::C_BG, &fonts::Font2,
+                 middle_center);
+        netsync::DriftLimits lim = netsync::limits(st);
+
+        // y: the points and the limits, in steps of 1, 2 or 5 x 10^k, four or five of them.
+        float lo = netsync::ppm(d[0]), hi = lo;
+        for (int i = 1; i < n; i++) {
+            lo = fminf(lo, netsync::ppm(d[i]));
+            hi = fmaxf(hi, netsync::ppm(d[i]));
         }
-        float top = 1;
-        for (float step : {1.0f, 2.0f, 5.0f, 10.0f, 20.0f, 50.0f, 100.0f, 200.0f, 500.0f, 1000.0f}) {
-            top = step;
-            if (big <= step) {
+        if (lim.valid) {
+            lo = fminf(lo, lim.lcl);
+            hi = fmaxf(hi, lim.ucl);
+        }
+        if (hi - lo < 0.5f) {
+            float m = (hi + lo) / 2;
+            lo = m - 0.25f;
+            hi = m + 0.25f;
+        }
+        float step = 1000;
+        for (float k : {0.1f, 0.2f, 0.5f, 1.0f, 2.0f, 5.0f, 10.0f, 20.0f, 50.0f, 100.0f, 200.0f, 500.0f}) {
+            if ((hi - lo) / k <= 4) {
+                step = k;
                 break;
             }
         }
-        constexpr int PX = 40, PW = ui::W - PX - 8, PY = ui::AREA_Y + 28, PH = 104;
-        constexpr int ZERO = PY + PH / 2, HALF = PH / 2 - 2;
-        g.drawRect(PX, PY, PW, PH, ui::C_GRID);
-        g.drawFastHLine(PX, ZERO, PW, ui::C_DIM);
-        char b[72];
+        float y0 = floorf(lo / step - 0.25f) * step, y1 = ceilf(hi / step + 0.25f) * step; // a margin
+        int dec = step < 0.95f ? 1 : 0;
+
+        // x: from a week (or the oldest, if longer ago) before the newest, to the newest.
+        uint32_t t1 = d[0].utc, span = t1 - d[n - 1].utc;
+        span = span < 7 * 86400UL ? 7 * 86400UL : span;
+        uint32_t t0 = t1 - span;
+
+        constexpr int PX = 40, PY = ui::AREA_Y + 20, PW = ui::W - PX - 8, PH = 108, IN = 8;
+        auto xOf = [&](uint32_t t) { return PX + IN + (int)((float)(t - t0) / span * (PW - 2 * IN)); };
+        auto yOf = [&](float v) { return PY + PH - 1 - (int)lroundf((v - y0) / (y1 - y0) * (PH - 1)); };
+
         g.setFont(&fonts::Font0);
         g.setTextColor(ui::C_DIM, ui::C_BG);
         g.setTextDatum(middle_right);
-        snprintf(b, sizeof(b), "+%g", top);
-        g.drawString(b, PX - 4, PY + 4);
-        g.drawString("0", PX - 4, ZERO);
-        snprintf(b, sizeof(b), "-%g", top);
-        g.drawString(b, PX - 4, PY + PH - 4);
-        g.drawString("ppm", PX - 4, PY + PH / 4);
-        const int slot = PW / netsync::DRIFT_N, bw = slot - 6;
-        g.setTextDatum(top_center);
-        for (int i = 0; i < n; i++) {
-            const netsync::Drift &m = d[n - 1 - i]; // oldest first, the newest at the right edge
-            int x = PX + (netsync::DRIFT_N - n + i) * slot + 4;
-            int h = (int)lroundf(netsync::ppm(m) / top * HALF);
-            uint16_t col = i == n - 1 ? ui::C_NIXIE : ui::C_ACCENT;
-            if (h > 0) {
-                g.fillRect(x, ZERO - h, bw, h, col);
-            } else if (h < 0) {
-                g.fillRect(x, ZERO + 1, bw, -h, col);
+        for (float v = y0; v <= y1 + step / 2; v += step) {
+            int y = yOf(v);
+            g.drawFastHLine(PX, y, PW, fabsf(v) < step / 2 ? ui::C_DIM : ui::C_GRID);
+            if (fabsf(v) < step / 2) {
+                snprintf(b, sizeof(b), "0");
+            } else {
+                snprintf(b, sizeof(b), "%+.*f", dec, v);
             }
-            snprintf(b, sizeof(b), "%u", civil::fromUnix(tk::local(m.utc)).day);
-            g.drawString(b, x + bw / 2, PY + PH + 3);
+            g.drawString(b, PX - 4, y);
         }
+        // Days: a tick at each local midnight, the date under every kth.
+        int32_t off = tk::localOffsetS(t1);
+        float perDay = 86400.0f / span * (PW - 2 * IN);
+        int every = 1;
+        for (int k : {1, 2, 5, 7, 10, 14}) {
+            every = k;
+            if (k * perDay >= 22) {
+                break;
+            }
+        }
+        g.setTextDatum(top_center);
+        uint32_t mid = ((t0 + off) / 86400 + 1) * 86400 - off;
+        for (uint32_t t = mid; t <= t1; t += 86400) {
+            int x = xOf(t);
+            civil::Time c = civil::fromUnix(t + off);
+            bool label = (int)((t + off) / 86400) % every == 0;
+            g.drawFastVLine(x, PY + PH - (label ? 5 : 3), label ? 5 : 3, ui::C_DIM);
+            if (label) {
+                snprintf(b, sizeof(b), "%u", c.day);
+                g.drawString(b, x, PY + PH + 3);
+            }
+        }
+        g.drawRect(PX, PY, PW, PH, ui::C_GRID);
+        if (lim.valid) {
+            g.drawFastHLine(PX + 1, yOf(lim.center), PW - 2, ui::C_DIM);
+            dashH(PX + 1, yOf(lim.ucl), PW - 2, ui::C_WARN);
+            dashH(PX + 1, yOf(lim.lcl), PW - 2, ui::C_WARN);
+        }
+        for (int i = n - 1; i >= 0; i--) { // the newest drawn last, on top
+            float v = netsync::ppm(d[i]);
+            bool out = lim.valid && (v > lim.ucl || v < lim.lcl);
+            uint16_t col = out ? ui::C_BAD : i == 0 ? ui::C_NIXIE : ui::C_ACCENT;
+            g.fillCircle(xOf(d[i].utc), yOf(v), i == 0 ? 4 : 3, col);
+        }
+
         const netsync::Drift &l = d[0];
         char temp[16] = "";
         if (l.tempC100 != INT16_MIN) {
             snprintf(temp, sizeof(temp), ", %.1f C", l.tempC100 / 100.0f);
         }
-        snprintf(b, sizeof(b), "last: %+.2f s/day (%+.2f ppm) in %.1f h%s", netsync::secondsPerDay(l),
-                 netsync::ppm(l), l.intervalS / 3600.0f, temp);
-        ui::text(b, ui::W / 2, ui::AREA_Y + 160, ui::C_NIXIE, ui::C_BG, &fonts::Font2, middle_center);
-        snprintf(b, sizeof(b), "mean of %d: %+.2f ppm = %+.2f s/day", n, sum / n, sum / n * 0.0864f);
-        ui::text(b, ui::W / 2, ui::AREA_Y + 178, ui::C_DIM, ui::C_BG, &fonts::Font2, middle_center);
+        snprintf(b, sizeof(b), "last: %+.2f ppm = %+.2f s/day in %.0f h%s", netsync::ppm(l), netsync::secondsPerDay(l),
+                 l.intervalS / 3600.0f, temp);
+        ui::text(b, ui::W / 2, ui::AREA_Y + 150, ui::C_NIXIE, ui::C_BG, &fonts::Font2, middle_center);
+        char since[16];
+        civil::Time s = civil::fromUnix(tk::local(st.sinceUtc));
+        snprintf(since, sizeof(since), "%02u-%02u", s.month, s.day);
+        if (lim.valid) {
+            snprintf(b, sizeof(b), "%lu from %s: mean %+.2f, lim %+.2f..%+.2f", (unsigned long)st.n, since,
+                     lim.center, lim.lcl, lim.ucl);
+        } else {
+            snprintf(b, sizeof(b), "%lu from %s: mean %+.2f, limits from %lu", (unsigned long)st.n, since, st.mean,
+                     (unsigned long)netsync::DRIFT_LIMITS_MIN);
+        }
+        ui::text(b, ui::W / 2, ui::AREA_Y + 167, ui::C_DIM, ui::C_BG, &fonts::Font2, middle_center);
+        if (noted) {
+            measureNote(b, sizeof(b), inf);
+            ui::text(b, ui::W / 2, ui::AREA_Y + 184, ui::C_WARN, ui::C_BG, &fonts::Font2, middle_center);
+        }
     }
 
     uint32_t lastUtc_ = 0;
