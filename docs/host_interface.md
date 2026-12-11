@@ -8,7 +8,10 @@ parameters: [firmware/display/README.md](../firmware/display/README.md#host-inte
 ## Framing
 
 _Open:_ baud rate, line terminator, maximum line length, response timeout, number formatting,
-behaviour on host open (the CH340 resets the ESP32 on open in the divider; verify on this board).
+behaviour on host open (the CH340 resets the ESP32 on open in the divider). On this board, opened
+with DTR and RTS held off (pyserial, Windows 11), the ESP32 did not reset: no boot output and the
+running mode kept (2026-12-11, display v0.8; `tools/display_demo.py` opens it this way). Opening
+with the default DTR/RTS is untested.
 The boot counter and uptime are queryable so a host can detect reboots and restore its display.
 
 ## Commands
