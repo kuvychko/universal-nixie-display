@@ -111,7 +111,7 @@ shortest one. On average the tours ended this far above it:
 | Sets where 2-opt found the shortest tour | 25 of 30 | 8 | 0 | 0 | 0 | 0 |
 | Sets where Lin-Kernighan found it | 30 of 30 | 29 | 18 | 2 | 0 | 0 |
 | Lin-Kernighan's work, as a multiple of 2-opt's | 6 | 6 | 8 | 8 | 7 | 5 |
-| Lin-Kernighan at the moment 2-opt is done | 21 % | 31 % | 33 % | 26 % | 25 % | 27 % |
+| Lin-Kernighan at the moment 2-opt is done | 21 % | 30 % | 33 % | 26 % | 25 % | 27 % |
 
 So with an equal budget 2-opt finishes first, and at that moment it is ahead: Lin-Kernighan is
 still a quarter to a third above the shortest tour. Given five to eight times the work,
@@ -122,7 +122,8 @@ whether you have the time.
 
 *Every set of cities, not only the averages. 2-opt's result depends a great deal on the set: with
 100 cities one tour ended 0.5 % above the shortest and another 21 %. Lin-Kernighan's spread is much
-narrower. One set of 400 cities is missing: the exact solver did not finish it in four hours.*
+narrower. Two sets are missing: one of 400 cities, which the exact solver did not finish in four
+hours, and one of 500, for which no exact result was recorded.*
 
 The more cities, the more Lin-Kernighan's extra work pays. Measured against each other, as the
 dekatron does, the 2-opt tour ended longer than Lin-Kernighan's by 5.5 % on average with 50
@@ -197,13 +198,14 @@ alone. On the same sets of cities, HiGHS on one core of a PC:
 |---|---|---|---|---|
 | Relaxation, below the shortest tour: two roads per city alone | 3.6 % | 5.2 % | 7.8 % | 7.7 % |
 | Relaxation: Miller–Tucker–Zemlin | 17.5 % | 19.8 % | 21.2 % | 20.5 % |
-| Relaxation: Dantzig–Fulkerson–Johnson, all its constraints | 0.0 % | 0.3 % | 0.6 % | 0.7 % |
-| Time to prove the shortest tour, median: Miller–Tucker–Zemlin | 0.4 s | 7 s | 36 s | 6 min |
+| Relaxation: Dantzig–Fulkerson–Johnson, all its constraints | 0.0 % | 0.2 % | 0.6 % | 0.7 % |
+| Time to prove the shortest tour, median: Miller–Tucker–Zemlin | 0.4 s | 7 s | 36 s | over 5.8 min |
 | Time to prove it: Dantzig–Fulkerson–Johnson | 0.1 s | 0.1 s | 0.2 s | 0.7 s |
 
-With 50 cities, Miller–Tucker–Zemlin did not finish 9 of the 30 sets within 15 minutes.
+With 50 cities, Miller–Tucker–Zemlin did not finish 9 of the 30 sets within 15 minutes; counting
+those at the 15-minute limit gives a median of 5.8 minutes, so the true median is longer.
 Dantzig–Fulkerson–Johnson proved the shortest tour for every set up to 300 cities, and for all but
-one of the 60 sets of 400 and 500; a set of 500 cities took 40 minutes (median). The record exact
+two of the 60 sets of 400 and 500 (one timed out at four hours; for one, no result was recorded); a set of 500 cities took 40 minutes (median). The record exact
 solvers, such as Concorde, build on the same idea, with many more kinds of constraint added as they
 are needed, and have proven the shortest tour through tens of thousands of cities.
 

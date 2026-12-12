@@ -32,12 +32,15 @@ single-threaded per set, with one set per worker process.
 
 ## Results (HiGHS 1.16, one core per set)
 
-- **DFJ** proved the optimum for 329 of 330 sets. One set of 400 cities (seed 26) was not proven
-  within 4 h. Median time: under 1 s up to 50 cities, 66 s at 200, 10 min at 300, 19 min at 400
+- **DFJ** proved the optimum for 328 of 330 sets. One set of 400 cities (seed 26) was not proven
+  within 4 h, and one set of 500 cities (seed 3) has no row in `exact.csv`: no result was
+  recorded for it. Median time: under 1 s up to 50 cities, 59 s at 200, 10 min at 300, 19 min at 400
   and 40 min at 500 (longest 2.4 h). At 500 cities, 130 to 262 subtour constraints were needed.
 - **MTZ** found the same optimum wherever it finished. Within 15 minutes it proved 30 of 30 sets at
-  10 and 20 cities, 29 of 30 at 30 and 21 of 30 at 50. Median time: 0.4 s, 7 s, 36 s and 6 min.
-  For one set of 50 (seed 10), the worker never returned a result, so it is counted as not proven.
+  10 and 20 cities, 29 of 30 at 30 and 21 of 30 at 50. Median time: 0.4 s, 7 s, 36 s, and at 50 at
+  least 5.8 min (the nine sets not proven counted at the 15-minute limit, so the true median is
+  longer). For one set of 50 (seed 10), the worker never returned a result, so it is counted as not
+  proven.
 - **LP bound below the optimum**, mean, for N = 10, 20, 30 and 50:
   - degree constraints alone: 3.6, 5.2, 7.8 and 7.7 %;
   - MTZ: 17.5, 19.8, 21.2 and 20.5 %;

@@ -27,7 +27,7 @@
 //   LK above optimum      0.0%   0.0%   0.5%   1.0%   1.3%   1.5%
 //   2-opt's work           180    490   1.8k   4.9k  14.8k    74k
 //   LK's work             1.1k   3.1k  13.6k    40k    99k   399k
-//   LK when 2-opt is done  21%    31%    33%    26%    25%    27%  (above the optimum)
+//   LK when 2-opt is done  21%    30%    33%    26%    25%    27%  (above the optimum)
 // So 2-opt finishes first with a good tour, and LK, behind at that moment, goes on to a better
 // one. LK ended on the optimum for 30 of 30 sets of 10 cities, 29 of 20, 18 of 50; 2-opt for 25, 8
 // and 0. From 20 random tours each: on a 6 x 6 grid LK found the optimum 18 times and 2-opt twice;

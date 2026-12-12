@@ -222,7 +222,8 @@ be read; Digits holds 10 s after 10,000 digits.
 * **Travelling salesman:** the firmware's own code, compiled on the PC (2026-11-30; 30 random sets
   of cities for each N), against the shortest tour proven by an exact solver
   ([`tools/tsp_exact`](../../tools/tsp_exact/README.md): HiGHS, subtour constraints added as
-  needed; 329 of the 330 sets proven, one set of 400 not within 4 h), on average:
+  needed; 328 of the 330 sets proven: one set of 400 not within 4 h, and no result recorded for one set of
+  500), on average:
 
   | N | 10 | 20 | 50 | 100 | 200 | 500 |
   |---|---|---|---|---|---|---|
@@ -231,7 +232,7 @@ be read; Digits holds 10 s after 10,000 digits.
   | sets ending on the optimum, 2-opt / LK | 25 / 30 | 8 / 29 | 0 / 18 | 0 / 2 | 0 / 0 | 0 / 0 |
   | 2-opt's work (units) | 180 | 490 | 1.8 k | 4.9 k | 14.8 k | 74 k |
   | LK's work (units) | 1.1 k | 3.1 k | 13.6 k | 40 k | 99 k | 399 k |
-  | LK when 2-opt is done | 21 % | 31 % | 33 % | 26 % | 25 % | 27 % |
+  | LK when 2-opt is done | 21 % | 30 % | 33 % | 26 % | 25 % | 27 % |
 
   So 2-opt finishes first, and LK is behind at that moment; it spends 5-8 times the work and ends
   shorter. On a 6 × 6 grid from 20 random tours LK found the optimum 18 times and 2-opt twice; on
