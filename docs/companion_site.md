@@ -247,7 +247,10 @@ The site follows the build, one phase at a time, and only ever describes what ha
 Done 2026-11-28, with the display assembled and running: the home page hero and the default
 link preview became the instrument (`website/assets/display-finished.jpg`, `og-display.jpg`); "The
 display" moved from plan to the modes as they run (display firmware v0.3); Build and investigate
-gained "Assembling the display", with the Nixie board and enclosure photographs. Still to come for
+gained "Assembling the display", with the Nixie board and enclosure photographs. On 2026-12-11
+the hero and the link preview were replaced by a photograph of that day (`display-hero.jpg`,
+`og-display.jpg`), the clock screen showing NTP instead of WWVB; `display-finished.jpg` stays on
+the Build page. Still to come for
 Phase 2: the IN-14 numeral-stack figure checked against a tube.
 
 Also on 2026-11-28 the site changed its emphasis: it now leads with the clock and **Mathematics

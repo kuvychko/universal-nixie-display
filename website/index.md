@@ -14,10 +14,10 @@ mathematics, from prime numbers and curious arithmetic sequences to probability,
 and chaos.
 { .lead }
 
-![The assembled display in its clock mode: six IN-14 Nixies on top of the black printed enclosure showing 19 10 09, the A101 dekatron end-on in its housing at the right of the row, and on the front the touchscreen showing the time, the date and the status of each part, with the knob to its right](assets/display-finished.jpg)
+![The display in its clock mode: six IN-14 Nixies on top of the black printed enclosure showing 19 35 43, the A101 dekatron end-on in its housing at the right of the row with its glow lit, and on the front the touchscreen showing the time, Friday 2026-12-11, the last NTP sync and the RTC's temperature and drift, with the knob to its right](assets/display-hero.jpg)
 
-*The display assembled, 2026-11-28, in its clock mode: the Nixies show the time, the dekatron's
-glow steps one cathode a second, and the touchscreen gives the date.*
+*The display in its clock mode, 2026-12-11: the Nixies show the time, the dekatron's glow steps
+one cathode a second, and the touchscreen gives the date.*
 
 **[Explore mathematics in motion](mathematics/index.md)** · **[Discover the clock and display](display.md)** · **[Watch the video](https://youtube.com/shorts/MowrdO3rhWQ)**
 

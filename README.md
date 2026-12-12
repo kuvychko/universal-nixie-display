@@ -14,11 +14,11 @@ computer, Raspberry Pi or experiment over USB, with a small SCPI-style command s
 
 ## The finished display
 
-<img src="website/assets/display-finished.jpg" alt="The assembled display in its clock mode: six IN-14 Nixies on top of the black printed enclosure showing 19 10 09, the A101 dekatron end-on in its housing at the right of the row, and on the front the touchscreen showing the time, the date and the status of WWVB, the RTC, the dekatron and the Nixies, with the knob to its right" width="640">
+<img src="website/assets/display-hero.jpg" alt="The display in its clock mode: six IN-14 Nixies on top of the black printed enclosure showing 19 35 43, the A101 dekatron end-on in its housing at the right of the row with its glow lit, and on the front the touchscreen showing the time, Friday 2026-12-11, the last NTP sync and the RTC's temperature and drift, with the knob to its right" width="640">
 
-*The display assembled, 2026-11-28, in its clock mode: the Nixies show the time, the dekatron's
-glow steps one cathode a second (one turn every ten seconds), and the touchscreen gives the date
-and the state of each part.*
+*The display in its clock mode, 2026-12-11: the Nixies show the time, the dekatron's glow steps
+one cathode a second (one turn every ten seconds), and the touchscreen gives the date, the last
+network sync and the RTC's measured drift.*
 
 <a href="https://youtube.com/shorts/MowrdO3rhWQ"><img src="website/assets/display-video-still.jpg" alt="Still from the video: the finished display in its logistic-map mode, six lit IN-14s showing 357507, the A101's glow on the ring at the right, the cobweb diagram at r = 3.57 on the touchscreen; title card: Universal Nixie Display, Mathematics in motion" height="400"></a>
 

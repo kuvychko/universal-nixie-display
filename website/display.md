@@ -9,9 +9,9 @@ image_alt: "The finished display: six lit IN-14 Nixies and the A101 dekatron on 
 Six IN-14 Nixies showing digits, one A101 dekatron showing a moving glow, a 2.8" touchscreen and
 a rotary encoder for local control, and a USB serial port for a computer to send numbers to it.
 
-![The assembled display in its clock mode: six IN-14 Nixies on top of the black printed enclosure showing 19 10 09, the A101 dekatron end-on in its housing at the right of the row, and on the front the touchscreen showing the time, the date and the status of each part, with the knob to its right](assets/display-finished.jpg)
+![The display in its clock mode: six IN-14 Nixies on top of the black printed enclosure showing 19 35 43, the A101 dekatron end-on in its housing at the right of the row with its glow lit, and on the front the touchscreen showing the time, Friday 2026-12-11, the last NTP sync and the RTC's temperature and drift, with the knob to its right](assets/display-hero.jpg)
 
-*The display assembled, 2026-11-28, in its clock mode.*
+*The display in its clock mode, 2026-12-11.*
 
 [![Still from the video: the finished display in its logistic-map mode, six lit IN-14s showing 357507, the A101's glow on the ring at the right, the cobweb diagram at r = 3.57 on the touchscreen; title card: Universal Nixie Display, Mathematics in motion](assets/display-video-still.jpg){ width="320" }](https://youtube.com/shorts/MowrdO3rhWQ)
 
