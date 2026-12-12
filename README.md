@@ -20,7 +20,11 @@ computer, Raspberry Pi or experiment over USB, with a small SCPI-style command s
 glow steps one cathode a second (one turn every ten seconds), and the touchscreen gives the date
 and the state of each part.*
 
-It runs the [display firmware](firmware/display/README.md) v0.6 on the ESP32 touchscreen, which
+<a href="https://youtube.com/shorts/MowrdO3rhWQ"><img src="website/assets/display-video-still.jpg" alt="Still from the video: the finished display in its logistic-map mode, six lit IN-14s showing 357507, the A101's glow on the ring at the right, the cobweb diagram at r = 3.57 on the touchscreen; title card: Universal Nixie Display, Mathematics in motion" height="400"></a>
+
+*A short video walk-through of the finished display: [watch on YouTube](https://youtube.com/shorts/MowrdO3rhWQ).*
+
+It runs the [display firmware](firmware/display/README.md) v0.9 on the ESP32 touchscreen, which
 drives the Nixie and dekatron controllers over I2C. Built in: a clock on the DS3231, and thirteen
 demonstrations (Collatz, primes, Kaprekar's routine in bases 2-10, Monte Carlo π, the logistic
 map, the digits of π and e, a pendulum, a double pendulum, number bases, the simplex method,
@@ -30,9 +34,10 @@ sleep when idle, dark night hours, and [SCPI commands](docs/host_interface.md) o
 time comes from a daily network (NTP) sync and a battery-backed clock. Each demonstration, with its mathematics and what
 to try: [Mathematics in motion](https://kuvychko.github.io/universal-nixie-display/mathematics/).
 
-<img src="website/assets/display-open-front.jpg" alt="The display open, from the front: the touchscreen and knob in the front panel, the dekatron controller board on the base plate behind them, and the top panel stood on its edge at the back with the Nixie board on its underside, the harness tied in bundles between them" height="300"> <img src="website/assets/nixie-board-tubes-lit.jpg" alt="The Nixie board on the bench before it went into the enclosure, the six IN-14s lit showing 1 2 3 4 5 6" height="300">
+<img src="website/assets/display-open-no-wwvb.jpg" alt="The display open and running, from above: the top panel turned over at the left with the Nixie board underneath, the six IN-14s and the A101 lit; the dekatron board on its mount on the base plate at the right, and the touchscreen and knob in the front panel along the bottom" height="300"> <img src="website/assets/nixie-board-tubes-lit.jpg" alt="The Nixie board on the bench before it went into the enclosure, the six IN-14s lit showing 1 2 3 4 5 6" height="300">
 
-*Open for service, and the Nixie board on the bench before it went in (both 2026-11-28). How it
+*Open for service and running, with the WWVB receiver gone from the base plate (2026-12-03), and
+the Nixie board on the bench before it went in (2026-11-28). How it
 went together, step by step, with more photos:
 [Build and investigate](https://kuvychko.github.io/universal-nixie-display/build/#assembling-the-display).*
 
@@ -93,7 +98,7 @@ MCU is in reset or being flashed. See [docs/architecture.md](docs/architecture.m
 **The display is assembled and running (2026-11-28).** The Nixie board is built: all six IN-14s
 light every digit and both points, it held full load with no fault, and it starts dark
 ([assembly log](characterization/nixie/2026-11-19_assembly_log.md)). In the enclosure the ESP32
-display drives both controllers over I2C; [display firmware](firmware/display/README.md) v0.6
+display drives both controllers over I2C; [display firmware](firmware/display/README.md) v0.9
 runs the clock and its thirteen demonstrations with no bus errors. The dekatron controller/PSU is as
 it was after its one-hour soak at 2000 steps/s without a count error
 ([soak](characterization/dekatron/2026-11-15_overlap_soak.md)); its step-rate limits are in the
@@ -119,7 +124,7 @@ module's trimmer, to be glued. The planning baseline is
 | 1C | Dekatron controller/PSU PCB, BOM, fab files | Done: boards and parts received 2026-10-15/16 |
 | 1D | Sectional bring-up and standalone firmware | **In progress:** board 1 brought up (steps 1-3), step-rate limits measured (3a); motion, index check and a one-hour soak with HV (step 4); driven over I2C by the display since 2026-11-28; the remaining step 5 tests open |
 | 2 | Nixie PSU qualification and six-tube controller/mount | **Built:** board 1 assembled, tubes fitted and Gate 4 passed (2026-11-28); in the enclosure, Gate 5 partly done |
-| 3 | ESP32 UI, encoder, I2C master, USB host commands | **In progress:** display firmware v0.7 in the assembled display (clock, thirteen demonstrations, knob and touch, sleep, SCPI, network time); WWVB dropped 2026-12-02 |
+| 3 | ESP32 UI, encoder, I2C master, USB host commands | **In progress:** display firmware v0.9 in the assembled display (clock, thirteen demonstrations, knob and touch, sleep, SCPI, network time); WWVB dropped 2026-12-02 |
 | 4 | Enclosure | **Assembled** (2026-11-28): base plate, board mount, front, back and top panels printed and fitted, the parts still in design; the tilt base dropped (user, 2026-11-28) |
 | 5 | Rev A release | Not started |
 
@@ -235,7 +240,7 @@ with the tube lit ([assembly log](characterization/dekatron/2026-10-24_assembly_
 | `hardware/nixie/` | Nixie controller/mount KiCad project; board 1 built (2026-11-28) |
 | `hardware/power/` | Placeholder (empty): the purchased Nixie HV module's bench results are in `characterization/nixie/`, the power harness in [docs/hardware.md](docs/hardware.md) |
 | `hardware/lib/` | Shared symbols and footprints (planned; the dekatron board's own library is in `hardware/dekatron/lib/`) |
-| `firmware/display/` | ESP32 main application, PlatformIO: [modes, controls and commands](firmware/display/README.md), v0.6 (Phase 3) |
+| `firmware/display/` | ESP32 main application, PlatformIO: [modes, controls and commands](firmware/display/README.md), v0.9 (Phase 3) |
 | `firmware/dekatron/` | RP2040 dekatron controller and standalone diagnostics: [spec and build](firmware/dekatron/README.md), v0.2 (Phase 1D) |
 | `firmware/dekatron-bringup/` | Dekatron board bring-up firmware: HV enable, guide drive, status over USB serial |
 | `firmware/nixie/` | RP2040 Nixie controller: [spec and build](firmware/nixie/README.md), v0.1 (Phase 2) |
@@ -299,6 +304,10 @@ delivery, shipping included. Assembly started two days later, and board 1 carrie
 on top of the finished display.
 
 Thank you, PCBWay, for supporting an open-source hardware project!
+
+<img src="website/assets/nixie-pcbs.jpg" alt="Two bare Nixie controller/mount boards: the component side above and the tube side, with its six IN-14 footprints, below" width="640">
+
+*The Nixie boards as received, 2026-11-19: component side (top) and tube side (bottom).*
 
 <img src="website/assets/dekatron-pcbs-packaged.jpg" alt="The dekatron boards as delivered: sealed in bubble wrap with a silica-gel desiccant pack and PCBWay's order labels (QR code blurred)" height="380"> <img src="website/assets/dekatron-pcbs.jpg" alt="The five bare dekatron controller/PSU boards: four top side up and one bottom side up, with clean milled edges" height="380">
 

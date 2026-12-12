@@ -71,7 +71,7 @@ opened to show the perf board.*
 
 !!! info "Status"
     The display is assembled and running (2026-11-28): both controller boards, the six IN-14s, the
-    A101 and the ESP32 touchscreen, in the printed enclosure, under display firmware v0.7. Still
+    A101 and the ESP32 touchscreen, in the printed enclosure, under display firmware v0.9. Still
     open: the rest of the enclosure wiring checks, and a build guide,
     which will follow a fully tested instrument. The dekatron board's bring-up is below; the
     [assembly](#assembling-the-display) comes after it.
@@ -112,8 +112,14 @@ with the six tubes soldered last
 ([assembly log](https://github.com/kuvychko/universal-nixie-display/blob/main/characterization/nixie/2026-11-19_assembly_log.md)).
 Then everything went into the printed enclosure: the dekatron board, the real-time clock, the
 WWVB receiver and the Nixie HV module on the base plate; the touchscreen and the knob on the front
-panel; the Nixie board and the dekatron's housing on the top panel. The photos are all from
-2026-11-28, the day it came together.
+panel; the Nixie board and the dekatron's housing on the top panel. Most of the photos are
+from 2026-11-28, the day it came together.
+
+![Two bare Nixie controller/mount boards: above, the component side with the pads for the three HV5622 drivers, the RP2040-Zero at the right and the harness connectors along the bottom edge; below, the tube side with six numbered IN-14 footprints, N6 to N1, each in a silkscreened circle](assets/nixie-pcbs.jpg)
+
+*Two bare Nixie boards as received from [PCBWay](https://www.pcbway.com/), photographed
+2026-11-19, the day assembly started: the component side (top) and the tube side (bottom),
+164 × 53 mm, two layers.*
 
 ![The Nixie board on the bench, its component side up: three HV5622 driver chips, the RP2040-Zero at the right with its USB cable, and temporary red and black leads; the six tubes, soldered to the other side, show as dark shapes behind the board](assets/nixie-board-side-a.jpg)
 
@@ -149,6 +155,11 @@ its two antennas at right angles (since removed: it never received inside the en
 
 *Open for service: the top panel lifts off and turns over, with enough slack in the harness to
 reach the Nixie board, which is held by screws in brass inserts.*
+
+![The display open and running, from above: on the left, the top panel turned over with the Nixie board underneath, the six IN-14s lit and the A101 glowing at the end of the row; on the right, the dekatron board on its mount on the base plate, the DC jack in the back panel, and an empty stretch of white base plate where the WWVB receiver was; the touchscreen and the knob in the front panel along the bottom](assets/display-open-no-wwvb.jpg)
+
+*The same view on 2026-12-03, after the WWVB receiver came out: the right-hand end of the base
+plate, where its board and antennas sat, is now empty. Running with the top panel turned over.*
 
 ![The display open, from the front: the touchscreen and knob in the front panel, the dekatron board on the base plate, and the top panel stood on its edge at the back with the Nixie board on its underside, the harness tied in bundles between them](assets/display-open-front.jpg)
 

@@ -13,6 +13,10 @@ a rotary encoder for local control, and a USB serial port for a computer to send
 
 *The display assembled, 2026-11-28, in its clock mode.*
 
+[![Still from the video: the finished display in its logistic-map mode, six lit IN-14s showing 357507, the A101's glow on the ring at the right, the cobweb diagram at r = 3.57 on the touchscreen; title card: Universal Nixie Display, Mathematics in motion](assets/display-video-still.jpg){ width="320" }](https://youtube.com/shorts/MowrdO3rhWQ)
+
+*A short video walk-through of the display ([watch on YouTube](https://youtube.com/shorts/MowrdO3rhWQ)).*
+
 The touchscreen decides **what** is shown. Two small controller boards, one for the dekatron and
 one for the Nixies, decide **how**: they generate the pulses and switching the tubes need, so that
 the timing never depends on the user interface. See the

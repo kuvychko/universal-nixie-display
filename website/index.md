@@ -19,12 +19,17 @@ and chaos.
 *The display assembled, 2026-11-28, in its clock mode: the Nixies show the time, the dekatron's
 glow steps one cathode a second, and the touchscreen gives the date.*
 
-**[Explore mathematics in motion](mathematics/index.md)** · **[Discover the clock and display](display.md)**
+**[Explore mathematics in motion](mathematics/index.md)** · **[Discover the clock and display](display.md)** · **[Watch the video](https://youtube.com/shorts/MowrdO3rhWQ)**
+
+[![Still from the video: the finished display in its logistic-map mode, six lit IN-14s showing 357507, the A101's glow on the ring at the right, the cobweb diagram at r = 3.57 on the touchscreen; title card: Universal Nixie Display, Mathematics in motion](assets/display-video-still.jpg){ width="320" }](https://youtube.com/shorts/MowrdO3rhWQ)
+
+*A short video walk-through of the finished display
+([watch on YouTube](https://youtube.com/shorts/MowrdO3rhWQ)).*
 
 ## Mathematics in motion
 
 The Nixies give numbers a physical presence, the dekatron expresses motion and size through a
-moving glow, and the screen reveals the structure behind them. Twelve demonstrations are built
+moving glow, and the screen reveals the structure behind them. Thirteen demonstrations are built
 in; four of them:
 
 <div class="grid cards" markdown>

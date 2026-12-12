@@ -47,6 +47,11 @@ milled edges (no break-away tab remnants to file), ready to use straight out of 
 
 *As delivered, October 2026 (QR code blurred).*
 
+![Two bare Nixie controller/mount boards: the component side above and the tube side, with its six IN-14 footprints, below](assets/nixie-pcbs.jpg){ width="480" }
+
+*The Nixie boards as received: component side (top) and tube side (bottom), photographed
+2026-11-19.*
+
 ## Licences
 
 - **Text, diagrams, photographs and hardware:** [CERN-OHL-P v2](https://ohwr.org/cern_ohl_p_v2.txt).
