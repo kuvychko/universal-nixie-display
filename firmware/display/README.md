@@ -4,8 +4,24 @@ ESP32 firmware for the ESP32-2432S028R display board ("CYD"), the instrument's s
 decides what is displayed; the controllers own timing and hardware state
 ([architecture](../../docs/architecture.md#ownership)).
 
-**Version 0.8 (2026-12-03): built; the drift view checked in the renderer with made-up numbers,
-not yet on the display.** The 2026-12-03 sync set the clock 161 ms off NTP but added no drift
+**Version 0.9 (2026-12-11): running in the assembled display; the drift view checked in the
+renderer with made-up numbers at 10, 60, 150 and 256 measurements.** The 10 measurements under
+0.8 loaded unchanged. `DIAG:NVS?` after the update: 113 of 630 entries used, 517 free; a full
+history takes about 130 and twice that while it is rewritten, inside the some 500 that NVS can use
+(it keeps one of its five pages free).
+The drift history keeps 256 measurements instead of 30, one per pixel column of the chart (about
+8.5 months of daily syncs), then rolls. A 0.8 history loads as it is; going back to 0.8 would drop
+a history of more than 30. New since 0.8:
+* the drift chart's time axis grows with the history as before, and past about 80 days it is
+  labelled by month instead of day; the markers shrink as the points crowd, and points outside the
+  control limits are drawn last and never at the smallest size;
+* the chart and `NTP:DRIF?` read the history in place: a copy of it (4 kB) on the loop's stack
+  would not have been safe;
+* `NTP:DRIF? [max]`: the newest 30 by default, as before, up to all 256;
+* `DIAG:NVS?`: the room in the settings partition, and whether the last write of the history
+  succeeded (the history is now a 4 kB blob there).
+
+**Version 0.8 (2026-12-03): running in the assembled display (`*IDN?`, 2026-12-11).** The 2026-12-03 sync set the clock 161 ms off NTP but added no drift
 measurement: something had set the clock less than 12 h before, which 0.7 did not report. New since
 0.7:
 * the drift view is a scatter against time: both axes fit the data (a week across at least), with
@@ -165,7 +181,7 @@ be read; Digits holds 10 s after 10,000 digits.
 
 | Mode | Nixies | Dekatron | TFT | Encoder / touch |
 |---|---|---|---|---|
-| Clock | Local `HHMMSS`; right points of tubes 2 and 4 lit for the first half of each second | Steps to the units of the seconds once a second (one turn per 10 s) | Time, date, UTC offset and DST, last NTP sync, RTC temperature and its last measured drift, the daily sync time. Drift view: the last 30 measurements in ppm against the date (up: the RTC runs fast), the newest orange, both axes fitted to the data; from 5 measurements, the mean (solid) and the XmR control limits (dashed) of all since the last clear, points outside them red; the last in ppm and s/day with its interval and the RTC temperature; the count, mean and limits; why the last sync added nothing, if it did not | Touch: the drift view and back |
+| Clock | Local `HHMMSS`; right points of tubes 2 and 4 lit for the first half of each second | Steps to the units of the seconds once a second (one turn per 10 s) | Time, date, UTC offset and DST, last NTP sync, RTC temperature and its last measured drift, the daily sync time. Drift view: the last 256 measurements in ppm against the date (up: the RTC runs fast), the newest orange, both axes fitted to the data (days, or months past about 80 days), the markers smaller as they crowd; from 5 measurements, the mean (solid) and the XmR control limits (dashed) of all since the last clear, points outside them red; the last in ppm and s/day with its interval and the RTC temperature; the count, mean and limits; why the last sync added nothing, if it did not | Touch: the drift view and back |
 | Collatz | n, right-aligned | Gauge of log10 n (6 decades fill the ring); spins 2 turns on reaching 1 | The rule on top (even: n -> n/2, odd: n -> 3n+1), the branch just taken lit; under it the step's arithmetic (41 odd: 3x41+1 = 124); the trajectory, scaled to its length and peak | Turn: start value (restarts) |
 | Primes | The last prime, held until the next (the count runs at 5 per second by default) | Gauge of the gap since the last prime (½ cathode per count, full at 20); spins once on a twin prime | Ulam spiral, primes lit; count, primes (twins), last prime | Turn: rate 1-20 per second |
 | Kaprekar | Tubes 1-4 the number with leading zeroes (in base b), tube 6 the step | Gauge of the steps so far out of the most any start needs; spins once at a constant; steps round a cycle while the tubes show its members | Base 2-10, 3 or 4 digits, on the top line. Steps view: the number as digit tiles; copies slide into high-first order and then low-first, the difference appears under a line and becomes the next number; the journey so far in a column, its end (fixed point or cycle) lit when a number comes back. Every-number view (touch): the steps each start needs to its end, the current start's bar lit and labelled "your start", and where they end (a constant, or which cycle, with counts) | Steps view: turn for the start (repdigits skipped). Every-number view: turn for the base. Touch: the other view; touch the top line: 3/4 digits |
@@ -266,7 +282,7 @@ be read; Digits holds 10 s after 10,000 digits.
      (a hand-set time is good only to a second; WWVB sets counted up to 0.7) 12 h or more before,
      with the RTC carrying it, that difference over the interval is the RTC's drift. A manual sync or
      a hand set therefore starts the next interval over. Otherwise `NTP:STAT?` and the drift view
-     say why nothing was added. The last 30 are kept in NVS with the RTC temperature (`NTP:DRIF?`).
+     say why nothing was added. The last 256 are kept in NVS with the RTC temperature (`NTP:DRIF?`).
      Running statistics of every measurement since the last `NTP:DRIF:CLE` are kept beside them
      (`NTP:DRIF:STAT?`), so the measurements that roll off still count. From 5 measurements the
      view draws the individuals-chart (XmR) limits, the mean ± 2.66 × the mean moving range. The
@@ -346,10 +362,11 @@ except `PING`, `CLEar` and the queries, and `DIAG:DEK:RAW?`) need `DISP:MODE REM
 | `NTP:STAT?` | `<phase>,<last result>,<last sync UTC>,<clock minus NTP in ms, or ->,<RSSI dBm at the last connect, or ->,<drift measure>,<base source>,<base age s>`; phases `idle`, `connecting`, `asking`, `setting`. Drift measure: what the last good sync did with its difference, `added`, `short` (the clock set under 12 h before), `not_ntp` (last set by hand or WWVB), `no_rtc`, `unset`, or `none` (no good sync since boot); measured against the set by `<base source>` (`ntp`, `manual`, `wwvb`, `none`) `<base age>` before |
 | `NTP:TIME h,m` / `NTP:TIME OFF`, `NTP:TIME?` | The daily sync, local time; OFF stops it (a display that does not know the time still tries) |
 | `NTP:SERV "host"`, `NTP:SERV?` | NTP server, saved |
-| `NTP:DRIF?` | The drift history, the last 30: the count, then for each, newest first, `utc,delta_ms,interval_s,ppm,temp_c` |
+| `NTP:DRIF? [max]` | The drift history, the newest 30, or `max` of them up to all 256: the count, then for each, newest first, `utc,delta_ms,interval_s,ppm,temp_c`. The whole history is about 12 kB, a second on the port, and the display waits on it meanwhile |
 | `NTP:DRIF:STAT?` | Every measurement since the last clear: `count,since_utc,mean_ppm,sd_ppm,mr_bar_ppm,lcl_ppm,ucl_ppm` (`-` where too few; the limits from 5) |
 | `NTP:DRIF:CLE` | Forget the drift history and its statistics (after the RTC or its battery changes) |
 | `DIAG:HEAP?` | Internal RAM free, its largest free block, and the least free since boot, in bytes |
+| `DIAG:NVS?` | The settings partition in 32-byte entries, `used,free,total,namespaces`, then `1` if the last write of the drift history succeeded, else `0`. A full history takes about 130 entries, twice that while it is rewritten |
 | `NIX:HV ON\|OFF` | `HV_ON` / `HV_OFF` |
 | `NIX:RAW "012345"[,points]` | `FRAME`, tube 1 first; `-` or a space is dark; points as a number (`0x` for hex), bit 2(t-1) left and 2(t-1)+1 right point of tube t |
 | `NIX:BRIG d`, `NIX:BRIG?` | REMOTE: `BRIGHTNESS` (0 or 8-255, judged by the controller). PRESET: the saved brightness, 8-255 |

@@ -3,6 +3,7 @@
 
 #include <Arduino.h>
 #include <esp_heap_caps.h>
+#include <nvs.h>
 #include <math.h>
 #include <string.h>
 
@@ -1009,11 +1010,19 @@ void ntpServerQ(Ctx &c)
     c.resp += "\"";
 }
 
-// NTP:DRIFt? -> count, then per measurement, newest first: utc,delta_ms,interval_s,ppm,temp_c
+// NTP:DRIFt? [max] -> count, then per measurement, newest first: utc,delta_ms,interval_s,ppm,temp_c.
+// The newest 30 by default (as before 0.9); max up to netsync::DRIFT_N. About 48 characters each: the
+// whole history is some 12 kB, a second at 115200 baud, and the loop waits on the port meanwhile.
 void ntpDriftQ(Ctx &c)
 {
-    netsync::Drift d[netsync::DRIFT_N];
-    int n = netsync::drift(d, netsync::DRIFT_N);
+    long max = 30;
+    if (!needParams(c, 0, 1) || (c.nparams && !num(c, 0, 1, 1, netsync::DRIFT_N, max))) {
+        return;
+    }
+    int n;
+    const netsync::Drift *d = netsync::drift(n);
+    n = n < max ? n : (int)max;
+    c.resp.reserve(8 + 48 * n);
     c.resp = String(n);
     for (int i = 0; i < n; i++) {
         char t[24], temp[12] = "-";
@@ -1064,6 +1073,21 @@ void diagHeapQ(Ctx &c)
     snprintf(b, sizeof(b), "%u,%u,%u", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+    c.resp = b;
+}
+
+// DIAG:NVS? -> used_entries,free_entries,total_entries,namespaces,drift_saved (1/0): the settings
+// partition, in 32-byte entries; the full drift history takes about 130 (4 kB), and twice that while it is
+// rewritten.
+void diagNvsQ(Ctx &c)
+{
+    nvs_stats_t st;
+    if (nvs_get_stats(NULL, &st) != ESP_OK) {
+        return fail(-200, "Execution error;NVS stats unavailable");
+    }
+    char b[64];
+    snprintf(b, sizeof(b), "%u,%u,%u,%u,%d", (unsigned)st.used_entries, (unsigned)st.free_entries,
+             (unsigned)st.total_entries, (unsigned)st.namespace_count, netsync::driftSaved() ? 1 : 0);
     c.resp = b;
 }
 
@@ -1177,6 +1201,7 @@ const Command COMMANDS[] = {
     {"NTP:DRIFt:STATs?", ntpDriftStatsQ},
     {"NTP:DRIFt:CLEar", ntpDriftClear},
     {"DIAGnostic:HEAP?", diagHeapQ},
+    {"DIAGnostic:NVS?", diagNvsQ},
     {"DIAGnostic:TOUCh:CAL", diagTouchCal},
     {"DIAGnostic:TOUCh?", diagTouchQ},
     {"DIAGnostic:I2C?", diagI2c},

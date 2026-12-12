@@ -57,7 +57,9 @@ struct Drift {
     uint32_t intervalS;
     int16_t tempC100; // RTC temperature x 100; INT16_MIN if unknown
 };
-constexpr int DRIFT_N = 30; // a month of daily syncs
+// One per pixel column of the Clock mode's drift chart (256 px across): about 8.5 months of daily
+// syncs, then the oldest rolls off. 16 bytes each, a 4 kB blob in NVS (DIAG:NVS? shows the room).
+constexpr int DRIFT_N = 256;
 constexpr uint32_t DRIFT_MIN_INTERVAL_S = 12 * 3600UL;
 inline float ppm(const Drift &d) { return d.intervalS ? d.deltaMs * 1000.0f / d.intervalS : 0; }
 inline float secondsPerDay(const Drift &d) { return d.intervalS ? d.deltaMs * 86.4f / d.intervalS : 0; }
@@ -99,8 +101,11 @@ bool start();      // false: running, no credentials or too little RAM (lastResu
 void abort();      // a sync already setting the clock finishes
 bool busy();       // a sync runs (the radio is on, or the clock is about to be set)
 Info info();
-int drift(Drift *out, int max); // newest first; the count copied
+// The history in place, newest first, n set to its count; valid until the next poll() (the main
+// loop's), which is the only writer. Read in place: DRIFT_N copies would not fit the loop's stack.
+const Drift *drift(int &n);
 DriftStats driftStats();
-void clearDrift();              // the history and the statistics (NVS too)
+void clearDrift();  // the history and the statistics (NVS too)
+bool driftSaved();  // the last write of the history to NVS succeeded (true before any)
 
 } // namespace netsync

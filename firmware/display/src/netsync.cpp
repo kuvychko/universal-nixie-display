@@ -40,6 +40,7 @@ char g_server[sizeof(settings::Settings::ntpServer)]; // lwIP keeps the pointer 
 
 Drift g_drift[DRIFT_N]; // newest first
 int g_driftN = 0;
+bool g_driftSaved = true;
 DriftStats g_stats = {};
 bool g_newDriftValid = false;
 Drift g_newDrift;
@@ -66,13 +67,16 @@ void finish(Result r)
 void saveDrift()
 {
     Preferences p;
+    g_driftSaved = false;
     if (p.begin(NVS_NS, false)) {
         if (g_driftN) {
-            p.putBytes(DRIFT_KEY, g_drift, sizeof(Drift) * g_driftN);
-            p.putBytes(STATS_KEY, &g_stats, sizeof(g_stats));
+            size_t len = sizeof(Drift) * g_driftN;
+            g_driftSaved = p.putBytes(DRIFT_KEY, g_drift, len) == len &&
+                           p.putBytes(STATS_KEY, &g_stats, sizeof(g_stats)) == sizeof(g_stats);
         } else {
             p.remove(DRIFT_KEY);
             p.remove(STATS_KEY);
+            g_driftSaved = true;
         }
         p.end();
     }
@@ -295,12 +299,13 @@ Info info()
     return {g_phase, g_result, settings::get().lastNtpUtc, g_deltaMs, g_rssi, g_measure, g_baseSrc, g_baseAgeS};
 }
 
-int drift(Drift *out, int max)
+const Drift *drift(int &n)
 {
-    int n = g_driftN < max ? g_driftN : max;
-    memcpy(out, g_drift, sizeof(Drift) * n);
-    return n;
+    n = g_driftN;
+    return g_drift;
 }
+
+bool driftSaved() { return g_driftSaved; }
 
 DriftStats driftStats() { return g_stats; }
 

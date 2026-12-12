@@ -135,12 +135,13 @@ private:
                 snprintf(b, sizeof(b), "   no network set: SYST:WIFI   ");
             }
             ui::text(b, ui::W / 2, ui::AREA_Y + 140, ui::C_DIM, ui::C_BG, &fonts::Font2, middle_center);
-            netsync::Drift d;
+            int nd;
+            const netsync::Drift *d = netsync::drift(nd);
             if (!tk::rtcPresent()) {
                 snprintf(b, sizeof(b), "   no RTC: time kept in RAM only   ");
-            } else if (netsync::drift(&d, 1)) {
+            } else if (nd) {
                 snprintf(b, sizeof(b), "   RTC %.2f C, drift %+.2f s/day (%+.1f ppm)   ", tk::rtcTempC(),
-                         netsync::secondsPerDay(d), netsync::ppm(d));
+                         netsync::secondsPerDay(d[0]), netsync::ppm(d[0]));
             } else {
                 snprintf(b, sizeof(b), "   RTC %.2f C   ", tk::rtcTempC());
             }
@@ -199,13 +200,14 @@ private:
 
     // The drift history as a scatter against time: the last DRIFT_N measurements in ppm (up: the RTC
     // runs fast), the newest in neon orange. Both axes fit the data: at least a week across, at least
-    // 0.5 ppm high. From DRIFT_LIMITS_MIN measurements on, the mean (solid) and the XmR control limits
+    // 0.5 ppm high; across, the span grows with the history until it is full (one point per pixel
+    // column, daily), then rolls with it. The markers shrink as the points crowd. From DRIFT_LIMITS_MIN measurements on, the mean (solid) and the XmR control limits
     // (dashed) of every measurement since the last clear (netsync.h), and points outside them in red.
     // Redrawn when a sync changes something.
     void drawDrift()
     {
-        netsync::Drift d[netsync::DRIFT_N];
-        int n = netsync::drift(d, netsync::DRIFT_N);
+        int n;
+        const netsync::Drift *d = netsync::drift(n);
         netsync::DriftStats st = netsync::driftStats();
         netsync::Info inf = netsync::info();
         uint32_t key = (n ? d[0].utc : 0) ^ ((uint32_t)n << 24) ^ (st.n << 12) ^ ((uint32_t)inf.measure << 29) ^
@@ -290,26 +292,58 @@ private:
             }
             g.drawString(b, PX - 4, y);
         }
-        // Days: a tick at each local midnight, the date under every kth.
+        // Time. While a week spans 22 px or more (up to about 80 days across): a tick at each local
+        // midnight, while they stay 4 px apart, and the day of the month under every kth. Beyond, days
+        // of the month a fortnight apart no longer say which month: a tick at the first of each month
+        // and its name under every kth.
         int32_t off = tk::localOffsetS(t1);
         float perDay = 86400.0f / span * (PW - 2 * IN);
-        int every = 1;
-        for (int k : {1, 2, 5, 7, 10, 14}) {
-            every = k;
-            if (k * perDay >= 22) {
-                break;
-            }
-        }
         g.setTextDatum(top_center);
-        uint32_t mid = ((t0 + off) / 86400 + 1) * 86400 - off;
-        for (uint32_t t = mid; t <= t1; t += 86400) {
+        auto tick = [&](uint32_t t, const char *label) {
             int x = xOf(t);
-            civil::Time c = civil::fromUnix(t + off);
-            bool label = (int)((t + off) / 86400) % every == 0;
             g.drawFastVLine(x, PY + PH - (label ? 5 : 3), label ? 5 : 3, ui::C_DIM);
             if (label) {
-                snprintf(b, sizeof(b), "%u", c.day);
-                g.drawString(b, x, PY + PH + 3);
+                g.drawString(label, x, PY + PH + 3);
+            }
+        };
+        if (7 * perDay >= 22) {
+            int every = 7;
+            for (int k : {1, 2, 5, 7}) {
+                if (k * perDay >= 22) {
+                    every = k;
+                    break;
+                }
+            }
+            uint32_t mid = ((t0 + off) / 86400 + 1) * 86400 - off;
+            for (uint32_t t = mid; t <= t1; t += 86400) {
+                bool label = (int)((t + off) / 86400) % every == 0;
+                if (label) {
+                    snprintf(b, sizeof(b), "%u", civil::fromUnix(t + off).day);
+                    tick(t, b);
+                } else if (perDay >= 4) {
+                    tick(t, nullptr);
+                }
+            }
+        } else {
+            static const char *const MON[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+            int every = 12;
+            for (int k : {1, 2, 3, 6, 12}) {
+                if (k * 30.4f * perDay >= 26) {
+                    every = k;
+                    break;
+                }
+            }
+            civil::Time c = civil::fromUnix(t0 + off);
+            for (int y = c.year, m = c.month;;) { // from the first month start after t0
+                if (++m > 12) {
+                    m = 1, y++;
+                }
+                uint32_t t = civil::toUnix(y, m, 1, 0, 0, 0) - off;
+                if (t > t1) {
+                    break;
+                }
+                tick(t, (m - 1) % every == 0 ? MON[m - 1] : nullptr);
             }
         }
         g.drawRect(PX, PY, PW, PH, ui::C_GRID);
@@ -318,12 +352,23 @@ private:
             dashH(PX + 1, yOf(lim.ucl), PW - 2, ui::C_WARN);
             dashH(PX + 1, yOf(lim.lcl), PW - 2, ui::C_WARN);
         }
-        for (int i = n - 1; i >= 0; i--) { // the newest drawn last, on top
-            float v = netsync::ppm(d[i]);
-            bool out = lim.valid && (v > lim.ucl || v < lim.lcl);
-            uint16_t col = out ? ui::C_BAD : i == 0 ? ui::C_NIXIE : ui::C_ACCENT;
-            g.fillCircle(xOf(d[i].utc), yOf(v), i == 0 ? 4 : 3, col);
+        // Markers: radius 3 while the points are 9 px or more apart on average, 2 from 4 px, then 1
+        // (a full history, a pixel apart, is a band whose spread is the scatter). Those inside the
+        // limits first, then those outside in red and never under radius 2, so a crowd never hides
+        // one, then the newest.
+        float gap = n > 1 ? (float)(d[0].utc - d[n - 1].utc) / span * (PW - 2 * IN) / (n - 1) : 99;
+        int r = gap >= 9 ? 3 : gap >= 4 ? 2 : 1;
+        auto outside = [&](float v) { return lim.valid && (v > lim.ucl || v < lim.lcl); };
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = n - 1; i >= 1; i--) {
+                float v = netsync::ppm(d[i]);
+                if (outside(v) == (pass == 1)) {
+                    g.fillCircle(xOf(d[i].utc), yOf(v), pass && r < 2 ? 2 : r, pass ? ui::C_BAD : ui::C_ACCENT);
+                }
+            }
         }
+        float v0 = netsync::ppm(d[0]);
+        g.fillCircle(xOf(d[0].utc), yOf(v0), r + 1, outside(v0) ? ui::C_BAD : ui::C_NIXIE);
 
         const netsync::Drift &l = d[0];
         char temp[16] = "";

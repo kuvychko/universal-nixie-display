@@ -310,7 +310,8 @@ bool dekReady() { return true; }
 // ---------------------------------------------------------------- netsync: no network set
 
 // As on the display until SYST:WIFI: no network, nothing measured. RENDER_FAKE_NTP=1 makes up a
-// network and a drift history instead, to check the layout of the Clock mode's NTP lines and its
+// network and a drift history of 30 daily measurements instead (RENDER_FAKE_NTP=n: n of them, up to
+// DRIFT_N), to check the layout of the Clock mode's NTP lines and its
 // drift view. Those numbers are invented: never publish media rendered with it.
 namespace netsync {
 
@@ -322,8 +323,19 @@ bool busy() { return false; }
 // A month of daily syncs, newest first, ms the clock was ahead of NTP after a day; one way out.
 const int32_t DELTA[] = {121, 140, 96, 133, 151, 118, 102, 160, 137, 125, 88, 143, 129, 110, 147,
                          131, 99, 122, 138, 116, 154, 127, 105, 134, 262, 119, 141, 108, 126, 136};
-constexpr int FAKE_N = (int)(sizeof(DELTA) / sizeof(DELTA[0]));
-constexpr int FAKE_ALL = FAKE_N + 9; // some rolled off the history already
+constexpr int NDELTA = (int)(sizeof(DELTA) / sizeof(DELTA[0]));
+
+int fakeN()
+{
+    const char *e = getenv("RENDER_FAKE_NTP");
+    int n = e ? atoi(e) : 0;
+    return n <= 1 ? NDELTA : n > DRIFT_N ? DRIFT_N : n;
+}
+int fakeAll() { return fakeN() + 9; } // some rolled off the history already
+// Past the table, the same values in another order and a little off, so a long history is not a
+// visible repeat.
+int32_t fakeDelta(int i) { return i < NDELTA ? DELTA[i] : DELTA[(i * 7) % NDELTA] + (i * 37) % 23 - 11; }
+Drift g_fake[DRIFT_N];
 
 Info info()
 {
@@ -339,17 +351,16 @@ Info info()
     return n;
 }
 
-int drift(Drift *out, int max)
+const Drift *drift(int &n)
 {
-    if (!fake()) {
-        return 0;
-    }
-    int n = FAKE_N < max ? FAKE_N : max;
+    n = fake() ? fakeN() : 0;
     for (int i = 0; i < n; i++) {
-        out[i] = {1795846500u - 86400u * i, DELTA[i], 86400u, (int16_t)(2150 + 10 * (i % 4))};
+        g_fake[i] = {1795846500u - 86400u * i, fakeDelta(i), 86400u, (int16_t)(2150 + 10 * (i % 4))};
     }
-    return n;
+    return g_fake;
 }
+
+bool driftSaved() { return true; }
 
 DriftStats driftStats()
 {
@@ -357,8 +368,8 @@ DriftStats driftStats()
     if (!fake()) {
         return s;
     }
-    for (int i = FAKE_ALL - 1; i >= 0; i--) {
-        float x = DELTA[i % FAKE_N] * 1000.0f / 86400;
+    for (int i = fakeAll() - 1; i >= 0; i--) {
+        float x = fakeDelta(i) * 1000.0f / 86400;
         if (!s.n) {
             s.sinceUtc = 1795846500u - 86400u * i;
         } else {

@@ -34,8 +34,9 @@ The boot counter and uptime are queryable so a host can detect reboots and resto
 | `SYST:TIME h,m,s` / `SYST:DATE y,m,d` / `SYST:TZ min[,US\|NONE]` | UTC time and date, written to the RTC; local offset and DST rule (display v0.2) |
 | `RTC?` | RTC time, oscillator-stop flag, temperature (display v0.2) |
 | `SYST:WIFI "ssid"[,"password"]\|OFF` | The house network for NTP, saved; the query never returns the password (display v0.6) |
-| `NTP:SYNC` / `NTP:ABOR` / `NTP:STAT?` / `NTP:TIME h,m\|OFF` / `NTP:SERV "host"` / `NTP:DRIF?` / `NTP:DRIF:STAT?` / `NTP:DRIF:CLE` | Network time sync now, cancel, result, daily sync time, server, the RTC drift history (display v0.6), its statistics and control limits, clear them (v0.8) |
+| `NTP:SYNC` / `NTP:ABOR` / `NTP:STAT?` / `NTP:TIME h,m\|OFF` / `NTP:SERV "host"` / `NTP:DRIF?` / `NTP:DRIF:STAT?` / `NTP:DRIF:CLE` | Network time sync now, cancel, result, daily sync time, server, the RTC drift history (display v0.6), its statistics and control limits, clear them (v0.8); the history 256 deep, `NTP:DRIF? max` (v0.9) |
 | `DIAG:HEAP?` | Internal RAM free, largest block, least free since boot (display v0.6) |
+| `DIAG:NVS?` | Room in the settings partition, and whether the drift history saved (display v0.9) |
 | `DEK:HOME` / `DEK:HOME?` | Request homing / query status |
 | `DEK:POS 4` | Move to a main-cathode position |
 | `DEK:ROT 2` | Rotate at a specified rate; units fixed by protocol |
